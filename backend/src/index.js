@@ -1,0 +1,108 @@
+const fs = require('fs');
+const path = require('path');
+const express = require('express');
+const cookieParser = require('cookie-parser');
+
+// Initialise SQLite et les dossiers /data dès le démarrage
+const { FAVICONS_DIR, DATA_DIR } = require('./db');
+const { isSafeFaviconFilename } = require('./services/favicon');
+
+const authRoutes = require('./routes/auth');
+const usersRoutes = require('./routes/users');
+const categoriesRoutes = require('./routes/categories');
+const linksRoutes = require('./routes/links');
+
+const app = express();
+const PORT = Number(process.env.PORT || 3000);
+
+app.set('trust proxy', 1);
+app.use(express.json({ limit: '5mb' }));
+app.use(cookieParser());
+
+// Healthcheck
+app.get('/api/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    app: 'StartBunch',
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Routes API principales
+app.use('/api/auth', authRoutes);
+app.use('/api/users', usersRoutes);
+app.use('/api/categories', categoriesRoutes);
+app.use('/api/links', linksRoutes);
+
+// Service sécurisé des favicons mis en cache dans /data/favicons
+app.get('/api/favicons/:filename', (req, res) => {
+  const { filename } = req.params;
+  if (!isSafeFaviconFilename(filename)) {
+    return res.status(400).end();
+  }
+
+  const filePath = path.join(FAVICONS_DIR, filename);
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).end();
+  }
+
+  res.setHeader('Cache-Control', 'public, max-age=604800');
+  return res.sendFile(filePath);
+});
+
+// Erreur 404 propre pour les routes API inexistantes
+app.use('/api', (req, res) => {
+  res.status(404).json({ error: 'Endpoint API introuvable.' });
+});
+
+// Service du frontend Vue 3 compilé (présent dans ./public en Docker ou ../../frontend/dist en local)
+const dockerPublicDir = path.resolve(__dirname, '../public');
+const localDistDir = path.resolve(__dirname, '../../frontend/dist');
+const staticDir = fs.existsSync(path.join(dockerPublicDir, 'index.html'))
+  ? dockerPublicDir
+  : fs.existsSync(path.join(localDistDir, 'index.html'))
+    ? localDistDir
+    : null;
+
+if (staticDir) {
+  app.use(express.static(staticDir));
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(staticDir, 'index.html'));
+  });
+} else {
+  app.get('*', (req, res) => {
+    res.status(200).send(`
+      <!doctype html>
+      <html lang="fr">
+        <head>
+          <meta charset="utf-8" />
+          <title>StartBunch - API active</title>
+          <style>
+            body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; display: grid; place-items: center; min-height: 100vh; margin: 0; }
+            .card { background: #1e293b; padding: 2rem; border-radius: 12px; max-width: 480px; border: 1px solid #334155; }
+            code { background: #0f172a; padding: 0.2rem 0.4rem; border-radius: 4px; color: #38bdf8; }
+          </style>
+        </head>
+        <body>
+          <div class="card">
+            <h1>StartBunch Backend OK</h1>
+            <p>Le serveur Express + SQLite tourne correctement.</p>
+            <p>Le frontend Vue 3 sera compilé à l'Étape 2.</p>
+            <p>Test API : <a href="/api/health" style="color:#38bdf8"><code>/api/health</code></a></p>
+          </div>
+        </body>
+      </html>
+    `);
+  });
+}
+
+// Gestionnaire d'erreurs global
+app.use((err, req, res, next) => {
+  console.error('[StartBunch Error]', err);
+  if (res.headersSent) return next(err);
+  return res.status(500).json({ error: 'Erreur interne du serveur.' });
+});
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`[StartBunch] Serveur démarré sur le port ${PORT} (DATA_DIR=${DATA_DIR})`);
+});

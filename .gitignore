@@ -32,3 +32,8 @@ Thumbs.db
 Desktop.ini
 *.swp
 *.swo
+
+.git
+.gitignore
+.vscode
+deploy.ps1

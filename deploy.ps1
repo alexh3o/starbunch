@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 # ==============================================================================
 # CONFIGURATION DU LXC DOCKGE (StartBunch)
 # ==============================================================================
-$ServerUser = "root"                            # Utilisateur SSH du LXC Dockge (souvent root sur Proxmox)
+$ServerUser = "alex"                            # Utilisateur SSH du LXC Dockge (souvent root sur Proxmox)
 $ServerHost = "192.168.1.105"                   # IP du LXC Dockge
 $RemoteDir  = "/opt/stacks/startbunch"          # Dossier des stacks Dockge
 $GitBranch  = "main"                            # Branche Git à déployer
