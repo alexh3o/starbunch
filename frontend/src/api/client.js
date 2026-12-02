@@ -60,5 +60,21 @@ export const api = {
   createLink: (payload) => request('/api/links', { method: 'POST', body: payload }),
   updateLink: (id, payload) => request(`/api/links/${id}`, { method: 'PATCH', body: payload }),
   deleteLink: (id) => request(`/api/links/${id}`, { method: 'DELETE' }),
-  reorderLinks: (items) => request('/api/links/reorder', { method: 'PUT', body: { items } })
+  reorderLinks: (items) => request('/api/links/reorder', { method: 'PUT', body: { items } }),
+
+  // Catalogue de sites (admin)
+  getSites: () => request('/api/sites'),
+  createSite: (payload) => request('/api/sites', { method: 'POST', body: payload }),
+  updateSite: (id, payload) => request(`/api/sites/${id}`, { method: 'PATCH', body: payload }),
+  deleteSite: (id) => request(`/api/sites/${id}`, { method: 'DELETE' }),
+
+  // Sélection des sites visibles par profil
+  getAvailableSites: (userId) => {
+    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    return request(`/api/sites/available${query}`);
+  },
+  saveSiteSelection: (payload) => request('/api/sites/selection', { method: 'PUT', body: payload }),
+
+  // Gestion des catégories partagées (admin)
+  getManagedCategories: () => request('/api/categories/manage')
 };

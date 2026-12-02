@@ -1,6 +1,6 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { db, serializeUser } = require('../db');
+const { db, serializeUser, parseBirthDate } = require('../db');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 
 const router = express.Router();
@@ -101,6 +101,11 @@ router.post('/', (req, res) => {
   const role = req.body?.role === 'admin' ? 'admin' : 'user';
   const isLocked = req.body?.is_locked ? 1 : 0;
   const weatherCity = String(req.body?.weather_city || 'Paris').trim() || 'Paris';
+  const birthDate = parseBirthDate(req.body?.birth_date);
+
+  if (birthDate === undefined) {
+    return res.status(400).json({ error: 'Date de naissance invalide (format AAAA-MM-JJ, dans le passé).' });
+  }
 
   if (username.length < 2 || username.length > 40) {
     return res.status(400).json({ error: 'L’identifiant doit contenir entre 2 et 40 caractères.' });
@@ -119,9 +124,9 @@ router.post('/', (req, res) => {
 
   const passwordHash = bcrypt.hashSync(password, 10);
   const info = db.prepare(`
-    INSERT INTO users (username, display_name, password_hash, role, is_locked, weather_city)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `).run(username, displayName || username, passwordHash, role, isLocked, weatherCity);
+    INSERT INTO users (username, display_name, password_hash, role, is_locked, weather_city, birth_date)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(username, displayName || username, passwordHash, role, isLocked, weatherCity, birthDate);
 
   const created = db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
   return res.status(201).json({ user: serializeUser(created) });
@@ -175,6 +180,15 @@ router.patch('/:id', (req, res) => {
   if (req.body.is_locked !== undefined) {
     updates.push('is_locked = ?');
     params.push(req.body.is_locked ? 1 : 0);
+  }
+
+  if (req.body.birth_date !== undefined) {
+    const birthDate = parseBirthDate(req.body.birth_date);
+    if (birthDate === undefined) {
+      return res.status(400).json({ error: 'Date de naissance invalide (format AAAA-MM-JJ, dans le passé).' });
+    }
+    updates.push('birth_date = ?');
+    params.push(birthDate);
   }
 
   if (req.body.password) {

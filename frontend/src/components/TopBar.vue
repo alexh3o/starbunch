@@ -46,7 +46,7 @@
 
         <!-- Bouton + Catégorie (en mode édition) -->
         <button
-          v-if="canEditCurrentProfile && store.editMode"
+          v-if="canEditCurrentProfile && store.editMode && store.view === 'home'"
           type="button"
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-sm font-medium transition-colors"
           @click="$emit('add-category')"
@@ -57,7 +57,7 @@
 
         <!-- Bascule Mode Édition -->
         <button
-          v-if="canEditCurrentProfile"
+          v-if="canEditCurrentProfile && store.view === 'home'"
           type="button"
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium border transition-colors"
           :class="
@@ -69,6 +69,37 @@
         >
           <span>{{ store.editMode ? '✓ Terminer' : '✏️ Éditer' }}</span>
         </button>
+
+        <!-- Navigation admin : catalogue de sites et catégories -->
+        <template v-if="isAdmin">
+          <button
+            v-if="store.view !== 'home'"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 border border-sky-400 text-slate-950 text-sm font-medium transition-colors"
+            @click="store.view = 'home'"
+          >
+            <span>🏠</span>
+            <span class="hidden sm:inline">Accueil</span>
+          </button>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-sm font-medium transition-colors"
+            :class="navClass('sites')"
+            @click="goTo('sites')"
+          >
+            <span>🌐</span>
+            <span class="hidden sm:inline">Sites</span>
+          </button>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-sm font-medium transition-colors"
+            :class="navClass('categories')"
+            @click="goTo('categories')"
+          >
+            <span>🗂️</span>
+            <span class="hidden sm:inline">Catégories</span>
+          </button>
+        </template>
 
         <!-- Bouton Administration (Admin uniquement) -->
         <button
@@ -99,6 +130,17 @@
 import { store, isAdmin, canEditCurrentProfile, selectProfile, logout } from '../stores/app';
 
 defineEmits(['add-category', 'open-admin']);
+
+function goTo(view) {
+  store.editMode = false;
+  store.view = store.view === view ? 'home' : view;
+}
+
+function navClass(view) {
+  return store.view === view
+    ? 'bg-sky-500/20 border-sky-400 text-sky-200'
+    : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-200';
+}
 
 function onProfileChange(event) {
   selectProfile(event.target.value);

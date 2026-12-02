@@ -40,6 +40,7 @@
         :key="category.id"
         :draggable="store.editMode && canEditCategory(category)"
         class="rounded-2xl bg-slate-900/75 border transition-all duration-150 overflow-hidden shadow-lg shadow-black/20"
+        :style="categoryStyle(category)"
         :class="[
           dragOverCategoryId === category.id && dragState.type === 'category'
             ? 'border-sky-400 ring-2 ring-sky-500/40 scale-[1.01]'
@@ -77,6 +78,17 @@
             </span>
           </div>
 
+          <!-- Choix des sites du catalogue visibles -->
+          <button
+            v-if="canEditCurrentProfile && category.is_shared"
+            type="button"
+            class="shrink-0 px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-medium transition-colors"
+            title="Choisir les sites visibles dans cette catégorie"
+            @click.stop="$emit('select-sites', category)"
+          >
+            ☑️ Sites
+          </button>
+
           <!-- Boutons d'édition catégorie -->
           <div v-if="store.editMode && canEditCategory(category)" class="flex items-center gap-1 shrink-0">
             <button
@@ -109,13 +121,15 @@
         <!-- Liste des liens -->
         <div class="p-3 space-y-2 min-h-[76px]">
           <div
-            v-if="category.links.length === 0"
+            v-if="category.links.length === 0 && (category.sites || []).length === 0"
             class="py-5 px-3 text-center rounded-xl border border-dashed border-slate-800 text-xs text-slate-500"
           >
             {{
               store.editMode && canEditCategory(category)
                 ? 'Glissez un lien ici ou cliquez sur "+ Lien"'
-                : 'Aucun lien dans cette catégorie'
+                : category.is_shared && canEditCurrentProfile
+                  ? 'Cliquez sur "Sites" pour choisir les sites à afficher'
+                  : 'Aucun lien dans cette catégorie'
             }}
           </div>
 
@@ -209,6 +223,52 @@
               </button>
             </div>
           </div>
+
+          <!-- Sites du catalogue sélectionnés pour ce profil -->
+          <a
+            v-for="site in category.sites || []"
+            :key="`site-${site.id}`"
+            :href="site.url"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group flex items-center gap-3 p-2.5 rounded-xl border bg-slate-950/40 border-slate-800/60 hover:bg-slate-800/70 hover:border-sky-500/40 transition-all duration-150"
+            @click="onLinkClick($event)"
+          >
+            <div
+              class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 overflow-hidden border border-slate-700/70"
+              :class="shouldShowSiteFavicon(site) ? 'bg-slate-900 p-1.5' : getInitialColor(site.name)"
+            >
+              <img
+                v-if="shouldShowSiteFavicon(site)"
+                :key="site.favicon_url"
+                :src="site.favicon_url"
+                :alt="site.name"
+                class="w-full h-full object-contain"
+                loading="lazy"
+                @error="markFaviconFailed(`site-${site.id}`)"
+              />
+              <span v-else class="text-sm font-bold uppercase text-white select-none">
+                {{ getInitial(site.name, site.url) }}
+              </span>
+            </div>
+
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-medium text-slate-100 group-hover:text-sky-300 truncate transition-colors">
+                {{ site.name }}
+              </div>
+              <div class="text-xs text-slate-500 truncate">
+                {{ extractHost(site.url) }}
+              </div>
+            </div>
+
+            <span
+              v-if="site.effective_min_age"
+              class="shrink-0 text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700"
+              :title="`Âge minimum : ${site.effective_min_age} ans`"
+            >
+              {{ site.effective_min_age }}+
+            </span>
+          </a>
         </div>
       </section>
     </div>
@@ -226,7 +286,7 @@ import {
   showToast
 } from '../stores/app';
 
-defineEmits(['add-category', 'edit-category', 'add-link', 'edit-link']);
+defineEmits(['add-category', 'edit-category', 'add-link', 'edit-link', 'select-sites']);
 
 const failedFavicons = reactive({});
 
@@ -251,6 +311,20 @@ const dragOverLinkId = ref(null);
 
 function shouldShowFavicon(link) {
   return Boolean(link.favicon_url) && !failedFavicons[link.id];
+}
+
+function shouldShowSiteFavicon(site) {
+  return Boolean(site.favicon_url) && !failedFavicons[`site-${site.id}`];
+}
+
+// Couleur de la catégorie appliquée au cadre (sauf pendant un glisser-déposer)
+function categoryStyle(category) {
+  if (!category.color) return {};
+  if (dragOverCategoryId.value === category.id) return {};
+  return {
+    borderColor: category.color,
+    boxShadow: `0 0 0 1px ${category.color}55, 0 10px 15px -3px rgba(0, 0, 0, 0.2)`
+  };
 }
 
 function markFaviconFailed(linkId) {

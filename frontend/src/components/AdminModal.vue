@@ -169,6 +169,19 @@
             </div>
           </div>
 
+          <div class="max-w-xs">
+            <label class="block text-xs font-medium text-slate-300 mb-1">Date de naissance (optionnel)</label>
+            <input
+              v-model="form.birth_date"
+              type="date"
+              :max="today"
+              class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500"
+            />
+            <p class="text-[11px] text-slate-500 mt-1">
+              Sert à appliquer l’âge minimum des sites et catégories. Sans date, aucune restriction n’est appliquée.
+            </p>
+          </div>
+
           <div class="flex items-center gap-2.5">
             <input
               id="user-locked"
@@ -225,8 +238,11 @@ const form = reactive({
   display_name: '',
   password: '',
   role: 'user',
-  is_locked: false
+  is_locked: false,
+  birth_date: ''
 });
+
+const today = new Date().toISOString().slice(0, 10);
 
 function resetForm() {
   editingUser.value = null;
@@ -235,6 +251,7 @@ function resetForm() {
   form.password = '';
   form.role = 'user';
   form.is_locked = false;
+  form.birth_date = '';
   error.value = '';
 }
 
@@ -245,6 +262,7 @@ function startEdit(member) {
   form.password = '';
   form.role = member.role;
   form.is_locked = Boolean(member.is_locked);
+  form.birth_date = member.birth_date || '';
   error.value = '';
 }
 
@@ -292,7 +310,8 @@ async function submitForm() {
         username: form.username.trim(),
         display_name: form.display_name.trim(),
         role: form.role,
-        is_locked: form.role === 'admin' ? false : form.is_locked
+        is_locked: form.role === 'admin' ? false : form.is_locked,
+        birth_date: form.birth_date || null
       };
       if (form.password) {
         payload.password = form.password;
@@ -308,7 +327,8 @@ async function submitForm() {
         display_name: form.display_name.trim(),
         password: form.password,
         role: form.role,
-        is_locked: form.role === 'admin' ? false : form.is_locked
+        is_locked: form.role === 'admin' ? false : form.is_locked,
+        birth_date: form.birth_date || null
       });
       showToast('Nouveau profil créé.', 'success');
     }

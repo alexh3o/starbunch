@@ -12,6 +12,7 @@ export const store = reactive({
   categories: [],
   loadingCategories: false,
   editMode: false,
+  view: 'home',
   toast: null
 });
 
@@ -54,6 +55,7 @@ export async function initApp() {
     store.needsSetup = status.needsSetup;
     store.user = status.user;
     store.editMode = false;
+    store.view = 'home';
 
     if (store.user) {
       store.activeProfileId = store.user.id;
@@ -103,6 +105,7 @@ export async function handleAuthSuccess(user) {
   store.user = user;
   store.activeProfileId = user.id;
   store.editMode = false;
+  store.view = 'home';
   if (user.role === 'admin') {
     await loadUsers();
   } else {
@@ -120,5 +123,6 @@ export async function logout() {
     store.categories = [];
     store.activeProfileId = null;
     store.editMode = false;
+    store.view = 'home';
   }
 }

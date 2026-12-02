@@ -20,7 +20,10 @@
       @open-admin="showAdminModal = true"
     />
 
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <SitesAdminView v-if="isAdmin && store.view === 'sites'" />
+    <CategoriesAdminView v-else-if="isAdmin && store.view === 'categories'" />
+
+    <main v-else class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       <!-- Bannière d'aperçu / édition d'un autre profil par l'admin -->
       <div
         v-if="isAdmin && activeProfile && activeProfile.id !== store.user.id"
@@ -65,6 +68,7 @@
         @edit-category="openEditCategory"
         @add-link="openAddLink"
         @edit-link="openEditLink"
+        @select-sites="openSiteSelection"
       />
     </main>
 
@@ -80,6 +84,12 @@
       :link="linkModal.link"
       :default-category-id="linkModal.defaultCategoryId"
       @close="linkModal.open = false"
+    />
+
+    <SiteSelectionModal
+      v-if="siteSelection.open"
+      :category="siteSelection.category"
+      @close="siteSelection.open = false"
     />
 
     <AdminModal
@@ -114,8 +124,8 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
-import { store, isAdmin, activeProfile, initApp, selectProfile } from './stores/app';
+import { onMounted, reactive, ref, watch } from 'vue';
+import { store, isAdmin, activeProfile, initApp, selectProfile, loadCategories } from './stores/app';
 import SetupView from './components/SetupView.vue';
 import LoginView from './components/LoginView.vue';
 import TopBar from './components/TopBar.vue';
@@ -123,6 +133,27 @@ import CategoryGrid from './components/CategoryGrid.vue';
 import CategoryModal from './components/CategoryModal.vue';
 import LinkModal from './components/LinkModal.vue';
 import AdminModal from './components/AdminModal.vue';
+import SitesAdminView from './components/SitesAdminView.vue';
+import CategoriesAdminView from './components/CategoriesAdminView.vue';
+import SiteSelectionModal from './components/SiteSelectionModal.vue';
+
+const siteSelection = reactive({
+  open: false,
+  category: null
+});
+
+function openSiteSelection(category) {
+  siteSelection.category = category;
+  siteSelection.open = true;
+}
+
+// Au retour sur l'accueil, on recharge les catégories (le catalogue a pu changer)
+watch(
+  () => store.view,
+  (view) => {
+    if (view === 'home' && store.user) loadCategories();
+  }
+);
 
 const showAdminModal = ref(false);
 
