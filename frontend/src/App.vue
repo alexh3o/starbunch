@@ -1,0 +1,165 @@
+<template>
+  <!-- Écran de chargement initial -->
+  <div v-if="store.loading" class="min-h-screen flex items-center justify-center">
+    <div class="flex flex-col items-center gap-3 text-slate-400">
+      <div class="w-10 h-10 rounded-full border-2 border-slate-700 border-t-sky-400 animate-spin" />
+      <span class="text-sm">Chargement de StartBunch...</span>
+    </div>
+  </div>
+
+  <!-- Setup initial (0 utilisateur) -->
+  <SetupView v-else-if="store.needsSetup" />
+
+  <!-- Écran de connexion -->
+  <LoginView v-else-if="!store.user" />
+
+  <!-- Startpage principale -->
+  <div v-else class="min-h-screen flex flex-col">
+    <TopBar
+      @add-category="openAddCategory"
+      @open-admin="showAdminModal = true"
+    />
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <!-- Bannière d'aperçu / édition d'un autre profil par l'admin -->
+      <div
+        v-if="isAdmin && activeProfile && activeProfile.id !== store.user.id"
+        class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-sm"
+      >
+        <div class="flex items-center gap-2 text-indigo-200">
+          <span>👁️</span>
+          <span>
+            Vous consultez la page de <strong class="text-white">{{ activeProfile.display_name }}</strong>
+            <span v-if="activeProfile.is_locked" class="text-amber-300 ml-1">(profil verrouillé — éditable par vous en tant qu’admin)</span>
+          </span>
+        </div>
+        <button
+          type="button"
+          class="px-3 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-100 text-xs font-medium transition-colors"
+          @click="selectProfile(store.user.id)"
+        >
+          Revenir à ma page
+        </button>
+      </div>
+
+      <!-- Bandeau indicatif du mode édition -->
+      <div
+        v-if="store.editMode"
+        class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-sky-500/10 border border-sky-500/30 text-xs sm:text-sm text-sky-200"
+      >
+        <span>
+          ✏️ <strong>Mode édition actif</strong> — Glissez-déposez les catégories ou les liens pour les réorganiser.
+        </span>
+        <button
+          type="button"
+          class="text-sky-300 hover:text-white font-medium underline underline-offset-2"
+          @click="store.editMode = false"
+        >
+          Quitter le mode édition
+        </button>
+      </div>
+
+      <!-- Grille des catégories et liens -->
+      <CategoryGrid
+        @add-category="openAddCategory"
+        @edit-category="openEditCategory"
+        @add-link="openAddLink"
+        @edit-link="openEditLink"
+      />
+    </main>
+
+    <!-- Modales -->
+    <CategoryModal
+      v-if="categoryModal.open"
+      :category="categoryModal.category"
+      @close="categoryModal.open = false"
+    />
+
+    <LinkModal
+      v-if="linkModal.open"
+      :link="linkModal.link"
+      :default-category-id="linkModal.defaultCategoryId"
+      @close="linkModal.open = false"
+    />
+
+    <AdminModal
+      v-if="showAdminModal"
+      @close="showAdminModal = false"
+    />
+  </div>
+
+  <!-- Notification Toast -->
+  <Transition
+    enter-active-class="transition duration-200 ease-out"
+    enter-from-class="opacity-0 translate-y-2"
+    enter-to-class="opacity-100 translate-y-0"
+    leave-active-class="transition duration-150 ease-in"
+    leave-from-class="opacity-100 translate-y-0"
+    leave-to-class="opacity-0 translate-y-2"
+  >
+    <div
+      v-if="store.toast"
+      class="fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl border shadow-xl text-sm font-medium max-w-sm"
+      :class="
+        store.toast.type === 'error'
+          ? 'bg-rose-950/95 border-rose-500/40 text-rose-200'
+          : store.toast.type === 'success'
+            ? 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200'
+            : 'bg-slate-900/95 border-slate-700 text-slate-100'
+      "
+    >
+      {{ store.toast.message }}
+    </div>
+  </Transition>
+</template>
+
+<script setup>
+import { onMounted, reactive, ref } from 'vue';
+import { store, isAdmin, activeProfile, initApp, selectProfile } from './stores/app';
+import SetupView from './components/SetupView.vue';
+import LoginView from './components/LoginView.vue';
+import TopBar from './components/TopBar.vue';
+import CategoryGrid from './components/CategoryGrid.vue';
+import CategoryModal from './components/CategoryModal.vue';
+import LinkModal from './components/LinkModal.vue';
+import AdminModal from './components/AdminModal.vue';
+
+const showAdminModal = ref(false);
+
+const categoryModal = reactive({
+  open: false,
+  category: null
+});
+
+const linkModal = reactive({
+  open: false,
+  link: null,
+  defaultCategoryId: null
+});
+
+function openAddCategory() {
+  categoryModal.category = null;
+  categoryModal.open = true;
+}
+
+function openEditCategory(category) {
+  categoryModal.category = category;
+  categoryModal.open = true;
+}
+
+function openAddLink(category) {
+  linkModal.link = null;
+  linkModal.defaultCategoryId = category.id;
+  linkModal.open = true;
+}
+
+function openEditLink({ link, category }) {
+  linkModal.link = link;
+  linkModal.defaultCategoryId = category.id;
+  linkModal.open = true;
+}
+
+onMounted(() => {
+  initApp();
+});
+</script>

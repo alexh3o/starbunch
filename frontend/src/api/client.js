@@ -1,0 +1,64 @@
+async function request(path, options = {}) {
+  const config = {
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(options.headers || {})
+    },
+    ...options
+  };
+
+  if (config.body && typeof config.body !== 'string') {
+    config.body = JSON.stringify(config.body);
+  }
+
+  const response = await fetch(path, config);
+  const contentType = response.headers.get('content-type') || '';
+  const data = contentType.includes('application/json')
+    ? await response.json()
+    : null;
+
+  if (!response.ok) {
+    const message = data?.error || `Erreur serveur (${response.status})`;
+    const error = new Error(message);
+    error.status = response.status;
+    error.data = data;
+    throw error;
+  }
+
+  return data;
+}
+
+export const api = {
+  // Auth
+  getAuthStatus: () => request('/api/auth/status'),
+  setupAdmin: (payload) => request('/api/auth/setup', { method: 'POST', body: payload }),
+  login: (payload) => request('/api/auth/login', { method: 'POST', body: payload }),
+  logout: () => request('/api/auth/logout', { method: 'POST' }),
+
+  // Users
+  getUsers: () => request('/api/users'),
+  createUser: (payload) => request('/api/users', { method: 'POST', body: payload }),
+  updateUser: (id, payload) => request(`/api/users/${id}`, { method: 'PATCH', body: payload }),
+  deleteUser: (id) => request(`/api/users/${id}`, { method: 'DELETE' }),
+  updateMyPreferences: (payload) =>
+    request('/api/users/me/preferences', { method: 'PATCH', body: payload }),
+
+  // Categories
+  getCategories: (userId) => {
+    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    return request(`/api/categories${query}`);
+  },
+  createCategory: (payload) => request('/api/categories', { method: 'POST', body: payload }),
+  updateCategory: (id, payload) =>
+    request(`/api/categories/${id}`, { method: 'PATCH', body: payload }),
+  deleteCategory: (id) => request(`/api/categories/${id}`, { method: 'DELETE' }),
+  reorderCategories: (orderedIds) =>
+    request('/api/categories/reorder', { method: 'PUT', body: { orderedIds } }),
+
+  // Links
+  createLink: (payload) => request('/api/links', { method: 'POST', body: payload }),
+  updateLink: (id, payload) => request(`/api/links/${id}`, { method: 'PATCH', body: payload }),
+  deleteLink: (id) => request(`/api/links/${id}`, { method: 'DELETE' }),
+  reorderLinks: (items) => request('/api/links/reorder', { method: 'PUT', body: { items } })
+};
