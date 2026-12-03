@@ -32,6 +32,39 @@ function normalizeAndValidateUrl(rawUrl) {
   }
 }
 
+function normalizeUrlKey(normalizedUrl) {
+  return String(normalizedUrl || '').replace(/\/+$/, '').toLowerCase();
+}
+
+function fetchFaviconsInBackground(insertedSites) {
+  if (!Array.isArray(insertedSites) || insertedSites.length === 0) return;
+
+  const CONCURRENCY = 5;
+  let nextIndex = 0;
+  const updateStmt = db.prepare('UPDATE sites SET favicon_file = ? WHERE id = ?');
+
+  async function worker() {
+    while (nextIndex < insertedSites.length) {
+      const idx = nextIndex;
+      nextIndex += 1;
+      const item = insertedSites[idx];
+      try {
+        const faviconFile = await fetchAndCacheFavicon(item.url);
+        if (faviconFile) {
+          updateStmt.run(faviconFile, item.id);
+        }
+      } catch {
+        // Ignorer les erreurs réseau en arrière-plan
+      }
+    }
+  }
+
+  const workerCount = Math.min(CONCURRENCY, insertedSites.length);
+  for (let i = 0; i < workerCount; i += 1) {
+    worker();
+  }
+}
+
 // Retrouve une catégorie partagée par son nom (insensible à la casse) ou la crée.
 function findOrCreateSharedCategory(rawName) {
   const name = String(rawName || '').trim();
@@ -253,6 +286,180 @@ router.post('/', async (req, res) => {
   `).run(category.id, name, normalizedUrl, minAge === undefined ? null : minAge, faviconFile);
 
   return res.status(201).json({ site: serializeAdminSite(loadSiteWithCategory(info.lastInsertRowid)) });
+});
+
+// POST /api/sites/bulk - Importer un lot de sites depuis un fichier JSON
+router.post('/bulk', (req, res) => {
+  const rawSites = req.body?.sites;
+  if (!Array.isArray(rawSites) || rawSites.length === 0 || rawSites.length > 1000) {
+    return res.status(400).json({
+      error: 'La liste de sites doit contenir entre 1 et 1000 entrées.'
+    });
+  }
+
+  const defaultMinAge = parseMinAge(req.body?.default_min_age);
+  if (Number.isNaN(defaultMinAge)) {
+    return res.status(400).json({ error: 'Âge minimum par défaut invalide (entier entre 0 et 99).' });
+  }
+
+  const rawDefaultCategory = req.body?.default_category;
+  const hasDefaultCategory =
+    rawDefaultCategory !== undefined &&
+    rawDefaultCategory !== null &&
+    String(rawDefaultCategory).trim() !== '';
+  const defaultCategory = hasDefaultCategory ? validateCategoryName(rawDefaultCategory) : null;
+  if (hasDefaultCategory && !defaultCategory) {
+    return res.status(400).json({ error: 'La catégorie par défaut doit contenir entre 1 et 60 caractères.' });
+  }
+
+  const skipDuplicates = req.body?.skip_duplicates !== false;
+
+  const existingKeys = new Set(
+    db
+      .prepare('SELECT url FROM sites')
+      .all()
+      .map((r) => normalizeUrlKey(normalizeAndValidateUrl(r.url) || r.url))
+  );
+
+  const validItems = [];
+  const errors = [];
+  let skippedCount = 0;
+
+  rawSites.forEach((item, index) => {
+    if (!item || typeof item !== 'object') {
+      errors.push({ index, name: '', url: '', error: 'Entrée invalide.' });
+      return;
+    }
+
+    const rawUrl = item.url ?? item.href ?? item.link ?? '';
+    const normalizedUrl = normalizeAndValidateUrl(rawUrl);
+    if (!normalizedUrl) {
+      errors.push({
+        index,
+        name: String(item.name ?? item.nom ?? item.title ?? '').trim(),
+        url: String(rawUrl),
+        error: 'URL invalide (http:// ou https:// requis).'
+      });
+      return;
+    }
+
+    let name = String(item.name ?? item.nom ?? item.title ?? '').trim();
+    if (!name) {
+      name = new URL(normalizedUrl).hostname.replace(/^www\./, '');
+    }
+    if (name.length < 1 || name.length > 100) {
+      errors.push({ index, name, url: normalizedUrl, error: 'Le nom doit contenir entre 1 et 100 caractères.' });
+      return;
+    }
+
+    const rawCategory = item.category ?? item.categorie ?? defaultCategory ?? '';
+    const categoryName = validateCategoryName(rawCategory);
+    if (!categoryName) {
+      errors.push({ index, name, url: normalizedUrl, error: 'Catégorie manquante ou invalide (1 à 60 caractères).' });
+      return;
+    }
+
+    const rawMinAge = item.min_age ?? item.age_min ?? item.age;
+    const minAge =
+      rawMinAge !== undefined
+        ? parseMinAge(rawMinAge)
+        : defaultMinAge === undefined
+          ? null
+          : defaultMinAge;
+
+    if (Number.isNaN(minAge)) {
+      errors.push({ index, name, url: normalizedUrl, error: 'Âge minimum invalide (entier entre 0 et 99).' });
+      return;
+    }
+
+    const urlKey = normalizeUrlKey(normalizedUrl);
+    if (skipDuplicates && existingKeys.has(urlKey)) {
+      skippedCount += 1;
+      return;
+    }
+    existingKeys.add(urlKey);
+
+    validItems.push({
+      name,
+      url: normalizedUrl,
+      categoryName,
+      minAge: minAge === undefined ? null : minAge
+    });
+  });
+
+  if (validItems.length === 0 && errors.length > 0 && skippedCount === 0) {
+    return res.status(400).json({ error: 'Aucun site valide à importer.', errors });
+  }
+
+  const categoryCache = new Map();
+  const insertStmt = db.prepare(`
+    INSERT INTO sites (category_id, name, url, min_age, favicon_file)
+    VALUES (?, ?, ?, ?, NULL)
+  `);
+
+  const inserted = [];
+  const runInsert = db.transaction(() => {
+    for (const item of validItems) {
+      const catKey = item.categoryName.toLowerCase();
+      let category = categoryCache.get(catKey);
+      if (!category) {
+        category = findOrCreateSharedCategory(item.categoryName);
+        categoryCache.set(catKey, category);
+      }
+      const info = insertStmt.run(category.id, item.name, item.url, item.minAge);
+      inserted.push({ id: Number(info.lastInsertRowid), url: item.url });
+    }
+  });
+  runInsert();
+
+  fetchFaviconsInBackground(inserted);
+
+  return res.status(201).json({
+    created: inserted.map((i) => serializeAdminSite(loadSiteWithCategory(i.id))),
+    created_count: inserted.length,
+    skipped_count: skippedCount,
+    error_count: errors.length,
+    errors
+  });
+});
+
+// PATCH /api/sites/bulk-age - Attribuer un âge minimum par lot à plusieurs sites
+router.patch('/bulk-age', (req, res) => {
+  const siteIds = req.body?.site_ids;
+  if (!Array.isArray(siteIds) || siteIds.length === 0) {
+    return res.status(400).json({ error: 'Veuillez sélectionner au moins un site.' });
+  }
+
+  const parsedIds = siteIds.map(Number);
+  if (parsedIds.some((id) => !Number.isInteger(id) || id <= 0)) {
+    return res.status(400).json({ error: 'Identifiants de sites invalides.' });
+  }
+  const uniqueIds = [...new Set(parsedIds)];
+
+  if (req.body?.min_age === undefined) {
+    return res.status(400).json({ error: 'Âge minimum requis (null ou entier entre 0 et 99).' });
+  }
+  const minAge = parseMinAge(req.body.min_age);
+  if (Number.isNaN(minAge)) {
+    return res.status(400).json({ error: 'Âge minimum invalide (entier entre 0 et 99).' });
+  }
+
+  const updateStmt = db.prepare('UPDATE sites SET min_age = ? WHERE id = ?');
+  let updatedCount = 0;
+
+  const runUpdate = db.transaction(() => {
+    for (const id of uniqueIds) {
+      const info = updateStmt.run(minAge, id);
+      updatedCount += info.changes;
+    }
+  });
+  runUpdate();
+
+  return res.json({
+    ok: true,
+    updated_count: updatedCount,
+    min_age: minAge
+  });
 });
 
 // PATCH /api/sites/:id - Modifier un site

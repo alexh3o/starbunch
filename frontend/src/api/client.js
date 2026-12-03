@@ -65,6 +65,8 @@ export const api = {
   // Catalogue de sites (admin)
   getSites: () => request('/api/sites'),
   createSite: (payload) => request('/api/sites', { method: 'POST', body: payload }),
+  bulkImportSites: (payload) => request('/api/sites/bulk', { method: 'POST', body: payload }),
+  bulkUpdateSitesAge: (payload) => request('/api/sites/bulk-age', { method: 'PATCH', body: payload }),
   updateSite: (id, payload) => request(`/api/sites/${id}`, { method: 'PATCH', body: payload }),
   deleteSite: (id) => request(`/api/sites/${id}`, { method: 'DELETE' }),
 
