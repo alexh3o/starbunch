@@ -41,6 +41,7 @@
 
 <script setup>
 import { computed, ref } from 'vue';
+import { store } from '../stores/app';
 import { LANGUAGE_PRESETS, getLanguageName } from '../utils/languages';
 
 const props = defineProps({
@@ -55,13 +56,20 @@ const customCode = ref('');
 
 const selectedSet = computed(() => new Set(props.modelValue.map((c) => String(c).toLowerCase())));
 
+const baseOptions = computed(() => {
+  if (Array.isArray(store.languageTags) && store.languageTags.length > 0) {
+    return store.languageTags.map((l) => ({ code: l.code.toLowerCase(), label: l.name }));
+  }
+  return LANGUAGE_PRESETS;
+});
+
 const allOptions = computed(() => {
-  const presetCodes = new Set(LANGUAGE_PRESETS.map((l) => l.code));
+  const presetCodes = new Set(baseOptions.value.map((l) => l.code));
   const extras = props.modelValue
     .map((c) => String(c).toLowerCase())
     .filter((c) => c && !presetCodes.has(c))
     .map((c) => ({ code: c, label: getLanguageName(c) }));
-  return [...LANGUAGE_PRESETS, ...extras];
+  return [...baseOptions.value, ...extras];
 });
 
 function toggle(code) {

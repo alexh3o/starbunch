@@ -246,7 +246,60 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS idx_user_hidden_categories_user ON user_hidden_categories(user_id);
+
+  CREATE TABLE IF NOT EXISTS search_engines (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    url_template TEXT NOT NULL,
+    min_age INTEGER DEFAULT NULL,
+    favicon_file TEXT DEFAULT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS language_tags (
+    code TEXT PRIMARY KEY COLLATE NOCASE,
+    name TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE IF NOT EXISTS user_search_boxes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    search_engine_id INTEGER NOT NULL,
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (search_engine_id) REFERENCES search_engines(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_user_search_boxes_user ON user_search_boxes(user_id);
 `);
+
+// Initialisation des étiquettes de langues par défaut si la table est vide
+const langCount = db.prepare('SELECT COUNT(*) AS count FROM language_tags').get().count;
+if (langCount === 0) {
+  const defaultLanguages = [
+    ['fr', 'Français'],
+    ['en', 'English'],
+    ['es', 'Español'],
+    ['de', 'Deutsch'],
+    ['it', 'Italiano'],
+    ['pt', 'Português'],
+    ['nl', 'Nederlands'],
+    ['ja', '日本語'],
+    ['zh', '中文'],
+    ['ar', 'العربية'],
+    ['ru', 'Русский'],
+    ['ko', '한국어']
+  ];
+  const insertLang = db.prepare('INSERT OR IGNORE INTO language_tags (code, name) VALUES (?, ?)');
+  const seedLangs = db.transaction(() => {
+    for (const [code, name] of defaultLanguages) {
+      insertLang.run(code, name);
+    }
+  });
+  seedLangs();
+}
 
 // ---------------------------------------------------------------------------
 // Âge et restrictions
@@ -420,6 +473,18 @@ function serializeLink(row, extra = {}) {
   };
 }
 
+function serializeSearchEngine(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    name: row.name,
+    url_template: row.url_template,
+    min_age: row.min_age === undefined ? null : row.min_age,
+    favicon_url: row.favicon_file ? `/api/favicons/${row.favicon_file}` : null,
+    created_at: row.created_at
+  };
+}
+
 module.exports = {
   db,
   DATA_DIR,
@@ -434,6 +499,7 @@ module.exports = {
   serializeCategory,
   serializeLink,
   serializeSite,
+  serializeSearchEngine,
   parseBirthDate,
   getUserAge,
   isAllowed,

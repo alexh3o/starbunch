@@ -315,12 +315,12 @@
                 class="rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-950 text-sky-500 focus:ring-sky-500 shrink-0"
                 @click="onSiteCheckboxClick(site.id, $event)"
               />
-              <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700/70 flex items-center justify-center overflow-hidden shrink-0 p-1">
+              <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700/70 flex items-center justify-center overflow-hidden shrink-0">
                 <img
                   v-if="site.large_icon_url || site.favicon_url"
                   :src="site.large_icon_url || site.favicon_url"
                   :alt="site.name"
-                  class="w-full h-full object-contain"
+                  class="w-full h-full object-cover"
                   loading="lazy"
                 />
                 <span v-else class="text-sm font-bold uppercase text-slate-600 dark:text-slate-300">{{ site.name[0] }}</span>

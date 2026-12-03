@@ -9,9 +9,9 @@
       />
     </div>
 
-    <!-- Aucune catégorie -->
+    <!-- Aucune catégorie ni boîte de recherche -->
     <div
-      v-else-if="store.categories.length === 0"
+      v-else-if="store.categories.length === 0 && store.searchBoxes.length === 0"
       class="text-center py-20 px-6 rounded-2xl bg-white/80 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-800"
     >
       <div class="flex justify-center mb-3 text-slate-400 dark:text-slate-500">
@@ -21,19 +21,28 @@
       <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
         {{
           canEditCurrentProfile
-            ? 'Activez le mode édition pour créer votre première catégorie et ajouter vos sites favoris.'
+            ? 'Activez le mode édition pour créer votre première catégorie ou ajouter une boîte de recherche.'
             : 'Votre administrateur n’a pas encore ajouté de liens à ce profil.'
         }}
       </p>
-      <button
-        v-if="canEditCurrentProfile"
-        type="button"
-        class="mt-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 font-semibold text-sm transition-colors"
-        @click="$emit('add-category')"
-      >
-        <Plus class="w-4 h-4" />
-        <span>Créer une catégorie</span>
-      </button>
+      <div v-if="canEditCurrentProfile" class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 font-semibold text-sm transition-colors"
+          @click="$emit('add-category')"
+        >
+          <Plus class="w-4 h-4" />
+          <span>Créer une catégorie</span>
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm transition-colors"
+          @click="$emit('add-search-box')"
+        >
+          <Search class="w-4 h-4" />
+          <span>Boîte de recherche</span>
+        </button>
+      </div>
     </div>
 
     <div v-else class="space-y-5">
@@ -62,7 +71,7 @@
 
       <!-- Toutes les catégories sont masquées -->
       <div
-        v-if="visibleCategories.length === 0"
+        v-if="visibleCategories.length === 0 && store.searchBoxes.length === 0"
         class="text-center py-16 px-6 rounded-2xl bg-white/80 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-800"
       >
         <div class="flex justify-center mb-3 text-slate-400 dark:text-slate-500">
@@ -85,13 +94,64 @@
         :class="columnCount === 3 ? 'grid-cols-3' : columnCount === 2 ? 'grid-cols-2' : 'grid-cols-1'"
       >
         <div
-          v-for="(colCategories, colIdx) in masonryColumns"
+          v-for="(colItems, colIdx) in masonryColumns"
           :key="colIdx"
           class="flex flex-col gap-6 min-w-0"
         >
-          <section
-            v-for="category in colCategories"
-            :key="category.id"
+          <template v-for="boardItem in colItems" :key="boardItem.key">
+            <!-- Boîte de recherche simplifiée -->
+            <section
+              v-if="boardItem.kind === 'searchBox'"
+              class="rounded-2xl bg-white/90 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800/90 transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
+            >
+              <div class="px-4 py-3.5 rounded-t-2xl border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2 bg-slate-50/90 dark:bg-slate-900/90">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-6 h-6 rounded-lg flex items-center justify-center overflow-hidden shrink-0 border border-slate-300/80 dark:border-slate-700/70">
+                    <img
+                      v-if="boardItem.data.favicon_url && !failedIcons[`sb-${boardItem.data.id}`]"
+                      :src="boardItem.data.favicon_url"
+                      :alt="boardItem.data.name"
+                      class="w-full h-full object-cover"
+                      loading="lazy"
+                      @error="markIconFailed(`sb-${boardItem.data.id}`)"
+                    />
+                    <Search v-else class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                  </div>
+                  <h2 class="text-base font-semibold text-slate-900 dark:text-white truncate">{{ boardItem.data.name }}</h2>
+                </div>
+
+                <button
+                  v-if="store.editMode && canEditCurrentProfile"
+                  type="button"
+                  class="p-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800/80 hover:bg-rose-500/20 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-300 transition-colors"
+                  title="Supprimer cette boîte de recherche"
+                  @click="removeSearchBox(boardItem.data)"
+                >
+                  <Trash2 class="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <form class="p-3 flex items-center gap-2" @submit.prevent="submitSearchBox(boardItem.data)">
+                <input
+                  v-model="searchQueries[boardItem.data.id]"
+                  type="text"
+                  placeholder="Rechercher..."
+                  class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                />
+                <button
+                  type="submit"
+                  class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 text-sm font-semibold shrink-0 transition-colors"
+                >
+                  Rechercher
+                </button>
+              </form>
+            </section>
+
+            <!-- Boîte de catégorie -->
+            <section
+              v-else
+              v-for="category in [boardItem.data]"
+              :key="category.id"
             :ref="(el) => observeCard(el, category.id)"
             :draggable="store.editMode && canEditCategory(category)"
             class="rounded-2xl bg-white/90 dark:bg-slate-900/75 border transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
@@ -283,13 +343,13 @@
             >
               <div
                 class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 overflow-hidden border border-slate-300/80 dark:border-slate-700/70"
-                :class="shouldShowSmallIcon(entry) ? 'bg-white dark:bg-slate-900 p-1' : getInitialColor(entry.label)"
+                :class="shouldShowSmallIcon(entry) ? '' : getInitialColor(entry.label)"
               >
                 <img
                   v-if="shouldShowSmallIcon(entry)"
                   :src="smallIconSrc(entry)"
                   :alt="entry.label"
-                  class="w-full h-full object-contain"
+                  class="w-full h-full object-cover"
                   loading="lazy"
                   @error="markIconFailed(smallIconKey(entry))"
                 />
@@ -310,13 +370,13 @@
             >
               <div
                 class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 overflow-hidden border border-slate-300/80 dark:border-slate-700/70"
-                :class="shouldShowSmallIcon(entry) ? 'bg-white dark:bg-slate-900 p-1' : getInitialColor(entry.label)"
+                :class="shouldShowSmallIcon(entry) ? '' : getInitialColor(entry.label)"
               >
                 <img
                   v-if="shouldShowSmallIcon(entry)"
                   :src="smallIconSrc(entry)"
                   :alt="entry.label"
-                  class="w-full h-full object-contain"
+                  class="w-full h-full object-cover"
                   loading="lazy"
                   @error="markIconFailed(smallIconKey(entry))"
                 />
@@ -351,13 +411,13 @@
               >
                 <div
                   class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 overflow-hidden border border-slate-300/80 dark:border-slate-700/70"
-                  :class="shouldShowSmallIcon(entry) ? 'bg-white dark:bg-slate-900 p-1' : getInitialColor(entry.label)"
+                  :class="shouldShowSmallIcon(entry) ? '' : getInitialColor(entry.label)"
                 >
                   <img
                     v-if="shouldShowSmallIcon(entry)"
                     :src="smallIconSrc(entry)"
                     :alt="entry.label"
-                    class="w-full h-full object-contain"
+                    class="w-full h-full object-cover"
                     loading="lazy"
                     @error="markIconFailed(smallIconKey(entry))"
                   />
@@ -425,14 +485,14 @@
                   target="_blank"
                   rel="noopener noreferrer"
                   class="w-[72px] h-[72px] rounded-2xl flex items-center justify-center shrink-0 overflow-hidden border border-slate-300/80 dark:border-slate-700/70 self-center"
-                  :class="shouldShowLargeIcon(entry) ? 'bg-white dark:bg-slate-900 p-1.5' : getInitialColor(entry.label)"
+                  :class="shouldShowLargeIcon(entry) ? '' : getInitialColor(entry.label)"
                   @click="onLinkClick($event)"
                 >
                   <img
                     v-if="shouldShowLargeIcon(entry)"
                     :src="largeIconSrc(entry)"
                     :alt="entry.label"
-                    class="w-full h-full object-contain"
+                    class="w-full h-full object-cover"
                     loading="lazy"
                     @error="markIconFailed(largeIconKey(entry))"
                   />
@@ -550,6 +610,7 @@
           </div>
         </div>
           </section>
+          </template>
         </div>
       </div>
     </div>
@@ -628,6 +689,7 @@ import {
   LayoutGrid,
   Pencil,
   Plus,
+  Search,
   Trash2,
   X,
   ZoomIn
@@ -639,11 +701,12 @@ import {
   canEditCurrentProfile,
   canEditCategory,
   loadCategories,
+  loadSearchBoxes,
   showToast
 } from '../stores/app';
 import { renderMarkdown } from '../utils/markdown';
 
-defineEmits(['add-category', 'edit-category', 'add-link', 'edit-link', 'select-sites']);
+defineEmits(['add-category', 'add-search-box', 'edit-category', 'add-link', 'edit-link', 'select-sites']);
 
 const TILE_SIZE_OPTIONS = [
   { value: 'mini', label: 'Mini', hint: 'Icône seule' },
@@ -765,6 +828,17 @@ const masonryColumns = computed(() => {
   const cols = Array.from({ length: count }, () => []);
   const heights = new Array(count).fill(0);
 
+  for (const sb of store.searchBoxes) {
+    let minIdx = 0;
+    for (let i = 1; i < count; i += 1) {
+      if (heights[i] < heights[minIdx]) {
+        minIdx = i;
+      }
+    }
+    cols[minIdx].push({ kind: 'searchBox', key: `sb-${sb.id}`, data: sb });
+    heights[minIdx] += 130 + 24;
+  }
+
   for (const cat of visibleCategories.value) {
     let minIdx = 0;
     for (let i = 1; i < count; i += 1) {
@@ -772,12 +846,33 @@ const masonryColumns = computed(() => {
         minIdx = i;
       }
     }
-    cols[minIdx].push(cat);
+    cols[minIdx].push({ kind: 'category', key: `cat-${cat.id}`, data: cat });
     heights[minIdx] += (cardHeights[cat.id] || estimateCardHeight(cat)) + 24;
   }
 
   return cols;
 });
+
+const searchQueries = reactive({});
+
+function submitSearchBox(sb) {
+  const query = String(searchQueries[sb.id] || '').trim();
+  if (!query) return;
+  const targetUrl = String(sb.url_template || '').replace(/%s/g, encodeURIComponent(query));
+  if (targetUrl) {
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
+  }
+}
+
+async function removeSearchBox(sb) {
+  try {
+    await api.deleteSearchBox(sb.id);
+    await loadSearchBoxes();
+    showToast(`Boîte de recherche "${sb.name}" supprimée.`, 'success');
+  } catch (err) {
+    showToast(err.message || 'Impossible de supprimer la boîte de recherche.', 'error');
+  }
+}
 
 onMounted(() => {
   window.addEventListener('resize', handleWindowResize);

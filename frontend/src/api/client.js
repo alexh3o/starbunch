@@ -85,5 +85,31 @@ export const api = {
   reorderSites: (payload) => request('/api/sites/reorder', { method: 'PUT', body: payload }),
 
   // Gestion des catégories partagées (admin)
-  getManagedCategories: () => request('/api/categories/manage')
+  getManagedCategories: () => request('/api/categories/manage'),
+
+  // Moteurs de recherche
+  getSearchEngines: ({ all = false, userId } = {}) => {
+    const params = new URLSearchParams();
+    if (all) params.set('all', '1');
+    if (userId) params.set('userId', String(userId));
+    const qs = params.toString();
+    return request(`/api/search-engines${qs ? `?${qs}` : ''}`);
+  },
+  createSearchEngine: (payload) => request('/api/search-engines', { method: 'POST', body: payload }),
+  updateSearchEngine: (id, payload) =>
+    request(`/api/search-engines/${id}`, { method: 'PATCH', body: payload }),
+  deleteSearchEngine: (id) => request(`/api/search-engines/${id}`, { method: 'DELETE' }),
+
+  // Étiquettes de langues
+  getLanguages: () => request('/api/languages'),
+  createLanguage: (payload) => request('/api/languages', { method: 'POST', body: payload }),
+  deleteLanguage: (code) => request(`/api/languages/${encodeURIComponent(code)}`, { method: 'DELETE' }),
+
+  // Boîtes de recherche utilisateur
+  getSearchBoxes: (userId) => {
+    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    return request(`/api/search-boxes${query}`);
+  },
+  createSearchBox: (payload) => request('/api/search-boxes', { method: 'POST', body: payload }),
+  deleteSearchBox: (id) => request(`/api/search-boxes/${id}`, { method: 'DELETE' })
 };

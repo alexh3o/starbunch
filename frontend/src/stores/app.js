@@ -19,6 +19,8 @@ export const store = reactive({
   users: [],
   activeProfileId: null,
   categories: [],
+  searchBoxes: [],
+  languageTags: [],
   loadingCategories: false,
   editMode: false,
   view: 'home',
@@ -101,7 +103,7 @@ export async function initApp() {
       if (store.user.role === 'admin') {
         await loadUsers();
       }
-      await loadCategories();
+      await Promise.all([loadCategories(), loadSearchBoxes(), loadLanguageTags()]);
     }
   } catch (err) {
     showToast(err.message || 'Impossible de contacter le serveur.', 'error');
@@ -133,10 +135,31 @@ export async function loadCategories() {
   }
 }
 
+export async function loadLanguageTags() {
+  if (!store.user) return;
+  try {
+    const data = await api.getLanguages();
+    store.languageTags = data.languages || [];
+  } catch {
+    // Conserver la liste actuelle en cas d'erreur réseau transitoire
+  }
+}
+
+export async function loadSearchBoxes() {
+  if (!store.user) return;
+  try {
+    const targetId = store.user.role === 'admin' ? store.activeProfileId : undefined;
+    const data = await api.getSearchBoxes(targetId);
+    store.searchBoxes = data.searchBoxes || [];
+  } catch {
+    store.searchBoxes = [];
+  }
+}
+
 export async function selectProfile(userId) {
   if (store.user?.role !== 'admin') return;
   store.activeProfileId = Number(userId);
-  await loadCategories();
+  await Promise.all([loadCategories(), loadSearchBoxes()]);
 }
 
 export async function handleAuthSuccess(user) {
@@ -151,7 +174,7 @@ export async function handleAuthSuccess(user) {
   } else {
     store.users = [];
   }
-  await loadCategories();
+  await Promise.all([loadCategories(), loadSearchBoxes(), loadLanguageTags()]);
 }
 
 export async function logout() {
@@ -161,6 +184,8 @@ export async function logout() {
     store.user = null;
     store.users = [];
     store.categories = [];
+    store.searchBoxes = [];
+    store.languageTags = [];
     store.activeProfileId = null;
     store.editMode = false;
     store.view = 'home';
