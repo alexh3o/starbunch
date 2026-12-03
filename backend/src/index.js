@@ -4,8 +4,9 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 
 // Initialise SQLite et les dossiers /data dès le démarrage
-const { FAVICONS_DIR, DATA_DIR } = require('./db');
+const { FAVICONS_DIR, LARGE_ICONS_DIR, SCREENSHOTS_DIR, DATA_DIR } = require('./db');
 const { isSafeFaviconFilename } = require('./services/favicon');
+const { isSafeMediaFilename } = require('./services/media');
 
 const authRoutes = require('./routes/auth');
 const usersRoutes = require('./routes/users');
@@ -17,7 +18,7 @@ const app = express();
 const PORT = Number(process.env.PORT || 3000);
 
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '15mb' }));
 app.use(cookieParser());
 
 // Healthcheck
@@ -51,6 +52,23 @@ app.get('/api/favicons/:filename', (req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=604800');
   return res.sendFile(filePath);
 });
+
+// Service sécurisé des médias (grandes icônes & screenshots)
+function sendMediaFile(dir, req, res) {
+  const { filename } = req.params;
+  if (!isSafeMediaFilename(filename)) {
+    return res.status(400).end();
+  }
+  const filePath = path.join(dir, filename);
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).end();
+  }
+  res.setHeader('Cache-Control', 'public, max-age=2592000');
+  return res.sendFile(filePath);
+}
+
+app.get('/api/media/icons/:filename', (req, res) => sendMediaFile(LARGE_ICONS_DIR, req, res));
+app.get('/api/media/screenshots/:filename', (req, res) => sendMediaFile(SCREENSHOTS_DIR, req, res));
 
 // Erreur 404 propre pour les routes API inexistantes
 app.use('/api', (req, res) => {

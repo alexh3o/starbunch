@@ -1,6 +1,7 @@
 const express = require('express');
 const { db, serializeCategory, serializeLink, serializeSite, getUserAge, isAllowed, parseMinAge, parseColor } = require('../db');
 const { requireAuth, requireAdmin, canEditTargetUser, canEditCategory } = require('../middleware/auth');
+const { deleteMediaFile } = require('../services/media');
 
 const router = express.Router();
 
@@ -35,42 +36,138 @@ router.get('/', (req, res) => {
 
   const categoryIds = categoryRows.map((c) => c.id);
   const placeholders = categoryIds.map(() => '?').join(',');
+
+  // Préférences de taille des tuiles pour l'utilisateur cible
+  const tilePrefRows = db.prepare(`
+    SELECT item_type, item_id, category_id, tile_size
+    FROM user_tile_preferences
+    WHERE user_id = ?
+  `).all(targetUserId);
+  const tileSizeMap = new Map();
+  for (const pref of tilePrefRows) {
+    tileSizeMap.set(`${pref.item_type}:${pref.category_id}:${pref.item_id}`, pref.tile_size);
+  }
+
+  // Liens via link_categories
   const linkRows = db.prepare(`
-    SELECT *
-    FROM links
-    WHERE category_id IN (${placeholders})
-    ORDER BY position ASC, id ASC
+    SELECT l.*, lc.category_id AS join_category_id
+    FROM link_categories lc
+    JOIN links l ON l.id = lc.link_id
+    WHERE lc.category_id IN (${placeholders})
+    ORDER BY l.position ASC, l.id ASC
   `).all(...categoryIds);
+
+  const uniqueLinkIds = [...new Set(linkRows.map((r) => r.id))];
+  const linkCategoriesMap = new Map();
+  if (uniqueLinkIds.length > 0) {
+    const lPlaceholders = uniqueLinkIds.map(() => '?').join(',');
+    const lcRows = db.prepare(`
+      SELECT lc.link_id, lc.category_id, lc.is_primary, c.name, c.icon, c.color
+      FROM link_categories lc
+      JOIN categories c ON c.id = lc.category_id
+      WHERE lc.link_id IN (${lPlaceholders})
+      ORDER BY lc.is_primary DESC, c.position ASC, c.id ASC
+    `).all(...uniqueLinkIds);
+    for (const r of lcRows) {
+      if (!linkCategoriesMap.has(r.link_id)) {
+        linkCategoriesMap.set(r.link_id, { categories: [], primaryCategoryId: null });
+      }
+      const entry = linkCategoriesMap.get(r.link_id);
+      entry.categories.push({
+        id: r.category_id,
+        name: r.name,
+        icon: r.icon || '',
+        color: r.color || '',
+        is_primary: Boolean(r.is_primary)
+      });
+      if (r.is_primary) entry.primaryCategoryId = r.category_id;
+    }
+  }
 
   const linksByCategory = new Map();
   for (const row of linkRows) {
-    if (!linksByCategory.has(row.category_id)) {
-      linksByCategory.set(row.category_id, []);
+    const catId = row.join_category_id;
+    if (!linksByCategory.has(catId)) {
+      linksByCategory.set(catId, []);
     }
-    linksByCategory.get(row.category_id).push(serializeLink(row));
+    const meta = linkCategoriesMap.get(row.id) || { categories: [], primaryCategoryId: null };
+    linksByCategory.get(catId).push(
+      serializeLink(row, {
+        categories: meta.categories,
+        primaryCategoryId: meta.primaryCategoryId,
+        tileSize: tileSizeMap.get(`link:${catId}:${row.id}`) || 'normal'
+      })
+    );
   }
 
   const targetUser = db.prepare('SELECT * FROM users WHERE id = ?').get(targetUserId);
   const age = getUserAge(targetUser);
 
-  // Sites du catalogue : seuls ceux cochés par le profil et autorisés pour son âge sont affichés
-  const allSiteRows = db.prepare('SELECT * FROM sites ORDER BY name COLLATE NOCASE ASC').all();
-  const selectedIds = new Set(
-    db.prepare('SELECT site_id FROM user_sites WHERE user_id = ?').all(targetUserId).map((r) => r.site_id)
+  // Sites du catalogue via site_categories
+  const allSiteCategoryRows = db.prepare(`
+    SELECT s.*, sc.category_id AS join_category_id, sc.is_primary AS join_is_primary
+    FROM site_categories sc
+    JOIN sites s ON s.id = sc.site_id
+    ORDER BY s.name COLLATE NOCASE ASC
+  `).all();
+
+  const allSiteIds = [...new Set(allSiteCategoryRows.map((r) => r.id))];
+  const siteCategoriesMap = new Map();
+  if (allSiteIds.length > 0) {
+    const scRows = db.prepare(`
+      SELECT sc.site_id, sc.category_id, sc.is_primary, c.name, c.icon, c.color, c.min_age
+      FROM site_categories sc
+      JOIN categories c ON c.id = sc.category_id
+      ORDER BY sc.is_primary DESC, c.position ASC, c.id ASC
+    `).all();
+    for (const r of scRows) {
+      if (!siteCategoriesMap.has(r.site_id)) {
+        siteCategoriesMap.set(r.site_id, { categories: [], primaryCategoryId: null, primaryMinAge: null });
+      }
+      const entry = siteCategoriesMap.get(r.site_id);
+      entry.categories.push({
+        id: r.category_id,
+        name: r.name,
+        icon: r.icon || '',
+        color: r.color || '',
+        is_primary: Boolean(r.is_primary)
+      });
+      if (r.is_primary) {
+        entry.primaryCategoryId = r.category_id;
+        entry.primaryMinAge = r.min_age;
+      }
+    }
+  }
+
+  const selectedPairs = new Set(
+    db.prepare('SELECT category_id, site_id FROM user_sites WHERE user_id = ?')
+      .all(targetUserId)
+      .map((r) => `${r.category_id}:${r.site_id}`)
   );
+
   const categoryById = new Map(categoryRows.map((c) => [c.id, c]));
   const selectedSitesByCategory = new Map();
   const selectableCategoryIds = new Set();
 
-  for (const row of allSiteRows) {
-    const cat = categoryById.get(row.category_id);
+  for (const row of allSiteCategoryRows) {
+    const cat = categoryById.get(row.join_category_id);
     if (!cat) continue;
-    const minAge = row.min_age !== null ? row.min_age : cat.min_age;
+    const meta = siteCategoriesMap.get(row.id) || { categories: [], primaryCategoryId: null, primaryMinAge: null };
+    const defaultCatMinAge = meta.primaryMinAge !== null ? meta.primaryMinAge : cat.min_age;
+    const minAge = row.min_age !== null ? row.min_age : defaultCatMinAge;
     if (!isAllowed(age, minAge)) continue;
+
     selectableCategoryIds.add(cat.id);
-    if (!selectedIds.has(row.id)) continue;
+    if (!selectedPairs.has(`${cat.id}:${row.id}`)) continue;
+
     if (!selectedSitesByCategory.has(cat.id)) selectedSitesByCategory.set(cat.id, []);
-    selectedSitesByCategory.get(cat.id).push(serializeSite(row, cat.min_age));
+    selectedSitesByCategory.get(cat.id).push(
+      serializeSite(row, defaultCatMinAge, {
+        categories: meta.categories,
+        primaryCategoryId: meta.primaryCategoryId,
+        tileSize: tileSizeMap.get(`site:${cat.id}:${row.id}`) || 'normal'
+      })
+    );
   }
 
   const categories = [];
@@ -89,8 +186,8 @@ router.get('/', (req, res) => {
 router.get('/manage', requireAdmin, (req, res) => {
   const rows = db.prepare(`
     SELECT c.*,
-      (SELECT COUNT(*) FROM sites s WHERE s.category_id = c.id) AS site_count,
-      (SELECT COUNT(*) FROM links l WHERE l.category_id = c.id) AS link_count
+      (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count,
+      (SELECT COUNT(DISTINCT lc.link_id) FROM link_categories lc WHERE lc.category_id = c.id) AS link_count
     FROM categories c
     WHERE c.is_shared = 1
     ORDER BY c.position ASC, c.id ASC
@@ -297,7 +394,58 @@ router.delete('/:id', (req, res) => {
     return res.status(403).json({ error: 'Vous n’avez pas la permission de supprimer cette catégorie.' });
   }
 
-  db.prepare('DELETE FROM categories WHERE id = ?').run(categoryId);
+  const orphanIcons = [];
+  const orphanScreenshots = [];
+
+  const deleteTx = db.transaction(() => {
+    // Réassigner les sites ayant cette catégorie comme category_id mais présents dans d'autres catégories
+    const affectedSites = db.prepare('SELECT id, large_icon_file, screenshot_file FROM sites WHERE category_id = ?').all(categoryId);
+    const findOtherSiteCat = db.prepare(`
+      SELECT category_id FROM site_categories
+      WHERE site_id = ? AND category_id != ?
+      ORDER BY is_primary DESC, category_id ASC
+      LIMIT 1
+    `);
+    const updateSiteCat = db.prepare('UPDATE sites SET category_id = ? WHERE id = ?');
+
+    for (const site of affectedSites) {
+      const other = findOtherSiteCat.get(site.id, categoryId);
+      if (other) {
+        updateSiteCat.run(other.category_id, site.id);
+      } else {
+        if (site.large_icon_file) orphanIcons.push(site.large_icon_file);
+        if (site.screenshot_file) orphanScreenshots.push(site.screenshot_file);
+      }
+    }
+
+    // Réassigner les liens ayant cette catégorie comme category_id mais présents dans d'autres catégories
+    const affectedLinks = db.prepare('SELECT id, large_icon_file, screenshot_file FROM links WHERE category_id = ?').all(categoryId);
+    const findOtherLinkCat = db.prepare(`
+      SELECT category_id FROM link_categories
+      WHERE link_id = ? AND category_id != ?
+      ORDER BY is_primary DESC, category_id ASC
+      LIMIT 1
+    `);
+    const updateLinkCat = db.prepare('UPDATE links SET category_id = ? WHERE id = ?');
+
+    for (const link of affectedLinks) {
+      const other = findOtherLinkCat.get(link.id, categoryId);
+      if (other) {
+        updateLinkCat.run(other.category_id, link.id);
+      } else {
+        if (link.large_icon_file) orphanIcons.push(link.large_icon_file);
+        if (link.screenshot_file) orphanScreenshots.push(link.screenshot_file);
+      }
+    }
+
+    db.prepare('DELETE FROM categories WHERE id = ?').run(categoryId);
+  });
+
+  deleteTx();
+
+  for (const f of orphanIcons) deleteMediaFile('icon', f);
+  for (const f of orphanScreenshots) deleteMediaFile('screenshot', f);
+
   return res.json({ ok: true });
 });
 

@@ -1,0 +1,392 @@
+<template>
+  <div class="space-y-4 pt-2 border-t border-slate-200 dark:border-slate-800">
+    <!-- Description Markdown -->
+    <div>
+      <div class="flex items-center justify-between mb-1">
+        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300">
+          Description (Markdown)
+        </label>
+        <div class="inline-flex rounded-lg border border-slate-300 dark:border-slate-700 overflow-hidden text-[11px]">
+          <button
+            type="button"
+            class="px-2.5 py-0.5 transition-colors"
+            :class="
+              mdTab === 'write'
+                ? 'bg-sky-500 text-white dark:text-slate-950 font-semibold'
+                : 'bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300'
+            "
+            @click="mdTab = 'write'"
+          >
+            Écrire
+          </button>
+          <button
+            type="button"
+            class="px-2.5 py-0.5 transition-colors"
+            :class="
+              mdTab === 'preview'
+                ? 'bg-sky-500 text-white dark:text-slate-950 font-semibold'
+                : 'bg-white dark:bg-slate-950 text-slate-600 dark:text-slate-300'
+            "
+            @click="mdTab = 'preview'"
+          >
+            Aperçu
+          </button>
+        </div>
+      </div>
+
+      <textarea
+        v-if="mdTab === 'write'"
+        :value="description"
+        rows="3"
+        maxlength="4000"
+        placeholder="Description au format Markdown (**gras**, *italique*, [lien](https://...), listes...)"
+        class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
+        @input="$emit('update:description', $event.target.value)"
+      />
+      <div
+        v-else
+        class="min-h-[84px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-200 markdown-body"
+        v-html="descriptionHtml || '<span class=&quot;opacity-50&quot;>Aucune description</span>'"
+      />
+      <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-1 text-right">
+        {{ (description || '').length }} / 4000
+      </p>
+    </div>
+
+    <!-- Icône grande taille + Screenshot -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <!-- Grande icône -->
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
+            Icône grande taille (128–512 px, carrée)
+          </span>
+          <div class="inline-flex rounded-lg border border-slate-300 dark:border-slate-700 overflow-hidden text-[11px]">
+            <button
+              type="button"
+              class="px-2 py-0.5 transition-colors"
+              :class="
+                iconMode === 'file'
+                  ? 'bg-sky-500 text-white dark:text-slate-950 font-semibold'
+                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
+              "
+              @click="switchIconMode('file')"
+            >
+              Fichier
+            </button>
+            <button
+              type="button"
+              class="px-2 py-0.5 transition-colors"
+              :class="
+                iconMode === 'url'
+                  ? 'bg-sky-500 text-white dark:text-slate-950 font-semibold'
+                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
+              "
+              @click="switchIconMode('url')"
+            >
+              URL
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="w-16 h-16 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
+            <img
+              v-if="iconPreviewSrc"
+              :src="iconPreviewSrc"
+              alt="Grande icône"
+              class="w-full h-full object-contain"
+            />
+            <span v-else class="text-[11px] text-slate-400 text-center px-1">Aucune</span>
+          </div>
+
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <template v-if="iconMode === 'file'">
+              <input
+                ref="iconFileInput"
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                class="hidden"
+                @change="onIconFileSelected"
+              />
+              <button
+                type="button"
+                class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
+                @click="iconFileInput?.click()"
+              >
+                Choisir un fichier
+              </button>
+            </template>
+            <template v-else>
+              <input
+                :value="largeIconUrl"
+                type="url"
+                placeholder="https://exemple.com/icon-256.png"
+                class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-sky-500"
+                @input="onIconUrlInput($event.target.value)"
+              />
+            </template>
+
+            <div class="flex items-center gap-2 text-[11px]">
+              <span v-if="iconDimsLabel" class="text-emerald-600 dark:text-emerald-400">{{ iconDimsLabel }}</span>
+              <button
+                v-if="iconPreviewSrc"
+                type="button"
+                class="text-rose-600 dark:text-rose-400 hover:underline"
+                @click="clearIcon"
+              >
+                Retirer
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <p v-if="iconError" class="text-[11px] text-rose-600 dark:text-rose-400">
+          {{ iconError }}
+        </p>
+      </div>
+
+      <!-- Screenshot -->
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2.5">
+        <span class="block text-xs font-medium text-slate-700 dark:text-slate-300">
+          Screenshot (capture d’écran)
+        </span>
+
+        <div class="flex items-center gap-3">
+          <div class="w-24 h-16 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
+            <img
+              v-if="screenshotPreviewSrc"
+              :src="screenshotPreviewSrc"
+              alt="Screenshot"
+              class="w-full h-full object-cover"
+            />
+            <span v-else class="text-[11px] text-slate-400 text-center px-1">Aucun</span>
+          </div>
+
+          <div class="flex-1 min-w-0 space-y-1.5">
+            <input
+              ref="screenshotFileInput"
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              class="hidden"
+              @change="onScreenshotFileSelected"
+            />
+            <button
+              type="button"
+              class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
+              @click="screenshotFileInput?.click()"
+            >
+              Importer une image
+            </button>
+
+            <div class="flex items-center gap-2 text-[11px]">
+              <span v-if="screenshotDimsLabel" class="text-slate-500 dark:text-slate-400">{{ screenshotDimsLabel }}</span>
+              <button
+                v-if="screenshotPreviewSrc"
+                type="button"
+                class="text-rose-600 dark:text-rose-400 hover:underline"
+                @click="clearScreenshot"
+              >
+                Retirer
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <p v-if="screenshotError" class="text-[11px] text-rose-600 dark:text-rose-400">
+          {{ screenshotError }}
+        </p>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, ref, watch } from 'vue';
+import { renderMarkdown } from '../utils/markdown';
+
+const props = defineProps({
+  description: { type: String, default: '' },
+  existingLargeIconUrl: { type: String, default: null },
+  existingScreenshotUrl: { type: String, default: null },
+  largeIconData: { type: String, default: '' },
+  largeIconUrl: { type: String, default: '' },
+  removeLargeIcon: { type: Boolean, default: false },
+  screenshotData: { type: String, default: '' },
+  removeScreenshot: { type: Boolean, default: false }
+});
+
+const emit = defineEmits([
+  'update:description',
+  'update:largeIconData',
+  'update:largeIconUrl',
+  'update:removeLargeIcon',
+  'update:screenshotData',
+  'update:removeScreenshot',
+  'validation-change'
+]);
+
+const mdTab = ref('write');
+const iconMode = ref('file');
+const iconFileInput = ref(null);
+const screenshotFileInput = ref(null);
+
+const iconError = ref('');
+const iconDimsLabel = ref('');
+const screenshotError = ref('');
+const screenshotDimsLabel = ref('');
+
+const descriptionHtml = computed(() => renderMarkdown(props.description));
+
+const iconPreviewSrc = computed(() => {
+  if (props.largeIconData) return props.largeIconData;
+  if (props.largeIconUrl) return props.largeIconUrl;
+  if (!props.removeLargeIcon && props.existingLargeIconUrl) return props.existingLargeIconUrl;
+  return '';
+});
+
+const screenshotPreviewSrc = computed(() => {
+  if (props.screenshotData) return props.screenshotData;
+  if (!props.removeScreenshot && props.existingScreenshotUrl) return props.existingScreenshotUrl;
+  return '';
+});
+
+watch([iconError, screenshotError], () => {
+  emit('validation-change', Boolean(iconError.value || screenshotError.value));
+});
+
+watch(
+  () => [props.largeIconData, props.largeIconUrl, props.existingLargeIconUrl],
+  ([data, url]) => {
+    if (!data && !url) {
+      iconError.value = '';
+      iconDimsLabel.value = '';
+    }
+  }
+);
+
+watch(
+  () => [props.screenshotData, props.existingScreenshotUrl],
+  ([data]) => {
+    if (!data) {
+      screenshotError.value = '';
+      screenshotDimsLabel.value = '';
+    }
+  }
+);
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('Impossible de lire le fichier.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function getImageDimsFromSrc(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+    img.onerror = () => reject(new Error('Image invalide ou illisible.'));
+    img.src = src;
+  });
+}
+
+function switchIconMode(mode) {
+  iconMode.value = mode;
+  iconError.value = '';
+  iconDimsLabel.value = '';
+  if (mode === 'file') {
+    emit('update:largeIconUrl', '');
+  } else {
+    emit('update:largeIconData', '');
+  }
+}
+
+async function onIconFileSelected(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+
+  iconError.value = '';
+  iconDimsLabel.value = '';
+
+  if (file.size > 4 * 1024 * 1024) {
+    iconError.value = 'Le fichier dépasse 4 Mo.';
+    return;
+  }
+
+  try {
+    const dataUrl = await readFileAsDataUrl(file);
+    const dims = await getImageDimsFromSrc(dataUrl);
+    if (dims.width !== dims.height) {
+      iconError.value = `L’icône doit être carrée (reçu : ${dims.width}×${dims.height} px).`;
+      emit('update:largeIconData', '');
+      return;
+    }
+    if (dims.width < 128 || dims.width > 512) {
+      iconError.value = `Dimensions requises : 128×128 à 512×512 px (reçu : ${dims.width}×${dims.height} px).`;
+      emit('update:largeIconData', '');
+      return;
+    }
+    iconDimsLabel.value = `${dims.width}×${dims.height} px`;
+    emit('update:largeIconUrl', '');
+    emit('update:removeLargeIcon', false);
+    emit('update:largeIconData', dataUrl);
+  } catch (err) {
+    iconError.value = err.message || 'Image invalide.';
+  }
+}
+
+function onIconUrlInput(val) {
+  iconError.value = '';
+  iconDimsLabel.value = '';
+  emit('update:largeIconData', '');
+  emit('update:removeLargeIcon', false);
+  emit('update:largeIconUrl', val.trim());
+}
+
+function clearIcon() {
+  iconError.value = '';
+  iconDimsLabel.value = '';
+  emit('update:largeIconData', '');
+  emit('update:largeIconUrl', '');
+  if (props.existingLargeIconUrl) {
+    emit('update:removeLargeIcon', true);
+  }
+}
+
+async function onScreenshotFileSelected(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+
+  screenshotError.value = '';
+  screenshotDimsLabel.value = '';
+
+  if (file.size > 8 * 1024 * 1024) {
+    screenshotError.value = 'Le screenshot dépasse 8 Mo.';
+    return;
+  }
+
+  try {
+    const dataUrl = await readFileAsDataUrl(file);
+    const dims = await getImageDimsFromSrc(dataUrl);
+    screenshotDimsLabel.value = `${dims.width}×${dims.height} px`;
+    emit('update:removeScreenshot', false);
+    emit('update:screenshotData', dataUrl);
+  } catch (err) {
+    screenshotError.value = err.message || 'Image invalide.';
+  }
+}
+
+function clearScreenshot() {
+  screenshotError.value = '';
+  screenshotDimsLabel.value = '';
+  emit('update:screenshotData', '');
+  if (props.existingScreenshotUrl) {
+    emit('update:removeScreenshot', true);
+  }
+}
+</script>

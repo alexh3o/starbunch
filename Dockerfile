@@ -35,7 +35,7 @@ ENV NODE_ENV=production
 ENV PORT=3000
 ENV DATA_DIR=/data
 
-RUN mkdir -p /data/favicons
+RUN mkdir -p /data/favicons /data/media/icons /data/media/screenshots
 
 EXPOSE 3000
 

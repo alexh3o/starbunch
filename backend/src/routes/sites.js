@@ -4,10 +4,13 @@ const {
   serializeSite,
   getUserAge,
   isAllowed,
-  parseMinAge
+  parseMinAge,
+  parseLanguages,
+  parseDescription
 } = require('../db');
 const { requireAuth, requireAdmin, canEditTargetUser } = require('../middleware/auth');
 const { fetchAndCacheFavicon } = require('../services/favicon');
+const { saveLargeIcon, saveScreenshotFromDataUrl, deleteMediaFile } = require('../services/media');
 
 const router = express.Router();
 
@@ -65,7 +68,6 @@ function fetchFaviconsInBackground(insertedSites) {
   }
 }
 
-// Retrouve une catégorie partagée par son nom (insensible à la casse) ou la crée.
 function findOrCreateSharedCategory(rawName) {
   const name = String(rawName || '').trim();
   const existing = db
@@ -90,20 +92,121 @@ function validateCategoryName(rawName) {
   return name.length >= 1 && name.length <= 60 ? name : null;
 }
 
-function loadSiteWithCategory(siteId) {
-  return db.prepare(`
-    SELECT s.*, c.name AS category_name, c.min_age AS category_min_age
-    FROM sites s
-    JOIN categories c ON c.id = s.category_id
-    WHERE s.id = ?
-  `).get(siteId);
+function resolveSiteCategoriesInput(body) {
+  let rawNames = [];
+  if (Array.isArray(body?.categories)) {
+    rawNames = body.categories;
+  } else if (typeof body?.categories === 'string') {
+    rawNames = body.categories.split(',').map((s) => s.trim()).filter(Boolean);
+  } else if (body?.category !== undefined) {
+    rawNames = [body.category];
+  }
+
+  const seen = new Set();
+  const names = [];
+  for (const raw of rawNames) {
+    const valid = validateCategoryName(raw);
+    if (!valid) {
+      return { error: 'Chaque catégorie doit contenir entre 1 et 60 caractères.' };
+    }
+    const key = valid.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      names.push(valid);
+    }
+  }
+
+  if (names.length === 0 || names.length > 20) {
+    return { error: 'Veuillez sélectionner entre 1 et 20 catégories.' };
+  }
+
+  let primaryName = null;
+  if (body?.primary_category === null) {
+    primaryName = null;
+  } else if (body?.primary_category !== undefined && String(body.primary_category).trim() !== '') {
+    const validPrimary = validateCategoryName(body.primary_category);
+    if (!validPrimary) {
+      return { error: 'La catégorie principale est invalide.' };
+    }
+    const existingMatch = names.find((n) => n.toLowerCase() === validPrimary.toLowerCase());
+    if (existingMatch) {
+      primaryName = existingMatch;
+    } else {
+      names.unshift(validPrimary);
+      primaryName = validPrimary;
+    }
+  } else {
+    primaryName = names[0];
+  }
+
+  return { names, primaryName };
 }
 
-function serializeAdminSite(row) {
+function loadSiteCategoriesMap(siteIds = null) {
+  const map = new Map();
+  if (Array.isArray(siteIds) && siteIds.length === 0) return map;
+
+  let rows;
+  if (Array.isArray(siteIds)) {
+    const placeholders = siteIds.map(() => '?').join(',');
+    rows = db.prepare(`
+      SELECT sc.site_id, sc.category_id, sc.is_primary, c.name, c.icon, c.color, c.min_age
+      FROM site_categories sc
+      JOIN categories c ON c.id = sc.category_id
+      WHERE sc.site_id IN (${placeholders})
+      ORDER BY sc.is_primary DESC, c.position ASC, c.id ASC
+    `).all(...siteIds);
+  } else {
+    rows = db.prepare(`
+      SELECT sc.site_id, sc.category_id, sc.is_primary, c.name, c.icon, c.color, c.min_age
+      FROM site_categories sc
+      JOIN categories c ON c.id = sc.category_id
+      ORDER BY sc.is_primary DESC, c.position ASC, c.id ASC
+    `).all();
+  }
+
+  for (const r of rows) {
+    if (!map.has(r.site_id)) {
+      map.set(r.site_id, { categories: [], primaryCategoryId: null, primaryCategory: null });
+    }
+    const entry = map.get(r.site_id);
+    const catObj = {
+      id: r.category_id,
+      name: r.name,
+      icon: r.icon || '',
+      color: r.color || '',
+      min_age: r.min_age,
+      is_primary: Boolean(r.is_primary)
+    };
+    entry.categories.push(catObj);
+    if (r.is_primary) {
+      entry.primaryCategoryId = r.category_id;
+      entry.primaryCategory = catObj;
+    }
+  }
+
+  return map;
+}
+
+function serializeAdminSiteRow(siteRow, meta) {
+  const categories = meta?.categories || [];
+  const primaryCat = meta?.primaryCategory || categories[0] || null;
+  const fallbackMinAge = primaryCat ? primaryCat.min_age : null;
   return {
-    ...serializeSite(row, row.category_min_age),
-    category_name: row.category_name
+    ...serializeSite(siteRow, fallbackMinAge, {
+      categories: categories.map(({ min_age, ...rest }) => rest),
+      primaryCategoryId: meta?.primaryCategoryId ?? null
+    }),
+    category_id: primaryCat ? primaryCat.id : siteRow.category_id,
+    category_name: primaryCat ? primaryCat.name : ''
   };
+}
+
+function loadAdminSite(siteId) {
+  const siteRow = db.prepare('SELECT * FROM sites WHERE id = ?').get(siteId);
+  if (!siteRow) return null;
+  const metaMap = loadSiteCategoriesMap([siteId]);
+  return serializeAdminSiteRow(siteRow, metaMap.get(siteId));
 }
 
 // ---------------------------------------------------------------------------
@@ -127,36 +230,49 @@ router.get('/available', (req, res) => {
   }
 
   const age = getUserAge(targetUser);
-  const selectedIds = new Set(
-    db.prepare('SELECT site_id FROM user_sites WHERE user_id = ?').all(targetUserId).map((r) => r.site_id)
+  const selectedPairs = new Set(
+    db.prepare('SELECT category_id, site_id FROM user_sites WHERE user_id = ?')
+      .all(targetUserId)
+      .map((r) => `${r.category_id}:${r.site_id}`)
   );
 
   const rows = db.prepare(`
-    SELECT s.*, c.name AS category_name, c.icon AS category_icon, c.color AS category_color,
+    SELECT s.*, sc.category_id AS join_category_id,
+           c.name AS category_name, c.icon AS category_icon, c.color AS category_color,
            c.min_age AS category_min_age, c.position AS category_position
-    FROM sites s
-    JOIN categories c ON c.id = s.category_id
+    FROM site_categories sc
+    JOIN sites s ON s.id = sc.site_id
+    JOIN categories c ON c.id = sc.category_id
     WHERE c.is_shared = 1
     ORDER BY c.position ASC, c.id ASC, s.name COLLATE NOCASE ASC
   `).all();
 
+  const metaMap = loadSiteCategoriesMap();
   const byCategory = new Map();
+
   for (const row of rows) {
-    const minAge = row.min_age !== null ? row.min_age : row.category_min_age;
+    const meta = metaMap.get(row.id) || { categories: [], primaryCategoryId: null, primaryCategory: null };
+    const defaultCatMinAge = meta.primaryCategory ? meta.primaryCategory.min_age : row.category_min_age;
+    const minAge = row.min_age !== null ? row.min_age : defaultCatMinAge;
     if (!isAllowed(age, minAge)) continue;
 
-    if (!byCategory.has(row.category_id)) {
-      byCategory.set(row.category_id, {
-        id: row.category_id,
+    const catId = row.join_category_id;
+    if (!byCategory.has(catId)) {
+      byCategory.set(catId, {
+        id: catId,
         name: row.category_name,
         icon: row.category_icon || '',
         color: row.category_color || '',
         sites: []
       });
     }
-    byCategory.get(row.category_id).sites.push({
-      ...serializeSite(row, row.category_min_age),
-      selected: selectedIds.has(row.id)
+
+    byCategory.get(catId).sites.push({
+      ...serializeSite(row, defaultCatMinAge, {
+        categories: meta.categories.map(({ min_age, ...rest }) => rest),
+        primaryCategoryId: meta.primaryCategoryId
+      }),
+      selected: selectedPairs.has(`${catId}:${row.id}`)
     });
   }
 
@@ -193,10 +309,21 @@ router.put('/selection', (req, res) => {
   }
 
   const age = getUserAge(targetUser);
-  const categorySites = db.prepare('SELECT * FROM sites WHERE category_id = ?').all(categoryId);
+  const categorySites = db.prepare(`
+    SELECT s.*
+    FROM site_categories sc
+    JOIN sites s ON s.id = sc.site_id
+    WHERE sc.category_id = ?
+  `).all(categoryId);
+
+  const metaMap = loadSiteCategoriesMap(categorySites.map((s) => s.id));
   const allowedIds = new Set(
     categorySites
-      .filter((s) => isAllowed(age, s.min_age !== null ? s.min_age : category.min_age))
+      .filter((s) => {
+        const meta = metaMap.get(s.id);
+        const defaultCatMinAge = meta?.primaryCategory ? meta.primaryCategory.min_age : category.min_age;
+        return isAllowed(age, s.min_age !== null ? s.min_age : defaultCatMinAge);
+      })
       .map((s) => s.id)
   );
 
@@ -205,16 +332,13 @@ router.put('/selection', (req, res) => {
     return res.status(400).json({ error: 'Un ou plusieurs sites ne sont pas disponibles pour ce profil.' });
   }
 
-  const deleteStmt = db.prepare('DELETE FROM user_sites WHERE user_id = ? AND site_id = ?');
-  const insertStmt = db.prepare('INSERT OR IGNORE INTO user_sites (user_id, site_id) VALUES (?, ?)');
+  const deleteCatStmt = db.prepare('DELETE FROM user_sites WHERE user_id = ? AND category_id = ?');
+  const insertStmt = db.prepare('INSERT OR IGNORE INTO user_sites (user_id, site_id, category_id) VALUES (?, ?, ?)');
 
   const saveTx = db.transaction(() => {
-    // On remplace toute la sélection de cette catégorie (y compris d'éventuels sites devenus interdits)
-    for (const site of categorySites) {
-      deleteStmt.run(targetUserId, site.id);
-    }
+    deleteCatStmt.run(targetUserId, categoryId);
     for (const id of wanted) {
-      insertStmt.run(targetUserId, id);
+      insertStmt.run(targetUserId, id, categoryId);
     }
   });
   saveTx();
@@ -229,23 +353,23 @@ router.use(requireAdmin);
 
 // GET /api/sites - Catalogue complet + catégories partagées triées par fréquence d'utilisation
 router.get('/', (req, res) => {
-  const siteRows = db.prepare(`
-    SELECT s.*, c.name AS category_name, c.min_age AS category_min_age
-    FROM sites s
-    JOIN categories c ON c.id = s.category_id
-    ORDER BY c.name COLLATE NOCASE ASC, s.name COLLATE NOCASE ASC
-  `).all();
+  const siteRows = db.prepare('SELECT * FROM sites ORDER BY name COLLATE NOCASE ASC').all();
+  const metaMap = loadSiteCategoriesMap();
 
   const categoryRows = db.prepare(`
     SELECT c.id, c.name, c.icon, c.color, c.min_age,
-           (SELECT COUNT(*) FROM sites s WHERE s.category_id = c.id) AS site_count
+           (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count
     FROM categories c
     WHERE c.is_shared = 1
     ORDER BY site_count DESC, c.name COLLATE NOCASE ASC
   `).all();
 
+  const serializedSites = siteRows
+    .map((row) => serializeAdminSiteRow(row, metaMap.get(row.id)))
+    .sort((a, b) => a.category_name.localeCompare(b.category_name, 'fr') || a.name.localeCompare(b.name, 'fr'));
+
   return res.json({
-    sites: siteRows.map(serializeAdminSite),
+    sites: serializedSites,
     categories: categoryRows.map((c) => ({
       id: c.id,
       name: c.name,
@@ -261,8 +385,9 @@ router.get('/', (req, res) => {
 router.post('/', async (req, res) => {
   const name = String(req.body?.name || '').trim();
   const normalizedUrl = normalizeAndValidateUrl(req.body?.url);
-  const categoryName = validateCategoryName(req.body?.category);
   const minAge = parseMinAge(req.body?.min_age);
+  const languages = parseLanguages(req.body?.languages);
+  const description = parseDescription(req.body?.description);
 
   if (name.length < 1 || name.length > 100) {
     return res.status(400).json({ error: 'Le nom du site doit contenir entre 1 et 100 caractères.' });
@@ -270,22 +395,85 @@ router.post('/', async (req, res) => {
   if (!normalizedUrl) {
     return res.status(400).json({ error: 'URL invalide (http:// ou https:// requis).' });
   }
-  if (!categoryName) {
-    return res.status(400).json({ error: 'La catégorie doit contenir entre 1 et 60 caractères.' });
-  }
   if (Number.isNaN(minAge)) {
     return res.status(400).json({ error: 'Âge minimum invalide (entier entre 0 et 99).' });
   }
+  if (languages === null) {
+    return res.status(400).json({ error: 'Liste de langues invalide (codes ISO ex: fr, en).' });
+  }
+  if (description === null) {
+    return res.status(400).json({ error: 'La description ne peut pas dépasser 4000 caractères.' });
+  }
 
-  const category = findOrCreateSharedCategory(categoryName);
+  const catResolution = resolveSiteCategoriesInput(req.body);
+  if (catResolution.error) {
+    return res.status(400).json({ error: catResolution.error });
+  }
+
+  let largeIconFile = null;
+  let screenshotFile = null;
+
+  try {
+    if (req.body?.large_icon_data) {
+      largeIconFile = await saveLargeIcon({ dataUrl: req.body.large_icon_data });
+    } else if (req.body?.large_icon_url) {
+      largeIconFile = await saveLargeIcon({ url: req.body.large_icon_url });
+    }
+
+    if (req.body?.screenshot_data) {
+      screenshotFile = saveScreenshotFromDataUrl(req.body.screenshot_data);
+    }
+  } catch (err) {
+    deleteMediaFile('icon', largeIconFile);
+    deleteMediaFile('screenshot', screenshotFile);
+    return res.status(err.status || 400).json({ error: err.message });
+  }
+
   const faviconFile = await fetchAndCacheFavicon(normalizedUrl);
 
-  const info = db.prepare(`
-    INSERT INTO sites (category_id, name, url, min_age, favicon_file)
-    VALUES (?, ?, ?, ?, ?)
-  `).run(category.id, name, normalizedUrl, minAge === undefined ? null : minAge, faviconFile);
+  try {
+    const siteId = db.transaction(() => {
+      const catRecords = catResolution.names.map((catName) => ({
+        category: findOrCreateSharedCategory(catName),
+        isPrimary:
+          catResolution.primaryName !== null &&
+          catName.toLowerCase() === catResolution.primaryName.toLowerCase()
+      }));
 
-  return res.status(201).json({ site: serializeAdminSite(loadSiteWithCategory(info.lastInsertRowid)) });
+      const primaryCat = catRecords.find((r) => r.isPrimary)?.category || catRecords[0].category;
+
+      const info = db.prepare(`
+        INSERT INTO sites (category_id, name, url, min_age, favicon_file, languages, description, large_icon_file, screenshot_file)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        primaryCat.id,
+        name,
+        normalizedUrl,
+        minAge === undefined ? null : minAge,
+        faviconFile,
+        JSON.stringify(languages || []),
+        description || '',
+        largeIconFile,
+        screenshotFile
+      );
+
+      const insertJoin = db.prepare(`
+        INSERT INTO site_categories (site_id, category_id, is_primary)
+        VALUES (?, ?, ?)
+      `);
+      for (const rec of catRecords) {
+        insertJoin.run(info.lastInsertRowid, rec.category.id, rec.isPrimary ? 1 : 0);
+      }
+
+      return Number(info.lastInsertRowid);
+    })();
+
+    return res.status(201).json({ site: loadAdminSite(siteId) });
+  } catch (err) {
+    deleteMediaFile('icon', largeIconFile);
+    deleteMediaFile('screenshot', screenshotFile);
+    throw err;
+  }
 });
 
 // POST /api/sites/bulk - Importer un lot de sites depuis un fichier JSON
@@ -352,10 +540,13 @@ router.post('/bulk', (req, res) => {
       return;
     }
 
-    const rawCategory = item.category ?? item.categorie ?? defaultCategory ?? '';
-    const categoryName = validateCategoryName(rawCategory);
-    if (!categoryName) {
-      errors.push({ index, name, url: normalizedUrl, error: 'Catégorie manquante ou invalide (1 à 60 caractères).' });
+    const catResolution = resolveSiteCategoriesInput({
+      categories: item.categories ?? item.tags,
+      category: item.categories || item.tags ? undefined : (item.category ?? item.categorie ?? defaultCategory ?? ''),
+      primary_category: item.primary_category
+    });
+    if (catResolution.error) {
+      errors.push({ index, name, url: normalizedUrl, error: catResolution.error });
       return;
     }
 
@@ -372,6 +563,18 @@ router.post('/bulk', (req, res) => {
       return;
     }
 
+    const languages = parseLanguages(item.languages ?? item.langues ?? item.lang ?? []);
+    if (languages === null) {
+      errors.push({ index, name, url: normalizedUrl, error: 'Langues invalides.' });
+      return;
+    }
+
+    const description = parseDescription(item.description ?? '');
+    if (description === null) {
+      errors.push({ index, name, url: normalizedUrl, error: 'Description trop longue.' });
+      return;
+    }
+
     const urlKey = normalizeUrlKey(normalizedUrl);
     if (skipDuplicates && existingKeys.has(urlKey)) {
       skippedCount += 1;
@@ -382,8 +585,11 @@ router.post('/bulk', (req, res) => {
     validItems.push({
       name,
       url: normalizedUrl,
-      categoryName,
-      minAge: minAge === undefined ? null : minAge
+      categoryNames: catResolution.names,
+      primaryName: catResolution.primaryName,
+      minAge: minAge === undefined ? null : minAge,
+      languages: languages || [],
+      description: description || ''
     });
   });
 
@@ -393,21 +599,44 @@ router.post('/bulk', (req, res) => {
 
   const categoryCache = new Map();
   const insertStmt = db.prepare(`
-    INSERT INTO sites (category_id, name, url, min_age, favicon_file)
-    VALUES (?, ?, ?, ?, NULL)
+    INSERT INTO sites (category_id, name, url, min_age, favicon_file, languages, description)
+    VALUES (?, ?, ?, ?, NULL, ?, ?)
+  `);
+  const insertJoinStmt = db.prepare(`
+    INSERT OR IGNORE INTO site_categories (site_id, category_id, is_primary)
+    VALUES (?, ?, ?)
   `);
 
   const inserted = [];
   const runInsert = db.transaction(() => {
     for (const item of validItems) {
-      const catKey = item.categoryName.toLowerCase();
-      let category = categoryCache.get(catKey);
-      if (!category) {
-        category = findOrCreateSharedCategory(item.categoryName);
-        categoryCache.set(catKey, category);
+      const catRecords = item.categoryNames.map((catName) => {
+        const catKey = catName.toLowerCase();
+        let category = categoryCache.get(catKey);
+        if (!category) {
+          category = findOrCreateSharedCategory(catName);
+          categoryCache.set(catKey, category);
+        }
+        return {
+          category,
+          isPrimary: item.primaryName !== null && catKey === item.primaryName.toLowerCase()
+        };
+      });
+
+      const primaryCat = catRecords.find((r) => r.isPrimary)?.category || catRecords[0].category;
+      const info = insertStmt.run(
+        primaryCat.id,
+        item.name,
+        item.url,
+        item.minAge,
+        JSON.stringify(item.languages),
+        item.description
+      );
+      const siteId = Number(info.lastInsertRowid);
+      for (const rec of catRecords) {
+        insertJoinStmt.run(siteId, rec.category.id, rec.isPrimary ? 1 : 0);
       }
-      const info = insertStmt.run(category.id, item.name, item.url, item.minAge);
-      inserted.push({ id: Number(info.lastInsertRowid), url: item.url });
+      inserted.push({ id: siteId, url: item.url });
     }
   });
   runInsert();
@@ -415,7 +644,7 @@ router.post('/bulk', (req, res) => {
   fetchFaviconsInBackground(inserted);
 
   return res.status(201).json({
-    created: inserted.map((i) => serializeAdminSite(loadSiteWithCategory(i.id))),
+    created: inserted.map((i) => loadAdminSite(i.id)),
     created_count: inserted.length,
     skipped_count: skippedCount,
     error_count: errors.length,
@@ -506,16 +735,68 @@ router.patch('/:id', async (req, res) => {
     params.push(minAge);
   }
 
-  if (req.body.category !== undefined) {
-    const categoryName = validateCategoryName(req.body.category);
-    if (!categoryName) {
-      return res.status(400).json({ error: 'La catégorie doit contenir entre 1 et 60 caractères.' });
+  if (req.body.languages !== undefined) {
+    const languages = parseLanguages(req.body.languages);
+    if (languages === null) {
+      return res.status(400).json({ error: 'Liste de langues invalide (codes ISO ex: fr, en).' });
     }
-    const category = findOrCreateSharedCategory(categoryName);
-    if (category.id !== existing.category_id) {
-      updates.push('category_id = ?');
-      params.push(category.id);
+    updates.push('languages = ?');
+    params.push(JSON.stringify(languages));
+  }
+
+  if (req.body.description !== undefined) {
+    const description = parseDescription(req.body.description);
+    if (description === null) {
+      return res.status(400).json({ error: 'La description ne peut pas dépasser 4000 caractères.' });
     }
+    updates.push('description = ?');
+    params.push(description);
+  }
+
+  const hasCategoryUpdate = req.body.categories !== undefined || req.body.category !== undefined;
+  let catResolution = null;
+  if (hasCategoryUpdate) {
+    catResolution = resolveSiteCategoriesInput(req.body);
+    if (catResolution.error) {
+      return res.status(400).json({ error: catResolution.error });
+    }
+  }
+
+  let newLargeIconFile;
+  let newScreenshotFile;
+  const filesToDeleteAfterCommit = [];
+
+  try {
+    if (req.body.large_icon_data) {
+      newLargeIconFile = await saveLargeIcon({ dataUrl: req.body.large_icon_data });
+      updates.push('large_icon_file = ?');
+      params.push(newLargeIconFile);
+      if (existing.large_icon_file) filesToDeleteAfterCommit.push(['icon', existing.large_icon_file]);
+    } else if (req.body.large_icon_url) {
+      newLargeIconFile = await saveLargeIcon({ url: req.body.large_icon_url });
+      updates.push('large_icon_file = ?');
+      params.push(newLargeIconFile);
+      if (existing.large_icon_file) filesToDeleteAfterCommit.push(['icon', existing.large_icon_file]);
+    } else if (req.body.remove_large_icon) {
+      updates.push('large_icon_file = ?');
+      params.push(null);
+      if (existing.large_icon_file) filesToDeleteAfterCommit.push(['icon', existing.large_icon_file]);
+    }
+
+    if (req.body.screenshot_data) {
+      newScreenshotFile = saveScreenshotFromDataUrl(req.body.screenshot_data);
+      updates.push('screenshot_file = ?');
+      params.push(newScreenshotFile);
+      if (existing.screenshot_file) filesToDeleteAfterCommit.push(['screenshot', existing.screenshot_file]);
+    } else if (req.body.remove_screenshot) {
+      updates.push('screenshot_file = ?');
+      params.push(null);
+      if (existing.screenshot_file) filesToDeleteAfterCommit.push(['screenshot', existing.screenshot_file]);
+    }
+  } catch (err) {
+    deleteMediaFile('icon', newLargeIconFile);
+    deleteMediaFile('screenshot', newScreenshotFile);
+    return res.status(err.status || 400).json({ error: err.message });
   }
 
   if (urlChanged || req.body.refresh_favicon) {
@@ -526,23 +807,81 @@ router.patch('/:id', async (req, res) => {
     params.push(faviconFile);
   }
 
-  if (updates.length > 0) {
-    params.push(siteId);
-    db.prepare(`UPDATE sites SET ${updates.join(', ')} WHERE id = ?`).run(...params);
+  try {
+    const updateTx = db.transaction(() => {
+      if (catResolution) {
+        const oldRows = db.prepare('SELECT category_id, is_primary FROM site_categories WHERE site_id = ?').all(siteId);
+        const oldPrimaryId = oldRows.find((r) => r.is_primary)?.category_id ?? existing.category_id;
+
+        const catRecords = catResolution.names.map((catName) => ({
+          category: findOrCreateSharedCategory(catName),
+          isPrimary:
+            catResolution.primaryName !== null &&
+            catName.toLowerCase() === catResolution.primaryName.toLowerCase()
+        }));
+
+        const nextPrimaryCat = catRecords.find((r) => r.isPrimary)?.category || catRecords[0].category;
+        const nextIdsSet = new Set(catRecords.map((r) => r.category.id));
+
+        if (oldPrimaryId && !nextIdsSet.has(oldPrimaryId)) {
+          db.prepare('UPDATE OR IGNORE user_sites SET category_id = ? WHERE site_id = ? AND category_id = ?')
+            .run(nextPrimaryCat.id, siteId, oldPrimaryId);
+        }
+
+        for (const old of oldRows) {
+          if (!nextIdsSet.has(old.category_id)) {
+            db.prepare('DELETE FROM user_sites WHERE site_id = ? AND category_id = ?').run(siteId, old.category_id);
+            db.prepare("DELETE FROM user_tile_preferences WHERE item_type = 'site' AND item_id = ? AND category_id = ?")
+              .run(siteId, old.category_id);
+          }
+        }
+
+        db.prepare('DELETE FROM site_categories WHERE site_id = ?').run(siteId);
+        const insertJoin = db.prepare('INSERT INTO site_categories (site_id, category_id, is_primary) VALUES (?, ?, ?)');
+        for (const rec of catRecords) {
+          insertJoin.run(siteId, rec.category.id, rec.isPrimary ? 1 : 0);
+        }
+
+        updates.push('category_id = ?');
+        params.push(nextPrimaryCat.id);
+      }
+
+      if (updates.length > 0) {
+        params.push(siteId);
+        db.prepare(`UPDATE sites SET ${updates.join(', ')} WHERE id = ?`).run(...params);
+      }
+    });
+
+    updateTx();
+
+    for (const [type, file] of filesToDeleteAfterCommit) {
+      deleteMediaFile(type, file);
+    }
+  } catch (err) {
+    deleteMediaFile('icon', newLargeIconFile);
+    deleteMediaFile('screenshot', newScreenshotFile);
+    throw err;
   }
 
-  return res.json({ site: serializeAdminSite(loadSiteWithCategory(siteId)) });
+  return res.json({ site: loadAdminSite(siteId) });
 });
 
 // DELETE /api/sites/:id - Supprimer un site (retiré aussi des sélections des utilisateurs)
 router.delete('/:id', (req, res) => {
   const siteId = Number(req.params.id);
-  const existing = db.prepare('SELECT id FROM sites WHERE id = ?').get(siteId);
+  const existing = db.prepare('SELECT id, large_icon_file, screenshot_file FROM sites WHERE id = ?').get(siteId);
   if (!existing) {
     return res.status(404).json({ error: 'Site introuvable.' });
   }
 
-  db.prepare('DELETE FROM sites WHERE id = ?').run(siteId);
+  db.transaction(() => {
+    db.prepare("DELETE FROM user_tile_preferences WHERE item_type = 'site' AND item_id = ?").run(siteId);
+    db.prepare('DELETE FROM sites WHERE id = ?').run(siteId);
+  })();
+
+  deleteMediaFile('icon', existing.large_icon_file);
+  deleteMediaFile('screenshot', existing.screenshot_file);
+
   return res.json({ ok: true });
 });
 

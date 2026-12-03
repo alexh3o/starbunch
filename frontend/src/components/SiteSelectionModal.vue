@@ -1,19 +1,19 @@
 <template>
   <div
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 dark:bg-black/70 backdrop-blur-sm"
     @click.self="$emit('close')"
   >
-    <div class="w-full max-w-md max-h-[85vh] flex flex-col bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between shrink-0">
+    <div class="w-full max-w-md max-h-[85vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
         <div class="min-w-0">
-          <h3 class="text-lg font-semibold text-white truncate">
+          <h3 class="text-lg font-semibold text-slate-900 dark:text-white truncate">
             {{ category.icon }} {{ category.name }}
           </h3>
-          <p class="text-xs text-slate-400">Cochez les sites à afficher dans cette catégorie.</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Cochez les sites à afficher dans cette catégorie.</p>
         </div>
         <button
           type="button"
-          class="text-slate-400 hover:text-white text-xl leading-none"
+          class="text-slate-400 hover:text-slate-700 dark:hover:text-white text-xl leading-none"
           @click="$emit('close')"
         >
           ×
@@ -21,7 +21,7 @@
       </div>
 
       <div class="p-4 overflow-y-auto space-y-2">
-        <div v-if="loading" class="py-8 text-center text-sm text-slate-400">Chargement…</div>
+        <div v-if="loading" class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">Chargement…</div>
 
         <p
           v-else-if="sites.length === 0"
@@ -31,9 +31,9 @@
         </p>
 
         <template v-else>
-          <div class="flex items-center justify-between text-xs text-slate-400 pb-1">
+          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pb-1">
             <span>{{ selectedIds.size }} / {{ sites.length }} sélectionné(s)</span>
-            <button type="button" class="text-sky-400 hover:text-sky-300" @click="toggleAll">
+            <button type="button" class="text-sky-600 dark:text-sky-400 hover:text-sky-500 dark:hover:text-sky-300" @click="toggleAll">
               {{ selectedIds.size === sites.length ? 'Tout décocher' : 'Tout cocher' }}
             </button>
           </div>
@@ -45,37 +45,46 @@
             :class="
               selectedIds.has(site.id)
                 ? 'bg-sky-500/10 border-sky-500/40'
-                : 'bg-slate-950/50 border-slate-800 hover:border-slate-600'
+                : 'bg-slate-50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600'
             "
           >
             <input
               type="checkbox"
               :checked="selectedIds.has(site.id)"
-              class="rounded border-slate-600 bg-slate-900 text-sky-500 focus:ring-sky-500"
+              class="rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500"
               @change="toggle(site.id)"
             />
             <div class="min-w-0 flex-1">
-              <div class="text-sm font-medium text-slate-100 truncate">{{ site.name }}</div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ site.name }}</span>
+                <span
+                  v-for="lang in (site.languages || [])"
+                  :key="lang"
+                  class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                >
+                  {{ lang }}
+                </span>
+              </div>
               <div class="text-xs text-slate-500 truncate">{{ host(site.url) }}</div>
             </div>
             <span
               v-if="site.effective_min_age"
-              class="shrink-0 text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700"
+              class="shrink-0 text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
             >
               {{ site.effective_min_age }}+
             </span>
           </label>
         </template>
 
-        <p v-if="error" class="text-sm text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2">
+        <p v-if="error" class="text-sm text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2">
           {{ error }}
         </p>
       </div>
 
-      <div class="px-6 py-4 border-t border-slate-800 flex items-center justify-end gap-2 shrink-0">
+      <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2 shrink-0">
         <button
           type="button"
-          class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition-colors"
+          class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
           @click="$emit('close')"
         >
           Annuler
@@ -83,7 +92,7 @@
         <button
           type="button"
           :disabled="saving || loading"
-          class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 text-sm font-semibold transition-colors"
+          class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
           @click="save"
         >
           {{ saving ? 'Enregistrement...' : 'Enregistrer' }}

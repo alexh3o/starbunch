@@ -1,8 +1,8 @@
 <template>
   <!-- Écran de chargement initial -->
   <div v-if="store.loading" class="min-h-screen flex items-center justify-center">
-    <div class="flex flex-col items-center gap-3 text-slate-400">
-      <div class="w-10 h-10 rounded-full border-2 border-slate-700 border-t-sky-400 animate-spin" />
+    <div class="flex flex-col items-center gap-3 text-slate-500 dark:text-slate-400">
+      <div class="w-10 h-10 rounded-full border-2 border-slate-300 dark:border-slate-700 border-t-sky-500 dark:border-t-sky-400 animate-spin" />
       <span class="text-sm">Chargement de StartBunch...</span>
     </div>
   </div>
@@ -29,16 +29,16 @@
         v-if="isAdmin && activeProfile && activeProfile.id !== store.user.id"
         class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-sm"
       >
-        <div class="flex items-center gap-2 text-indigo-200">
+        <div class="flex items-center gap-2 text-indigo-800 dark:text-indigo-200">
           <span>👁️</span>
           <span>
-            Vous consultez la page de <strong class="text-white">{{ activeProfile.display_name }}</strong>
-            <span v-if="activeProfile.is_locked" class="text-amber-300 ml-1">(profil verrouillé — éditable par vous en tant qu’admin)</span>
+            Vous consultez la page de <strong class="text-indigo-950 dark:text-white">{{ activeProfile.display_name }}</strong>
+            <span v-if="activeProfile.is_locked" class="text-amber-600 dark:text-amber-300 ml-1">(profil verrouillé — éditable par vous en tant qu’admin)</span>
           </span>
         </div>
         <button
           type="button"
-          class="px-3 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-100 text-xs font-medium transition-colors"
+          class="px-3 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-900 dark:text-indigo-100 text-xs font-medium transition-colors"
           @click="selectProfile(store.user.id)"
         >
           Revenir à ma page
@@ -48,14 +48,14 @@
       <!-- Bandeau indicatif du mode édition -->
       <div
         v-if="store.editMode"
-        class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-sky-500/10 border border-sky-500/30 text-xs sm:text-sm text-sky-200"
+        class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-sky-500/10 border border-sky-500/30 text-xs sm:text-sm text-sky-800 dark:text-sky-200"
       >
         <span>
           ✏️ <strong>Mode édition actif</strong> — Glissez-déposez les catégories ou les liens pour les réorganiser.
         </span>
         <button
           type="button"
-          class="text-sky-300 hover:text-white font-medium underline underline-offset-2"
+          class="text-sky-700 dark:text-sky-300 hover:text-sky-950 dark:hover:text-white font-medium underline underline-offset-2"
           @click="store.editMode = false"
         >
           Quitter le mode édition
@@ -112,10 +112,10 @@
       class="fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl border shadow-xl text-sm font-medium max-w-sm"
       :class="
         store.toast.type === 'error'
-          ? 'bg-rose-950/95 border-rose-500/40 text-rose-200'
+          ? 'bg-rose-50 dark:bg-rose-950/95 border-rose-300 dark:border-rose-500/40 text-rose-800 dark:text-rose-200'
           : store.toast.type === 'success'
-            ? 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200'
-            : 'bg-slate-900/95 border-slate-700 text-slate-100'
+            ? 'bg-emerald-50 dark:bg-emerald-950/95 border-emerald-300 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-200'
+            : 'bg-white dark:bg-slate-900/95 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100'
       "
     >
       {{ store.toast.message }}

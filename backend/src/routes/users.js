@@ -1,6 +1,6 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { db, serializeUser, parseBirthDate } = require('../db');
+const { db, serializeUser, parseBirthDate, ALLOWED_THEMES, ALLOWED_TILE_SIZES } = require('../db');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 
 const router = express.Router();
@@ -10,7 +10,10 @@ router.use(requireAuth);
 
 // PATCH /api/users/me/preferences - Préférences et changement de mot de passe de l'utilisateur courant
 router.patch('/me/preferences', (req, res) => {
-  if (req.user.role !== 'admin' && req.user.is_locked) {
+  const bodyKeys = Object.keys(req.body || {});
+  const isThemeOnly = bodyKeys.length > 0 && bodyKeys.every((k) => k === 'theme');
+
+  if (req.user.role !== 'admin' && req.user.is_locked && !isThemeOnly) {
     return res.status(403).json({ error: 'Ce profil est verrouillé par un administrateur.' });
   }
 
@@ -21,6 +24,15 @@ router.patch('/me/preferences', (req, res) => {
 
   const updates = [];
   const params = [];
+
+  if (req.body.theme !== undefined) {
+    const theme = String(req.body.theme).trim().toLowerCase();
+    if (!ALLOWED_THEMES.includes(theme)) {
+      return res.status(400).json({ error: 'Thème invalide (dark ou light).' });
+    }
+    updates.push('theme = ?');
+    params.push(theme);
+  }
 
   if (req.body.display_name !== undefined) {
     const displayName = String(req.body.display_name).trim();
@@ -82,6 +94,86 @@ router.patch('/me/preferences', (req, res) => {
 
   const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id);
   return res.json({ user: serializeUser(updated) });
+});
+
+// PUT /api/users/tile-size - Enregistrer la taille d'affichage d'une tuile pour l'utilisateur
+router.put('/tile-size', (req, res) => {
+  const itemType = req.body?.item_type;
+  const itemId = Number(req.body?.item_id);
+  const categoryId = Number(req.body?.category_id);
+  const tileSize = String(req.body?.tile_size || '').trim().toLowerCase();
+  const requestedUserId = req.body?.user_id !== undefined && req.body?.user_id !== null
+    ? Number(req.body.user_id)
+    : req.user.id;
+
+  if (requestedUserId !== req.user.id && req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Accès refusé.' });
+  }
+  if (!Number.isInteger(requestedUserId) || requestedUserId <= 0) {
+    return res.status(400).json({ error: 'Utilisateur invalide.' });
+  }
+  if (itemType !== 'site' && itemType !== 'link') {
+    return res.status(400).json({ error: 'Type de tuile invalide.' });
+  }
+  if (!Number.isInteger(itemId) || itemId <= 0 || !Number.isInteger(categoryId) || categoryId <= 0) {
+    return res.status(400).json({ error: 'Identifiant invalide.' });
+  }
+  if (!ALLOWED_TILE_SIZES.includes(tileSize)) {
+    return res.status(400).json({ error: 'Taille de tuile invalide.' });
+  }
+
+  db.prepare(`
+    INSERT INTO user_tile_preferences (user_id, item_type, item_id, category_id, tile_size)
+    VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(user_id, item_type, item_id, category_id)
+    DO UPDATE SET tile_size = excluded.tile_size
+  `).run(requestedUserId, itemType, itemId, categoryId, tileSize);
+
+  return res.json({ ok: true, tile_size: tileSize });
+});
+
+// PUT /api/users/category-tile-size - Appliquer une taille à toutes les tuiles d'une catégorie
+router.put('/category-tile-size', (req, res) => {
+  const categoryId = Number(req.body?.category_id);
+  const tileSize = String(req.body?.tile_size || '').trim().toLowerCase();
+  const requestedUserId = req.body?.user_id !== undefined && req.body?.user_id !== null
+    ? Number(req.body.user_id)
+    : req.user.id;
+
+  if (requestedUserId !== req.user.id && req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Accès refusé.' });
+  }
+  if (!Number.isInteger(requestedUserId) || requestedUserId <= 0) {
+    return res.status(400).json({ error: 'Utilisateur invalide.' });
+  }
+  if (!Number.isInteger(categoryId) || categoryId <= 0) {
+    return res.status(400).json({ error: 'Catégorie invalide.' });
+  }
+  if (!ALLOWED_TILE_SIZES.includes(tileSize)) {
+    return res.status(400).json({ error: 'Taille de tuile invalide.' });
+  }
+
+  const upsertStmt = db.prepare(`
+    INSERT INTO user_tile_preferences (user_id, item_type, item_id, category_id, tile_size)
+    VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(user_id, item_type, item_id, category_id)
+    DO UPDATE SET tile_size = excluded.tile_size
+  `);
+
+  const linkIds = db.prepare('SELECT link_id FROM link_categories WHERE category_id = ?').all(categoryId).map((r) => r.link_id);
+  const siteIds = db.prepare('SELECT site_id FROM user_sites WHERE user_id = ? AND category_id = ?').all(requestedUserId, categoryId).map((r) => r.site_id);
+
+  const tx = db.transaction(() => {
+    for (const lid of linkIds) {
+      upsertStmt.run(requestedUserId, 'link', lid, categoryId, tileSize);
+    }
+    for (const sid of siteIds) {
+      upsertStmt.run(requestedUserId, 'site', sid, categoryId, tileSize);
+    }
+  });
+  tx();
+
+  return res.json({ ok: true, tile_size: tileSize });
 });
 
 // Toutes les routes ci-dessous sont réservées aux administrateurs
@@ -226,6 +318,14 @@ router.patch('/:id', (req, res) => {
     if (ALLOWED_SEARCH_ENGINES.includes(engine)) {
       updates.push('search_engine = ?');
       params.push(engine);
+    }
+  }
+
+  if (req.body.theme !== undefined) {
+    const theme = String(req.body.theme).trim().toLowerCase();
+    if (ALLOWED_THEMES.includes(theme)) {
+      updates.push('theme = ?');
+      params.push(theme);
     }
   }
 

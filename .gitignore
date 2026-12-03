@@ -37,3 +37,4 @@ Desktop.ini
 .gitignore
 .vscode
 deploy.ps1
+*.lnk

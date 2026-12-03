@@ -43,6 +43,10 @@ export const api = {
   deleteUser: (id) => request(`/api/users/${id}`, { method: 'DELETE' }),
   updateMyPreferences: (payload) =>
     request('/api/users/me/preferences', { method: 'PATCH', body: payload }),
+  setTileSize: (payload) =>
+    request('/api/users/tile-size', { method: 'PUT', body: payload }),
+  setCategoryTileSize: (payload) =>
+    request('/api/users/category-tile-size', { method: 'PUT', body: payload }),
 
   // Categories
   getCategories: (userId) => {

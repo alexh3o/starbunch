@@ -2,6 +2,15 @@ import { reactive, computed } from 'vue';
 import { api } from '../api/client';
 
 let toastTimer = null;
+const THEME_STORAGE_KEY = 'startbunch_theme';
+
+function readStoredTheme() {
+  try {
+    return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+}
 
 export const store = reactive({
   loading: true,
@@ -13,8 +22,37 @@ export const store = reactive({
   loadingCategories: false,
   editMode: false,
   view: 'home',
+  theme: readStoredTheme(),
   toast: null
 });
+
+export function applyTheme(nextTheme) {
+  const normalized = nextTheme === 'light' ? 'light' : 'dark';
+  store.theme = normalized;
+  document.documentElement.classList.toggle('dark', normalized === 'dark');
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, normalized);
+  } catch {
+    // Ignorer les erreurs localStorage
+  }
+}
+
+applyTheme(store.theme);
+
+export async function toggleTheme() {
+  const next = store.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  if (store.user) {
+    try {
+      const res = await api.updateMyPreferences({ theme: next });
+      if (res?.user) {
+        store.user = res.user;
+      }
+    } catch {
+      // Ne pas bloquer le basculement visuel local si la sauvegarde échoue
+    }
+  }
+}
 
 export const isAdmin = computed(() => store.user?.role === 'admin');
 
@@ -58,6 +96,7 @@ export async function initApp() {
     store.view = 'home';
 
     if (store.user) {
+      applyTheme(store.user.theme || 'dark');
       store.activeProfileId = store.user.id;
       if (store.user.role === 'admin') {
         await loadUsers();
@@ -103,6 +142,7 @@ export async function selectProfile(userId) {
 export async function handleAuthSuccess(user) {
   store.needsSetup = false;
   store.user = user;
+  applyTheme(user.theme || 'dark');
   store.activeProfileId = user.id;
   store.editMode = false;
   store.view = 'home';

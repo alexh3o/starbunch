@@ -7,11 +7,16 @@ const DATA_DIR = process.env.DATA_DIR
   : path.resolve(__dirname, '../../data');
 
 const FAVICONS_DIR = path.join(DATA_DIR, 'favicons');
+const MEDIA_DIR = path.join(DATA_DIR, 'media');
+const LARGE_ICONS_DIR = path.join(MEDIA_DIR, 'icons');
+const SCREENSHOTS_DIR = path.join(MEDIA_DIR, 'screenshots');
 const DB_PATH = path.join(DATA_DIR, 'app.db');
 
 // S'assurer que les dossiers de persistance existent
 fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(FAVICONS_DIR, { recursive: true });
+fs.mkdirSync(LARGE_ICONS_DIR, { recursive: true });
+fs.mkdirSync(SCREENSHOTS_DIR, { recursive: true });
 
 const db = new Database(DB_PATH);
 
@@ -115,12 +120,115 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS user_sites (
     user_id INTEGER NOT NULL,
     site_id INTEGER NOT NULL,
+    category_id INTEGER NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    PRIMARY KEY (user_id, site_id),
+    PRIMARY KEY (user_id, site_id, category_id),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+    FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE,
+    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
   );
 `);
+
+// ---------------------------------------------------------------------------
+// Migrations : thème utilisateur, métadonnées sites/liens, multi-catégories et tailles de tuiles
+// ---------------------------------------------------------------------------
+if (!columnExists('users', 'theme')) {
+  db.exec("ALTER TABLE users ADD COLUMN theme TEXT NOT NULL DEFAULT 'dark'");
+}
+
+for (const table of ['sites', 'links']) {
+  if (!columnExists(table, 'languages')) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN languages TEXT NOT NULL DEFAULT '[]'`);
+  }
+  if (!columnExists(table, 'description')) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN description TEXT NOT NULL DEFAULT ''`);
+  }
+  if (!columnExists(table, 'large_icon_file')) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN large_icon_file TEXT DEFAULT NULL`);
+  }
+  if (!columnExists(table, 'screenshot_file')) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN screenshot_file TEXT DEFAULT NULL`);
+  }
+}
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS site_categories (
+    site_id INTEGER NOT NULL,
+    category_id INTEGER NOT NULL,
+    is_primary INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (site_id, category_id),
+    FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE,
+    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_site_categories_category_id ON site_categories(category_id);
+
+  CREATE TABLE IF NOT EXISTS link_categories (
+    link_id INTEGER NOT NULL,
+    category_id INTEGER NOT NULL,
+    is_primary INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (link_id, category_id),
+    FOREIGN KEY (link_id) REFERENCES links(id) ON DELETE CASCADE,
+    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_link_categories_category_id ON link_categories(category_id);
+
+  CREATE TABLE IF NOT EXISTS user_tile_preferences (
+    user_id INTEGER NOT NULL,
+    item_type TEXT NOT NULL CHECK(item_type IN ('site', 'link')),
+    item_id INTEGER NOT NULL,
+    category_id INTEGER NOT NULL,
+    tile_size TEXT NOT NULL CHECK(tile_size IN ('mini', 'small', 'normal', 'large', 'xlarge')) DEFAULT 'normal',
+    PRIMARY KEY (user_id, item_type, item_id, category_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_user_tile_prefs_user ON user_tile_preferences(user_id);
+`);
+
+// Backfill site_categories et link_categories pour les entrées existantes
+db.exec(`
+  INSERT OR IGNORE INTO site_categories (site_id, category_id, is_primary)
+  SELECT s.id, s.category_id, 1
+  FROM sites s
+  WHERE NOT EXISTS (SELECT 1 FROM site_categories sc WHERE sc.site_id = s.id);
+
+  INSERT OR IGNORE INTO link_categories (link_id, category_id, is_primary)
+  SELECT l.id, l.category_id, 1
+  FROM links l
+  WHERE NOT EXISTS (SELECT 1 FROM link_categories lc WHERE lc.link_id = l.id);
+`);
+
+// Migration user_sites : ajouter category_id à la clé primaire
+if (!columnExists('user_sites', 'category_id')) {
+  const migrateUserSites = db.transaction(() => {
+    db.exec(`
+      CREATE TABLE user_sites_new (
+        user_id INTEGER NOT NULL,
+        site_id INTEGER NOT NULL,
+        category_id INTEGER NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (user_id, site_id, category_id),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE,
+        FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+      );
+
+      INSERT OR IGNORE INTO user_sites_new (user_id, site_id, category_id, created_at)
+      SELECT us.user_id, us.site_id, s.category_id, us.created_at
+      FROM user_sites us
+      JOIN sites s ON s.id = us.site_id;
+
+      DROP TABLE user_sites;
+      ALTER TABLE user_sites_new RENAME TO user_sites;
+    `);
+  });
+  migrateUserSites();
+}
+
+db.exec('CREATE INDEX IF NOT EXISTS idx_user_sites_user_cat ON user_sites(user_id, category_id);');
 
 // ---------------------------------------------------------------------------
 // Âge et restrictions
@@ -165,6 +273,50 @@ function parseMinAge(value) {
   return n;
 }
 
+const ALLOWED_THEMES = ['dark', 'light'];
+const ALLOWED_TILE_SIZES = ['mini', 'small', 'normal', 'large', 'xlarge'];
+
+function safeJsonParseArray(raw) {
+  if (Array.isArray(raw)) return raw;
+  if (!raw || typeof raw !== 'string') return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function parseLanguages(value) {
+  if (value === undefined) return undefined;
+  if (value === null || value === '') return [];
+  const rawItems = Array.isArray(value)
+    ? value
+    : String(value).split(/[;,]/);
+
+  const seen = new Set();
+  const result = [];
+  for (const item of rawItems) {
+    const code = String(item || '').trim().toLowerCase();
+    if (!code) continue;
+    if (!/^[a-z]{2,5}(-[a-z0-9]{2,4})?$/.test(code)) return null;
+    if (!seen.has(code)) {
+      seen.add(code);
+      result.push(code);
+    }
+    if (result.length > 12) return null;
+  }
+  return result;
+}
+
+function parseDescription(value) {
+  if (value === undefined) return undefined;
+  if (value === null) return '';
+  const text = String(value).replace(/\r\n/g, '\n').trimEnd();
+  if (text.length > 4000) return null;
+  return text;
+}
+
 function parseColor(value) {
   if (value === undefined) return undefined;
   const str = String(value || '').trim();
@@ -187,6 +339,7 @@ function serializeUser(row) {
     search_enabled: Boolean(row.search_enabled),
     search_engine: row.search_engine,
     birth_date: row.birth_date || null,
+    theme: row.theme === 'light' ? 'light' : 'dark',
     created_at: row.created_at
   };
 }
@@ -208,7 +361,7 @@ function serializeCategory(row, links = [], sites = []) {
 }
 
 // Site du catalogue. categoryMinAge sert d'âge par défaut quand le site n'en définit pas.
-function serializeSite(row, categoryMinAge = null) {
+function serializeSite(row, categoryMinAge = null, extra = {}) {
   const ownMin = row.min_age === undefined ? null : row.min_age;
   return {
     id: row.id,
@@ -216,19 +369,33 @@ function serializeSite(row, categoryMinAge = null) {
     name: row.name,
     url: row.url,
     favicon_url: row.favicon_file ? `/api/favicons/${row.favicon_file}` : null,
+    large_icon_url: row.large_icon_file ? `/api/media/icons/${row.large_icon_file}` : null,
+    screenshot_url: row.screenshot_file ? `/api/media/screenshots/${row.screenshot_file}` : null,
+    languages: safeJsonParseArray(row.languages),
+    description: row.description || '',
+    categories: extra.categories || [],
+    primary_category_id: extra.primaryCategoryId ?? null,
+    tile_size: extra.tileSize || 'normal',
     min_age: ownMin,
     effective_min_age: ownMin !== null ? ownMin : categoryMinAge,
     created_at: row.created_at
   };
 }
 
-function serializeLink(row) {
+function serializeLink(row, extra = {}) {
   return {
     id: row.id,
     category_id: row.category_id,
     title: row.title,
     url: row.url,
     favicon_url: row.favicon_file ? `/api/favicons/${row.favicon_file}` : null,
+    large_icon_url: row.large_icon_file ? `/api/media/icons/${row.large_icon_file}` : null,
+    screenshot_url: row.screenshot_file ? `/api/media/screenshots/${row.screenshot_file}` : null,
+    languages: safeJsonParseArray(row.languages),
+    description: row.description || '',
+    categories: extra.categories || [],
+    primary_category_id: extra.primaryCategoryId ?? null,
+    tile_size: extra.tileSize || 'normal',
     position: row.position,
     created_at: row.created_at
   };
@@ -238,7 +405,12 @@ module.exports = {
   db,
   DATA_DIR,
   FAVICONS_DIR,
+  MEDIA_DIR,
+  LARGE_ICONS_DIR,
+  SCREENSHOTS_DIR,
   DB_PATH,
+  ALLOWED_THEMES,
+  ALLOWED_TILE_SIZES,
   serializeUser,
   serializeCategory,
   serializeLink,
@@ -247,5 +419,8 @@ module.exports = {
   getUserAge,
   isAllowed,
   parseMinAge,
-  parseColor
+  parseColor,
+  parseLanguages,
+  parseDescription,
+  safeJsonParseArray
 };
