@@ -14,7 +14,9 @@
       v-else-if="store.categories.length === 0"
       class="text-center py-20 px-6 rounded-2xl bg-white/80 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-800"
     >
-      <div class="text-4xl mb-3">📂</div>
+      <div class="flex justify-center mb-3 text-slate-400 dark:text-slate-500">
+        <FolderOpen class="w-10 h-10" />
+      </div>
       <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Aucune catégorie pour le moment</h2>
       <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
         {{
@@ -26,181 +28,249 @@
       <button
         v-if="canEditCurrentProfile"
         type="button"
-        class="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 font-semibold text-sm transition-colors"
+        class="mt-5 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 font-semibold text-sm transition-colors"
         @click="$emit('add-category')"
       >
-        + Créer une catégorie
+        <Plus class="w-4 h-4" />
+        <span>Créer une catégorie</span>
       </button>
     </div>
 
-    <!-- Grille de catégories -->
-    <div v-else class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 items-start">
-      <section
-        v-for="category in store.categories"
-        :key="category.id"
-        :draggable="store.editMode && canEditCategory(category)"
-        class="rounded-2xl bg-white/90 dark:bg-slate-900/75 border transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
-        :style="categoryStyle(category)"
-        :class="[
-          dragOverCategoryId === category.id && dragState.type === 'category'
-            ? 'border-sky-400 ring-2 ring-sky-500/40 scale-[1.01]'
-            : dragOverCategoryId === category.id && dragState.type === 'link'
-              ? 'border-emerald-400 ring-2 ring-emerald-500/30'
-              : 'border-slate-200 dark:border-slate-800/90',
-          dragState.type === 'category' && dragState.id === category.id ? 'opacity-50' : ''
-        ]"
-        @dragstart="onCategoryDragStart($event, category)"
-        @dragover.prevent="onCategoryDragOver($event, category)"
-        @dragleave="onCategoryDragLeave($event, category)"
-        @drop.prevent="onCategoryDrop($event, category)"
-        @dragend="resetDragState"
+    <div v-else class="space-y-5">
+      <!-- Barre des catégories masquées (en mode édition) -->
+      <div
+        v-if="store.editMode && canEditCurrentProfile && hiddenCategories.length > 0"
+        class="flex flex-wrap items-center gap-2 px-4 py-3 rounded-2xl bg-slate-100/90 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-xs"
       >
-        <!-- En-tête de catégorie -->
-        <div
-          class="px-4 py-3.5 rounded-t-2xl border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2 bg-slate-50/90 dark:bg-slate-900/90"
-          :class="store.editMode && canEditCategory(category) ? 'cursor-grab active:cursor-grabbing' : ''"
+        <span class="inline-flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300 mr-1">
+          <EyeOff class="w-3.5 h-3.5 text-slate-400" />
+          <span>Catégories masquées ({{ hiddenCategories.length }}) :</span>
+        </span>
+        <button
+          v-for="hiddenCat in hiddenCategories"
+          :key="hiddenCat.id"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white dark:bg-slate-950 hover:bg-sky-500/10 border border-slate-300 dark:border-slate-700 hover:border-sky-500/40 text-slate-700 dark:text-slate-200 transition-colors"
+          title="Réafficher cette catégorie"
+          @click="toggleCategoryVisibility(hiddenCat, false)"
         >
-          <div class="flex items-center gap-2 min-w-0">
-            <span
-              v-if="store.editMode && canEditCategory(category)"
-              class="text-slate-400 dark:text-slate-500 select-none text-sm"
-              title="Glisser pour réordonner la catégorie"
-            >
-              ⋮⋮
-            </span>
-            <span v-if="category.icon" class="text-lg leading-none shrink-0">{{ category.icon }}</span>
-            <h2 class="text-base font-semibold text-slate-900 dark:text-white truncate">{{ category.name }}</h2>
-            <span
-              v-if="category.is_shared"
-              class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30"
-            >
-              Partagée
-            </span>
-          </div>
+          <span v-if="hiddenCat.icon">{{ hiddenCat.icon }}</span>
+          <span>{{ hiddenCat.name }}</span>
+          <Eye class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+        </button>
+      </div>
 
-          <div class="flex items-center gap-1 shrink-0">
-            <!-- Taille globale des tuiles de la catégorie -->
-            <button
-              v-if="categoryItems(category).length > 0"
-              type="button"
-              class="p-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800/80 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white text-xs leading-none transition-colors"
-              title="Taille d'affichage de toute la catégorie"
-              @click.stop="openSizeMenu($event, { kind: 'category', category })"
-            >
-              ⊞
-            </button>
-
-            <!-- Choix des sites du catalogue visibles -->
-            <button
-              v-if="canEditCurrentProfile && category.is_shared"
-              type="button"
-              class="px-2 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-800/80 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white text-xs font-medium transition-colors"
-              title="Choisir les sites visibles dans cette catégorie"
-              @click.stop="$emit('select-sites', category)"
-            >
-              ☑️ Sites
-            </button>
-
-            <!-- Boutons d'édition catégorie -->
-            <template v-if="store.editMode && canEditCategory(category)">
-              <button
-                type="button"
-                class="px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-700 dark:text-sky-300 text-xs font-medium transition-colors"
-                title="Ajouter un lien"
-                @click.stop="$emit('add-link', category)"
-              >
-                + Lien
-              </button>
-              <button
-                type="button"
-                class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white text-xs transition-colors"
-                title="Modifier la catégorie"
-                @click.stop="$emit('edit-category', category)"
-              >
-                ✏️
-              </button>
-              <button
-                type="button"
-                class="p-1.5 rounded-lg hover:bg-rose-500/20 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 text-xs transition-colors"
-                title="Supprimer la catégorie"
-                @click.stop="confirmDeleteCategory(category)"
-              >
-                🗑️
-              </button>
-            </template>
-          </div>
+      <!-- Toutes les catégories sont masquées -->
+      <div
+        v-if="visibleCategories.length === 0"
+        class="text-center py-16 px-6 rounded-2xl bg-white/80 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-800"
+      >
+        <div class="flex justify-center mb-3 text-slate-400 dark:text-slate-500">
+          <EyeOff class="w-9 h-9" />
         </div>
+        <h2 class="text-base font-semibold text-slate-900 dark:text-white">Toutes les catégories sont masquées</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+          {{
+            store.editMode
+              ? 'Cliquez sur une catégorie ci-dessus pour la réafficher.'
+              : 'Activez le mode édition pour réafficher vos catégories.'
+          }}
+        </p>
+      </div>
 
-        <!-- Grille responsive des tuiles -->
-        <div class="p-3 rounded-b-2xl flex flex-wrap gap-2 content-start min-h-[76px]">
-          <div
-            v-if="categoryItems(category).length === 0"
-            class="w-full py-5 px-3 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-800 text-xs text-slate-500"
-          >
-            {{
-              store.editMode && canEditCategory(category)
-                ? 'Glissez un lien ici ou cliquez sur "+ Lien"'
-                : category.is_shared && canEditCurrentProfile
-                  ? 'Cliquez sur "Sites" pour choisir les sites à afficher'
-                  : 'Aucun lien dans cette catégorie'
-            }}
-          </div>
-
-          <div
-            v-for="entry in categoryItems(category)"
-            :key="`${entry.type}-${entry.item.id}`"
-            :draggable="entry.type === 'link' && store.editMode && canEditCategory(category)"
-            class="group relative rounded-xl border transition-all duration-150 overflow-hidden"
+      <!-- Grille Masonry (colonnes indépendantes façon Home Assistant) -->
+      <div
+        v-else
+        class="grid gap-6 items-start"
+        :class="columnCount === 3 ? 'grid-cols-3' : columnCount === 2 ? 'grid-cols-2' : 'grid-cols-1'"
+      >
+        <div
+          v-for="(colCategories, colIdx) in masonryColumns"
+          :key="colIdx"
+          class="flex flex-col gap-6 min-w-0"
+        >
+          <section
+            v-for="category in colCategories"
+            :key="category.id"
+            :ref="(el) => observeCard(el, category.id)"
+            :draggable="store.editMode && canEditCategory(category)"
+            class="rounded-2xl bg-white/90 dark:bg-slate-900/75 border transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
+            :style="categoryStyle(category)"
             :class="[
-              tileSizeClass(entry.item.tile_size),
-              entry.type === 'link' && store.editMode && canEditCategory(category)
-                ? 'bg-slate-50 dark:bg-slate-950/60 border-slate-300 dark:border-slate-800 cursor-grab active:cursor-grabbing hover:border-slate-400 dark:hover:border-slate-600'
-                : 'bg-slate-50/80 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:border-sky-500/50',
-              entry.type === 'link' && dragOverLinkId === entry.item.id && dragState.type === 'link'
-                ? 'border-sky-400 ring-2 ring-sky-500/40'
-                : '',
-              entry.type === 'link' && dragState.type === 'link' && dragState.id === entry.item.id ? 'opacity-40' : ''
+              dragOverCategoryId === category.id && dragState.type === 'category'
+                ? 'border-sky-400 ring-2 ring-sky-500/40 scale-[1.01]'
+                : dragOverCategoryId === category.id && (dragState.type === 'link' || dragState.type === 'site')
+                  ? 'border-emerald-400 ring-2 ring-emerald-500/30'
+                  : 'border-slate-200 dark:border-slate-800/90',
+              dragState.type === 'category' && dragState.id === category.id ? 'opacity-50' : ''
             ]"
-            :title="tileTooltip(entry)"
-            @dragstart.stop="entry.type === 'link' && onLinkDragStart($event, entry.item, category)"
-            @dragover.prevent.stop="entry.type === 'link' && onLinkDragOver($event, entry.item, category)"
-            @dragleave.stop="entry.type === 'link' && onLinkDragLeave(entry.item)"
-            @drop.prevent.stop="entry.type === 'link' && onLinkDrop($event, entry.item, category)"
-            @dragend.stop="resetDragState"
+            @dragstart="onCategoryDragStart($event, category)"
+            @dragover.prevent="onCategoryDragOver($event, category)"
+            @dragleave="onCategoryDragLeave($event, category)"
+            @drop.prevent="onCategoryDrop($event, category)"
+            @dragend="resetDragState"
           >
-            <!-- Bouton de changement de taille (toujours accessible au survol/focus) -->
-            <button
-              type="button"
-              class="absolute top-1 right-1 z-10 w-5 h-5 rounded-md bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-[10px] text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-300 hover:border-sky-400 flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity shadow-sm"
-              :class="sizeMenu.open && sizeMenu.itemKey === `${entry.type}-${category.id}-${entry.item.id}` ? '!opacity-100 border-sky-400 text-sky-600 dark:text-sky-300' : ''"
-              title="Changer la taille de la tuile"
-              @click.stop.prevent="openSizeMenu($event, { kind: 'item', type: entry.type, item: entry.item, category })"
-            >
-              ⊞
-            </button>
-
-            <!-- Barre d'actions édition compacte pour Mini et Petit -->
+            <!-- En-tête de catégorie -->
             <div
-              v-if="entry.type === 'link' && store.editMode && canEditCategory(category) && (entry.item.tile_size === 'mini' || entry.item.tile_size === 'small')"
-              class="absolute top-1 left-1 z-10 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity bg-white/95 dark:bg-slate-900/95 rounded-md border border-slate-300 dark:border-slate-700 px-0.5 py-0.5 shadow-sm"
+              class="px-4 py-3.5 rounded-t-2xl border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2 bg-slate-50/90 dark:bg-slate-900/90"
+              :class="store.editMode && canEditCategory(category) ? 'cursor-grab active:cursor-grabbing' : ''"
             >
-              <button
-                type="button"
-                class="p-0.5 text-[10px] leading-none text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-white"
-                title="Modifier le lien"
-                @click.stop="$emit('edit-link', { link: entry.item, category })"
-              >
-                ✏️
-              </button>
-              <button
-                type="button"
-                class="p-0.5 text-[10px] leading-none text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-300"
-                title="Supprimer le lien"
-                @click.stop="confirmDeleteLink(entry.item)"
-              >
-                🗑️
-              </button>
+              <div class="flex items-center gap-2 min-w-0">
+                <span
+                  v-if="store.editMode && canEditCategory(category)"
+                  class="text-slate-400 dark:text-slate-500 select-none shrink-0"
+                  title="Glisser pour réordonner la catégorie"
+                >
+                  <GripVertical class="w-4 h-4" />
+                </span>
+                <span v-if="category.icon" class="text-lg leading-none shrink-0">{{ category.icon }}</span>
+                <h2 class="text-base font-semibold text-slate-900 dark:text-white truncate">{{ category.name }}</h2>
+                <span
+                  v-if="category.is_shared"
+                  class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30"
+                >
+                  Partagée
+                </span>
+              </div>
+
+              <div class="flex items-center gap-1 shrink-0">
+                <!-- Taille globale des tuiles de la catégorie -->
+                <button
+                  v-if="categoryItems(category).length > 0"
+                  type="button"
+                  class="p-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800/80 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-colors"
+                  title="Taille d'affichage de toute la catégorie"
+                  @click.stop="openSizeMenu($event, { kind: 'category', category })"
+                >
+                  <LayoutGrid class="w-3.5 h-3.5" />
+                </button>
+
+                <!-- Choix des sites du catalogue visibles (icône + Lucide) -->
+                <button
+                  v-if="canEditCurrentProfile && category.is_shared"
+                  type="button"
+                  class="p-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800/80 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-colors"
+                  title="Choisir les sites visibles dans cette catégorie"
+                  @click.stop="$emit('select-sites', category)"
+                >
+                  <Plus class="w-3.5 h-3.5" />
+                </button>
+
+                <!-- Masquer la catégorie (en mode édition pour tout utilisateur) -->
+                <button
+                  v-if="store.editMode && canEditCurrentProfile"
+                  type="button"
+                  class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+                  title="Masquer cette catégorie"
+                  @click.stop="toggleCategoryVisibility(category, true)"
+                >
+                  <EyeOff class="w-3.5 h-3.5" />
+                </button>
+
+                <!-- Boutons d'édition catégorie -->
+                <template v-if="store.editMode && canEditCategory(category)">
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-700 dark:text-sky-300 text-xs font-medium transition-colors"
+                    title="Ajouter un lien"
+                    @click.stop="$emit('add-link', category)"
+                  >
+                    <Plus class="w-3.5 h-3.5" />
+                    <span>Lien</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+                    title="Modifier la catégorie"
+                    @click.stop="$emit('edit-category', category)"
+                  >
+                    <Pencil class="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    class="p-1.5 rounded-lg hover:bg-rose-500/20 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 transition-colors"
+                    title="Supprimer la catégorie"
+                    @click.stop="confirmDeleteCategory(category)"
+                  >
+                    <Trash2 class="w-3.5 h-3.5" />
+                  </button>
+                </template>
+              </div>
             </div>
+
+            <!-- Grille responsive des tuiles -->
+            <div class="p-3 rounded-b-2xl flex flex-wrap gap-2 content-start min-h-[76px]">
+              <div
+                v-if="categoryItems(category).length === 0"
+                class="w-full py-5 px-3 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-800 text-xs text-slate-500"
+              >
+                {{
+                  store.editMode && canEditCategory(category)
+                    ? 'Glissez un lien ici ou cliquez sur "+ Lien"'
+                    : category.is_shared && canEditCurrentProfile
+                      ? 'Cliquez sur "+" pour choisir les sites à afficher'
+                      : 'Aucun lien dans cette catégorie'
+                }}
+              </div>
+
+              <div
+                v-for="entry in categoryItems(category)"
+                :key="`${entry.type}-${entry.item.id}`"
+                :draggable="isEntryDraggable(entry, category)"
+                class="group relative rounded-xl border transition-all duration-150 overflow-hidden"
+                :class="[
+                  tileSizeClass(entry.item.tile_size),
+                  isEntryDraggable(entry, category)
+                    ? 'bg-slate-50 dark:bg-slate-950/60 border-slate-300 dark:border-slate-800 cursor-grab active:cursor-grabbing hover:border-slate-400 dark:hover:border-slate-600'
+                    : 'bg-slate-50/80 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:border-sky-500/50',
+                  (entry.type === 'link' && dragOverLinkId === entry.item.id && dragState.type === 'link') ||
+                  (entry.type === 'site' && dragOverSiteId === entry.item.id && dragState.type === 'site' && dragState.sourceCategoryId === category.id)
+                    ? 'border-sky-400 ring-2 ring-sky-500/40'
+                    : '',
+                  dragState.type === entry.type && dragState.id === entry.item.id && dragState.sourceCategoryId === category.id
+                    ? 'opacity-40'
+                    : ''
+                ]"
+                :title="tileTooltip(entry)"
+                @dragstart.stop="onEntryDragStart($event, entry, category)"
+                @dragover.prevent.stop="onEntryDragOver($event, entry, category)"
+                @dragleave.stop="onEntryDragLeave(entry)"
+                @drop.prevent.stop="onEntryDrop($event, entry, category)"
+                @dragend.stop="resetDragState"
+              >
+                <!-- Bouton de changement de taille (toujours accessible au survol/focus) -->
+                <button
+                  type="button"
+                  class="absolute top-1 right-1 z-10 w-5 h-5 rounded-md bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-300 hover:border-sky-400 flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity shadow-sm"
+                  :class="sizeMenu.open && sizeMenu.itemKey === `${entry.type}-${category.id}-${entry.item.id}` ? '!opacity-100 border-sky-400 text-sky-600 dark:text-sky-300' : ''"
+                  title="Changer la taille de la tuile"
+                  @click.stop.prevent="openSizeMenu($event, { kind: 'item', type: entry.type, item: entry.item, category })"
+                >
+                  <LayoutGrid class="w-3 h-3" />
+                </button>
+
+                <!-- Barre d'actions édition compacte pour Mini et Petit -->
+                <div
+                  v-if="entry.type === 'link' && store.editMode && canEditCategory(category) && (entry.item.tile_size === 'mini' || entry.item.tile_size === 'small')"
+                  class="absolute top-1 left-1 z-10 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity bg-white/95 dark:bg-slate-900/95 rounded-md border border-slate-300 dark:border-slate-700 px-0.5 py-0.5 shadow-sm"
+                >
+                  <button
+                    type="button"
+                    class="p-0.5 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-white"
+                    title="Modifier le lien"
+                    @click.stop="$emit('edit-link', { link: entry.item, category })"
+                  >
+                    <Pencil class="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    class="p-0.5 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-300"
+                    title="Supprimer le lien"
+                    @click.stop="confirmDeleteLink(entry.item)"
+                  >
+                    <Trash2 class="w-3 h-3" />
+                  </button>
+                </div>
 
             <!-- MINI : icône seule carrée (60x60) -->
             <a
@@ -265,11 +335,11 @@
               class="w-full h-full flex items-center gap-2.5 px-2.5 py-2"
             >
               <span
-                v-if="entry.type === 'link' && store.editMode && canEditCategory(category)"
-                class="text-slate-400 dark:text-slate-500 select-none text-xs shrink-0"
-                title="Glisser pour déplacer le lien"
+                v-if="isEntryDraggable(entry, category)"
+                class="text-slate-400 dark:text-slate-500 select-none shrink-0"
+                :title="entry.type === 'site' ? 'Glisser pour réordonner le site' : 'Glisser pour déplacer le lien'"
               >
-                ⋮⋮
+                <GripVertical class="w-3.5 h-3.5" />
               </span>
 
               <a
@@ -329,19 +399,19 @@
               >
                 <button
                   type="button"
-                  class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white text-xs transition-colors"
+                  class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
                   title="Modifier le lien"
                   @click.stop="$emit('edit-link', { link: entry.item, category })"
                 >
-                  ✏️
+                  <Pencil class="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
-                  class="p-1 rounded-lg hover:bg-rose-500/20 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 text-xs transition-colors"
+                  class="p-1 rounded-lg hover:bg-rose-500/20 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 transition-colors"
                   title="Supprimer le lien"
                   @click.stop="confirmDeleteLink(entry.item)"
                 >
-                  🗑️
+                  <Trash2 class="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
@@ -409,19 +479,19 @@
                     >
                       <button
                         type="button"
-                        class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white text-xs transition-colors"
+                        class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
                         title="Modifier le lien"
                         @click.stop="$emit('edit-link', { link: entry.item, category })"
                       >
-                        ✏️
+                        <Pencil class="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
-                        class="p-1 rounded-lg hover:bg-rose-500/20 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 text-xs transition-colors"
+                        class="p-1 rounded-lg hover:bg-rose-500/20 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 transition-colors"
                         title="Supprimer le lien"
                         @click.stop="confirmDeleteLink(entry.item)"
                       >
-                        🗑️
+                        <Trash2 class="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -468,17 +538,20 @@
                 <button
                   v-if="entry.item.screenshot_url"
                   type="button"
-                  class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-md bg-black/65 hover:bg-black/85 text-white text-[11px] opacity-0 group-hover:opacity-100 transition-opacity"
+                  class="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/65 hover:bg-black/85 text-white text-[11px] opacity-0 group-hover:opacity-100 transition-opacity"
                   title="Agrandir le screenshot"
                   @click.stop.prevent="lightboxImage = { src: entry.item.screenshot_url, title: entry.label }"
                 >
-                  🔍 Agrandir
+                  <ZoomIn class="w-3 h-3" />
+                  <span>Agrandir</span>
                 </button>
               </div>
             </div>
           </div>
         </div>
-      </section>
+          </section>
+        </div>
+      </div>
     </div>
 
     <!-- Menu flottant de sélection de taille -->
@@ -527,10 +600,11 @@
             <span class="font-medium">{{ lightboxImage.title }}</span>
             <button
               type="button"
-              class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs"
               @click="lightboxImage = null"
             >
-              Fermer ×
+              <span>Fermer</span>
+              <X class="w-3.5 h-3.5" />
             </button>
           </div>
           <img
@@ -545,7 +619,19 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import {
+  Eye,
+  EyeOff,
+  FolderOpen,
+  GripVertical,
+  LayoutGrid,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+  ZoomIn
+} from 'lucide-vue-next';
 import { api } from '../api/client';
 import {
   store,
@@ -599,6 +685,148 @@ const dragState = reactive({
 
 const dragOverCategoryId = ref(null);
 const dragOverLinkId = ref(null);
+const dragOverSiteId = ref(null);
+
+// ============================================================================
+// VISIBILITÉ & AGENCEMENT MASONRY (COLONNES INDÉPENDANTES)
+// ============================================================================
+const visibleCategories = computed(() => store.categories.filter((c) => !c.is_hidden));
+const hiddenCategories = computed(() => store.categories.filter((c) => c.is_hidden));
+
+function getColumnCount() {
+  if (typeof window === 'undefined') return 3;
+  if (window.innerWidth >= 1280) return 3;
+  if (window.innerWidth >= 768) return 2;
+  return 1;
+}
+
+const columnCount = ref(getColumnCount());
+const cardHeights = reactive({});
+const observedElements = new Map();
+let resizeObserver = null;
+
+function handleWindowResize() {
+  const next = getColumnCount();
+  if (next !== columnCount.value) {
+    columnCount.value = next;
+  }
+}
+
+function observeCard(el, categoryId) {
+  const prevEl = observedElements.get(categoryId);
+  if (prevEl && prevEl !== el && resizeObserver) {
+    resizeObserver.unobserve(prevEl);
+    observedElements.delete(categoryId);
+  }
+  if (el) {
+    el.dataset.categoryId = String(categoryId);
+    observedElements.set(categoryId, el);
+    if (resizeObserver) {
+      resizeObserver.observe(el);
+    }
+  }
+}
+
+function estimateCardHeight(category) {
+  const items = categoryItems(category);
+  if (items.length === 0) return 156;
+  let total = 84;
+  let smallRowCount = 0;
+  let miniRowCount = 0;
+  for (const entry of items) {
+    const size = entry.item.tile_size || 'normal';
+    if (size === 'mini') {
+      miniRowCount += 1;
+      if (miniRowCount === 1) total += 68;
+      if (miniRowCount >= 5) miniRowCount = 0;
+    } else if (size === 'small') {
+      smallRowCount += 1;
+      if (smallRowCount === 1) total += 68;
+      if (smallRowCount >= 2) smallRowCount = 0;
+    } else if (size === 'large') {
+      miniRowCount = 0;
+      smallRowCount = 0;
+      total += 136;
+    } else if (size === 'xlarge') {
+      miniRowCount = 0;
+      smallRowCount = 0;
+      total += 272;
+    } else {
+      miniRowCount = 0;
+      smallRowCount = 0;
+      total += 68;
+    }
+  }
+  return total;
+}
+
+const masonryColumns = computed(() => {
+  const count = columnCount.value;
+  const cols = Array.from({ length: count }, () => []);
+  const heights = new Array(count).fill(0);
+
+  for (const cat of visibleCategories.value) {
+    let minIdx = 0;
+    for (let i = 1; i < count; i += 1) {
+      if (heights[i] < heights[minIdx]) {
+        minIdx = i;
+      }
+    }
+    cols[minIdx].push(cat);
+    heights[minIdx] += (cardHeights[cat.id] || estimateCardHeight(cat)) + 24;
+  }
+
+  return cols;
+});
+
+onMounted(() => {
+  window.addEventListener('resize', handleWindowResize);
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver((entries) => {
+      if (dragState.type) return;
+      for (const entry of entries) {
+        const catId = Number(entry.target.dataset.categoryId);
+        if (!catId) continue;
+        const height = Math.round(entry.contentRect.height);
+        if (height > 0 && Math.abs((cardHeights[catId] || 0) - height) > 4) {
+          cardHeights[catId] = height;
+        }
+      }
+    });
+    for (const el of observedElements.values()) {
+      resizeObserver.observe(el);
+    }
+  }
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleWindowResize);
+  if (resizeObserver) {
+    resizeObserver.disconnect();
+    resizeObserver = null;
+  }
+});
+
+async function toggleCategoryVisibility(category, hidden) {
+  const prev = Boolean(category.is_hidden);
+  category.is_hidden = hidden;
+  try {
+    await api.setCategoryVisibility(category.id, {
+      hidden,
+      user_id: isAdmin.value ? store.activeProfileId : undefined
+    });
+  } catch (err) {
+    category.is_hidden = prev;
+    showToast(err.message || 'Impossible de modifier la visibilité de la catégorie.', 'error');
+  }
+}
+
+function isEntryDraggable(entry, category) {
+  if (!store.editMode) return false;
+  if (entry.type === 'link') return canEditCategory(category);
+  if (entry.type === 'site') return canEditCurrentProfile.value;
+  return false;
+}
 
 function categoryItems(category) {
   const linkEntries = (category.links || []).map((link) => ({
@@ -836,10 +1064,16 @@ function onCategoryDragStart(event, category) {
 }
 
 function onCategoryDragOver(event, targetCategory) {
-  if (!store.editMode || !canEditCategory(targetCategory)) return;
-  if (dragState.type === 'category' && dragState.id !== targetCategory.id) {
+  if (!store.editMode) return;
+  if (dragState.type === 'category' && dragState.id !== targetCategory.id && canEditCategory(targetCategory)) {
     dragOverCategoryId.value = targetCategory.id;
-  } else if (dragState.type === 'link') {
+  } else if (dragState.type === 'link' && canEditCategory(targetCategory)) {
+    dragOverCategoryId.value = targetCategory.id;
+  } else if (
+    dragState.type === 'site' &&
+    dragState.sourceCategoryId === targetCategory.id &&
+    canEditCurrentProfile.value
+  ) {
     dragOverCategoryId.value = targetCategory.id;
   }
 }
@@ -851,12 +1085,12 @@ function onCategoryDragLeave(event, targetCategory) {
 }
 
 async function onCategoryDrop(event, targetCategory) {
-  if (!store.editMode || !canEditCategory(targetCategory)) {
+  if (!store.editMode) {
     resetDragState();
     return;
   }
 
-  if (dragState.type === 'category' && dragState.id !== targetCategory.id) {
+  if (dragState.type === 'category' && dragState.id !== targetCategory.id && canEditCategory(targetCategory)) {
     const list = [...store.categories];
     const fromIdx = list.findIndex((c) => c.id === dragState.id);
     const toIdx = list.findIndex((c) => c.id === targetCategory.id);
@@ -878,8 +1112,17 @@ async function onCategoryDrop(event, targetCategory) {
     }
   }
 
-  if (dragState.type === 'link') {
+  if (dragState.type === 'link' && canEditCategory(targetCategory)) {
     await moveLinkToCategory(dragState.id, dragState.sourceCategoryId, targetCategory.id, null);
+    return;
+  }
+
+  if (
+    dragState.type === 'site' &&
+    dragState.sourceCategoryId === targetCategory.id &&
+    canEditCurrentProfile.value
+  ) {
+    await moveSiteInCategory(dragState.id, targetCategory.id, null);
     return;
   }
 
@@ -887,45 +1130,122 @@ async function onCategoryDrop(event, targetCategory) {
 }
 
 // ============================================================================
-// DRAG & DROP : LIENS (MÊME CATÉGORIE OU INTER-CATÉGORIES)
+// DRAG & DROP : LIENS & SITES
 // ============================================================================
-function onLinkDragStart(event, link, category) {
-  if (!store.editMode || !canEditCategory(category)) {
+function onEntryDragStart(event, entry, category) {
+  if (!isEntryDraggable(entry, category)) {
     event.preventDefault();
     return;
   }
-  dragState.type = 'link';
-  dragState.id = link.id;
+  dragState.type = entry.type;
+  dragState.id = entry.item.id;
   dragState.sourceCategoryId = category.id;
   event.dataTransfer.effectAllowed = 'move';
-  event.dataTransfer.setData('text/plain', `link:${link.id}`);
+  event.dataTransfer.setData('text/plain', `${entry.type}:${entry.item.id}`);
 }
 
-function onLinkDragOver(event, targetLink, targetCategory) {
-  if (!store.editMode || dragState.type !== 'link' || !canEditCategory(targetCategory)) return;
-  if (dragState.id !== targetLink.id) {
-    dragOverLinkId.value = targetLink.id;
-    dragOverCategoryId.value = targetCategory.id;
+function onEntryDragOver(event, targetEntry, targetCategory) {
+  if (!store.editMode) return;
+  if (dragState.type === 'link' && targetEntry.type === 'link' && canEditCategory(targetCategory)) {
+    if (dragState.id !== targetEntry.item.id) {
+      dragOverLinkId.value = targetEntry.item.id;
+      dragOverCategoryId.value = targetCategory.id;
+    }
+  } else if (
+    dragState.type === 'site' &&
+    targetEntry.type === 'site' &&
+    dragState.sourceCategoryId === targetCategory.id &&
+    canEditCurrentProfile.value
+  ) {
+    if (dragState.id !== targetEntry.item.id) {
+      dragOverSiteId.value = targetEntry.item.id;
+      dragOverCategoryId.value = targetCategory.id;
+    }
   }
 }
 
-function onLinkDragLeave(targetLink) {
-  if (dragOverLinkId.value === targetLink.id) {
+function onEntryDragLeave(targetEntry) {
+  if (targetEntry.type === 'link' && dragOverLinkId.value === targetEntry.item.id) {
     dragOverLinkId.value = null;
+  } else if (targetEntry.type === 'site' && dragOverSiteId.value === targetEntry.item.id) {
+    dragOverSiteId.value = null;
   }
 }
 
-async function onLinkDrop(event, targetLink, targetCategory) {
-  if (!store.editMode || dragState.type !== 'link' || !canEditCategory(targetCategory)) {
-    resetDragState();
-    return;
-  }
-  if (dragState.id === targetLink.id) {
+async function onEntryDrop(event, targetEntry, targetCategory) {
+  if (!store.editMode) {
     resetDragState();
     return;
   }
 
-  await moveLinkToCategory(dragState.id, dragState.sourceCategoryId, targetCategory.id, targetLink.id);
+  if (dragState.type === 'link' && targetEntry.type === 'link' && canEditCategory(targetCategory)) {
+    if (dragState.id === targetEntry.item.id) {
+      resetDragState();
+      return;
+    }
+    await moveLinkToCategory(dragState.id, dragState.sourceCategoryId, targetCategory.id, targetEntry.item.id);
+    return;
+  }
+
+  if (
+    dragState.type === 'site' &&
+    targetEntry.type === 'site' &&
+    dragState.sourceCategoryId === targetCategory.id &&
+    canEditCurrentProfile.value
+  ) {
+    if (dragState.id === targetEntry.item.id) {
+      resetDragState();
+      return;
+    }
+    await moveSiteInCategory(dragState.id, targetCategory.id, targetEntry.item.id);
+    return;
+  }
+
+  resetDragState();
+}
+
+async function moveSiteInCategory(siteId, categoryId, beforeSiteId) {
+  const category = store.categories.find((c) => c.id === categoryId);
+  if (!category || !Array.isArray(category.sites) || !canEditCurrentProfile.value) {
+    resetDragState();
+    return;
+  }
+
+  const fromIdx = category.sites.findIndex((s) => s.id === siteId);
+  if (fromIdx === -1) {
+    resetDragState();
+    return;
+  }
+
+  const [movedSite] = category.sites.splice(fromIdx, 1);
+  if (beforeSiteId !== null) {
+    const targetIdx = category.sites.findIndex((s) => s.id === beforeSiteId);
+    if (targetIdx !== -1) {
+      category.sites.splice(targetIdx, 0, movedSite);
+    } else {
+      category.sites.push(movedSite);
+    }
+  } else {
+    category.sites.push(movedSite);
+  }
+
+  category.sites.forEach((s, idx) => {
+    s.position = idx;
+  });
+
+  const orderedIds = category.sites.map((s) => s.id);
+  resetDragState();
+
+  try {
+    await api.reorderSites({
+      category_id: category.id,
+      ordered_site_ids: orderedIds,
+      user_id: isAdmin.value ? store.activeProfileId : undefined
+    });
+  } catch (err) {
+    showToast(err.message || 'Impossible de réordonner les sites.', 'error');
+    await loadCategories();
+  }
 }
 
 async function moveLinkToCategory(linkId, sourceCategoryId, targetCategoryId, beforeLinkId) {
@@ -987,5 +1307,6 @@ function resetDragState() {
   dragState.sourceCategoryId = null;
   dragOverCategoryId.value = null;
   dragOverLinkId.value = null;
+  dragOverSiteId.value = null;
 }
 </script>

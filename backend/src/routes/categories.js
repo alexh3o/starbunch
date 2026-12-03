@@ -139,10 +139,17 @@ router.get('/', (req, res) => {
     }
   }
 
-  const selectedPairs = new Set(
-    db.prepare('SELECT category_id, site_id FROM user_sites WHERE user_id = ?')
+  const userSiteRows = db
+    .prepare('SELECT category_id, site_id, position FROM user_sites WHERE user_id = ?')
+    .all(targetUserId);
+  const selectedPositions = new Map(
+    userSiteRows.map((r) => [`${r.category_id}:${r.site_id}`, Number(r.position) || 0])
+  );
+
+  const hiddenCategoryIds = new Set(
+    db.prepare('SELECT category_id FROM user_hidden_categories WHERE user_id = ?')
       .all(targetUserId)
-      .map((r) => `${r.category_id}:${r.site_id}`)
+      .map((r) => r.category_id)
   );
 
   const categoryById = new Map(categoryRows.map((c) => [c.id, c]));
@@ -158,16 +165,22 @@ router.get('/', (req, res) => {
     if (!isAllowed(age, minAge)) continue;
 
     selectableCategoryIds.add(cat.id);
-    if (!selectedPairs.has(`${cat.id}:${row.id}`)) continue;
+    const pairKey = `${cat.id}:${row.id}`;
+    if (!selectedPositions.has(pairKey)) continue;
 
     if (!selectedSitesByCategory.has(cat.id)) selectedSitesByCategory.set(cat.id, []);
-    selectedSitesByCategory.get(cat.id).push(
-      serializeSite(row, defaultCatMinAge, {
+    selectedSitesByCategory.get(cat.id).push({
+      ...serializeSite(row, defaultCatMinAge, {
         categories: meta.categories,
         primaryCategoryId: meta.primaryCategoryId,
         tileSize: tileSizeMap.get(`site:${cat.id}:${row.id}`) || 'normal'
-      })
-    );
+      }),
+      position: selectedPositions.get(pairKey)
+    });
+  }
+
+  for (const list of selectedSitesByCategory.values()) {
+    list.sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, 'fr'));
   }
 
   const categories = [];
@@ -176,7 +189,11 @@ router.get('/', (req, res) => {
     // Catégorie interdite pour cet âge et sans site accessible : on la masque complètement
     if (restricted && !selectableCategoryIds.has(cat.id)) continue;
     const links = restricted ? [] : linksByCategory.get(cat.id) || [];
-    categories.push(serializeCategory(cat, links, selectedSitesByCategory.get(cat.id) || []));
+    categories.push(
+      serializeCategory(cat, links, selectedSitesByCategory.get(cat.id) || [], {
+        isHidden: hiddenCategoryIds.has(cat.id)
+      })
+    );
   }
 
   return res.json({ categories, targetUserId });
@@ -297,6 +314,46 @@ router.put('/reorder', (req, res) => {
 
   reorderTx(ids);
   return res.json({ ok: true });
+});
+
+// PUT /api/categories/:id/visibility - Masquer ou afficher une catégorie pour un profil
+router.put('/:id/visibility', (req, res) => {
+  const categoryId = Number(req.params.id);
+  const hidden = Boolean(req.body?.hidden);
+  const targetUserId =
+    req.body?.user_id !== undefined && req.body?.user_id !== null
+      ? Number(req.body.user_id)
+      : req.user.id;
+
+  if (!Number.isInteger(categoryId) || categoryId <= 0) {
+    return res.status(400).json({ error: 'Catégorie invalide.' });
+  }
+  if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
+    return res.status(400).json({ error: 'Profil cible invalide.' });
+  }
+  if (!canEditTargetUser(req.user, targetUserId)) {
+    return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce profil.' });
+  }
+
+  const category = db.prepare('SELECT * FROM categories WHERE id = ?').get(categoryId);
+  if (!category) {
+    return res.status(404).json({ error: 'Catégorie introuvable.' });
+  }
+  if (!category.is_shared && Number(category.user_id) !== targetUserId) {
+    return res.status(403).json({ error: 'Cette catégorie n’appartient pas à ce profil.' });
+  }
+
+  if (hidden) {
+    db.prepare(`
+      INSERT OR IGNORE INTO user_hidden_categories (user_id, category_id)
+      VALUES (?, ?)
+    `).run(targetUserId, categoryId);
+  } else {
+    db.prepare('DELETE FROM user_hidden_categories WHERE user_id = ? AND category_id = ?')
+      .run(targetUserId, categoryId);
+  }
+
+  return res.json({ ok: true, hidden });
 });
 
 // PATCH /api/categories/:id - Modifier une catégorie

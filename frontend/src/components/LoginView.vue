@@ -2,17 +2,18 @@
   <div class="min-h-screen flex items-center justify-center px-4 py-12 relative">
     <button
       type="button"
-      class="fixed top-4 right-4 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm shadow-sm transition-colors"
+      class="fixed top-4 right-4 p-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm transition-colors"
       :title="store.theme === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'"
       @click="toggleTheme"
     >
-      {{ store.theme === 'dark' ? '☀️' : '🌙' }}
+      <Sun v-if="store.theme === 'dark'" class="w-4 h-4" />
+      <Moon v-else class="w-4 h-4" />
     </button>
 
     <div class="w-full max-w-sm bg-white/95 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-2xl shadow-slate-900/10 dark:shadow-black/50">
       <div class="text-center mb-8">
-        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-2xl mb-4">
-          🧭
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-600 dark:text-sky-400 mb-4">
+          <Compass class="w-7 h-7" />
         </div>
         <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">StartBunch</h1>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Connectez-vous à votre espace familial</p>
@@ -61,6 +62,7 @@
 
 <script setup>
 import { reactive, ref } from 'vue';
+import { Compass, Moon, Sun } from 'lucide-vue-next';
 import { api } from '../api/client';
 import { store, handleAuthSuccess, toggleTheme } from '../stores/app';
 

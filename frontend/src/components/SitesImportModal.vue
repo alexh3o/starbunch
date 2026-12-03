@@ -14,10 +14,10 @@
         </div>
         <button
           type="button"
-          class="text-slate-400 hover:text-slate-700 dark:hover:text-white text-xl leading-none"
+          class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors"
           @click="$emit('close')"
         >
-          ×
+          <X class="w-5 h-5" />
         </button>
       </div>
 
@@ -321,6 +321,7 @@
 
 <script setup>
 import { computed, ref } from 'vue';
+import { X } from 'lucide-vue-next';
 import { api } from '../api/client';
 
 const AGE_PRESETS = [6, 8, 10, 12, 14, 16, 18];

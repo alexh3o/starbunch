@@ -14,10 +14,10 @@
         </div>
         <button
           type="button"
-          class="text-slate-400 hover:text-slate-700 dark:hover:text-white text-xl leading-none"
+          class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors"
           @click="$emit('close')"
         >
-          ×
+          <X class="w-5 h-5" />
         </button>
       </div>
 
@@ -59,9 +59,10 @@
                   </span>
                   <span
                     v-if="member.is_locked"
-                    class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                    class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
                   >
-                    🔒 Verrouillé
+                    <Lock class="w-3 h-3" />
+                    <span>Verrouillé</span>
                   </span>
                 </div>
               </div>
@@ -223,6 +224,7 @@
 
 <script setup>
 import { reactive, ref } from 'vue';
+import { Lock, X } from 'lucide-vue-next';
 import { api } from '../api/client';
 import { store, loadUsers, selectProfile, showToast } from '../stores/app';
 

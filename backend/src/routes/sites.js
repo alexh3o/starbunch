@@ -332,16 +332,70 @@ router.put('/selection', (req, res) => {
     return res.status(400).json({ error: 'Un ou plusieurs sites ne sont pas disponibles pour ce profil.' });
   }
 
+  const existingPositions = new Map(
+    db.prepare('SELECT site_id, position FROM user_sites WHERE user_id = ? AND category_id = ?')
+      .all(targetUserId, categoryId)
+      .map((r) => [r.site_id, Number(r.position) || 0])
+  );
+  let maxPos = -1;
+  for (const pos of existingPositions.values()) {
+    if (pos > maxPos) maxPos = pos;
+  }
+
   const deleteCatStmt = db.prepare('DELETE FROM user_sites WHERE user_id = ? AND category_id = ?');
-  const insertStmt = db.prepare('INSERT OR IGNORE INTO user_sites (user_id, site_id, category_id) VALUES (?, ?, ?)');
+  const insertStmt = db.prepare(
+    'INSERT OR IGNORE INTO user_sites (user_id, site_id, category_id, position) VALUES (?, ?, ?, ?)'
+  );
 
   const saveTx = db.transaction(() => {
     deleteCatStmt.run(targetUserId, categoryId);
     for (const id of wanted) {
-      insertStmt.run(targetUserId, id, categoryId);
+      let pos = existingPositions.get(id);
+      if (pos === undefined) {
+        maxPos += 1;
+        pos = maxPos;
+      }
+      insertStmt.run(targetUserId, id, categoryId, pos);
     }
   });
   saveTx();
+
+  return res.json({ ok: true });
+});
+
+// PUT /api/sites/reorder - Réordonner les sites d'une catégorie pour un profil
+router.put('/reorder', (req, res) => {
+  const categoryId = Number(req.body?.category_id);
+  const orderedIds = req.body?.ordered_site_ids;
+  const targetUserId =
+    req.body?.user_id !== undefined && req.body?.user_id !== null
+      ? Number(req.body.user_id)
+      : req.user.id;
+
+  if (!Number.isInteger(categoryId) || categoryId <= 0) {
+    return res.status(400).json({ error: 'Catégorie invalide.' });
+  }
+  if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
+    return res.status(400).json({ error: 'Liste ordered_site_ids invalide.' });
+  }
+  const siteIds = orderedIds.map(Number);
+  if (siteIds.some((id) => !Number.isInteger(id) || id <= 0)) {
+    return res.status(400).json({ error: 'Identifiants de sites invalides.' });
+  }
+  if (!canEditTargetUser(req.user, targetUserId)) {
+    return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce profil.' });
+  }
+
+  const updateStmt = db.prepare(
+    'UPDATE user_sites SET position = ? WHERE user_id = ? AND category_id = ? AND site_id = ?'
+  );
+
+  const reorderTx = db.transaction((ids) => {
+    ids.forEach((siteId, idx) => {
+      updateStmt.run(idx, targetUserId, categoryId, siteId);
+    });
+  });
+  reorderTx(siteIds);
 
   return res.json({ ok: true });
 });

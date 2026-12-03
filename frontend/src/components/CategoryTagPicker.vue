@@ -14,7 +14,7 @@
       >
         <button
           type="button"
-          class="leading-none transition-colors"
+          class="inline-flex items-center transition-colors"
           :class="
             tag.is_primary
               ? 'text-amber-500 dark:text-amber-300'
@@ -23,17 +23,17 @@
           :title="tag.is_primary ? 'Catégorie principale (cliquer pour retirer)' : 'Définir comme catégorie principale'"
           @click="togglePrimary(idx)"
         >
-          {{ tag.is_primary ? '★' : '☆' }}
+          <Star class="w-3.5 h-3.5" :class="tag.is_primary ? 'fill-current' : ''" />
         </button>
         <span v-if="tag.icon">{{ tag.icon }}</span>
         <span>{{ tag.name }}</span>
         <button
           type="button"
-          class="ml-0.5 text-slate-400 hover:text-rose-500 dark:hover:text-rose-300 leading-none"
+          class="ml-0.5 text-slate-400 hover:text-rose-500 dark:hover:text-rose-300 inline-flex items-center"
           title="Retirer cette catégorie"
           @click="removeTag(idx)"
         >
-          ×
+          <X class="w-3.5 h-3.5" />
         </button>
       </span>
     </div>
@@ -88,14 +88,17 @@
       </ul>
     </div>
 
-    <p class="text-[11px] text-slate-500 dark:text-slate-500">
-      Cliquez sur ★ pour définir la catégorie principale. Vous pouvez associer plusieurs catégories.
+    <p class="text-[11px] text-slate-500 dark:text-slate-500 inline-flex items-center gap-1 flex-wrap">
+      <span>Cliquez sur</span>
+      <Star class="w-3 h-3 inline text-amber-500 fill-current" />
+      <span>pour définir la catégorie principale. Vous pouvez associer plusieurs catégories.</span>
     </p>
   </div>
 </template>
 
 <script setup>
 import { computed, ref } from 'vue';
+import { Star, X } from 'lucide-vue-next';
 
 const props = defineProps({
   modelValue: {

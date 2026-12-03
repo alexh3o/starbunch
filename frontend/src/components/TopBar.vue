@@ -3,8 +3,8 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
       <!-- Marque -->
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-lg">
-          🧭
+        <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-600 dark:text-sky-400">
+          <Compass class="w-5 h-5" />
         </div>
         <div>
           <h1 class="text-lg font-bold text-slate-900 dark:text-white leading-tight tracking-tight">StartBunch</h1>
@@ -33,7 +33,7 @@
               :value="member.id"
               class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
             >
-              {{ member.display_name }} {{ member.is_locked ? '🔒' : '' }}{{ member.id === store.user?.id ? ' (moi)' : '' }}
+              {{ member.display_name }} {{ member.is_locked ? '(verrouillé)' : '' }}{{ member.id === store.user?.id ? ' (moi)' : '' }}
             </option>
           </select>
         </div>
@@ -44,7 +44,8 @@
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-medium"
           title="Ce profil est géré par un administrateur"
         >
-          🔒 Profil verrouillé
+          <Lock class="w-3.5 h-3.5" />
+          <span>Profil verrouillé</span>
         </span>
 
         <!-- Bouton + Catégorie (en mode édition) -->
@@ -54,7 +55,7 @@
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-sm font-medium transition-colors"
           @click="$emit('add-category')"
         >
-          <span>+</span>
+          <Plus class="w-4 h-4" />
           <span>Catégorie</span>
         </button>
 
@@ -70,7 +71,9 @@
           "
           @click="store.editMode = !store.editMode"
         >
-          <span>{{ store.editMode ? '✓ Terminer' : '✏️ Éditer' }}</span>
+          <Check v-if="store.editMode" class="w-4 h-4" />
+          <Pencil v-else class="w-3.5 h-3.5" />
+          <span>{{ store.editMode ? 'Terminer' : 'Éditer' }}</span>
         </button>
 
         <!-- Navigation admin : catalogue de sites et catégories -->
@@ -81,7 +84,7 @@
             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 border border-sky-400 text-white dark:text-slate-950 text-sm font-medium transition-colors"
             @click="store.view = 'home'"
           >
-            <span>🏠</span>
+            <Home class="w-4 h-4" />
             <span class="hidden sm:inline">Accueil</span>
           </button>
           <button
@@ -90,7 +93,7 @@
             :class="navClass('sites')"
             @click="goTo('sites')"
           >
-            <span>🌐</span>
+            <Globe class="w-4 h-4" />
             <span class="hidden sm:inline">Sites</span>
           </button>
           <button
@@ -99,7 +102,7 @@
             :class="navClass('categories')"
             @click="goTo('categories')"
           >
-            <span>🗂️</span>
+            <FolderKanban class="w-4 h-4" />
             <span class="hidden sm:inline">Catégories</span>
           </button>
         </template>
@@ -111,18 +114,19 @@
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
           @click="$emit('open-admin')"
         >
-          <span>⚙️</span>
+          <Settings class="w-4 h-4" />
           <span class="hidden sm:inline">Admin</span>
         </button>
 
         <!-- Bascule Thème Clair / Sombre -->
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
+          class="inline-flex items-center justify-center p-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
           :title="store.theme === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'"
           @click="toggleTheme"
         >
-          <span>{{ store.theme === 'dark' ? '☀️' : '🌙' }}</span>
+          <Sun v-if="store.theme === 'dark'" class="w-4 h-4" />
+          <Moon v-else class="w-4 h-4" />
         </button>
 
         <!-- Déconnexion -->
@@ -140,6 +144,19 @@
 </template>
 
 <script setup>
+import {
+  Check,
+  Compass,
+  FolderKanban,
+  Globe,
+  Home,
+  Lock,
+  Moon,
+  Pencil,
+  Plus,
+  Settings,
+  Sun
+} from 'lucide-vue-next';
 import { store, isAdmin, canEditCurrentProfile, selectProfile, logout, toggleTheme } from '../stores/app';
 
 defineEmits(['add-category', 'open-admin']);

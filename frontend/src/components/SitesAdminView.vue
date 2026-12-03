@@ -345,17 +345,22 @@
                   <span
                     v-for="cat in (site.categories || [])"
                     :key="cat.id"
-                    class="shrink-0 text-[10px] px-1.5 py-0.5 rounded border"
+                    class="shrink-0 inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded border"
                     :class="
                       cat.is_primary
                         ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300 font-medium'
                         : 'bg-slate-100 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                     "
                   >
-                    {{ cat.is_primary ? '★ ' : '' }}{{ cat.name }}
+                    <Star v-if="cat.is_primary" class="w-2.5 h-2.5 fill-current" />
+                    <span>{{ cat.name }}</span>
                   </span>
-                  <span v-if="site.description" title="Description Markdown renseignée" class="text-xs">📝</span>
-                  <span v-if="site.screenshot_url" title="Screenshot attaché" class="text-xs">🖼️</span>
+                  <span v-if="site.description" title="Description Markdown renseignée" class="inline-flex items-center text-slate-500 dark:text-slate-400">
+                    <FileText class="w-3.5 h-3.5" />
+                  </span>
+                  <span v-if="site.screenshot_url" title="Screenshot attaché" class="inline-flex items-center text-slate-500 dark:text-slate-400">
+                    <ImageIcon class="w-3.5 h-3.5" />
+                  </span>
                 </div>
                 <a
                   :href="site.url"
@@ -414,6 +419,7 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { FileText, Image as ImageIcon, Star } from 'lucide-vue-next';
 import { api } from '../api/client';
 import { showToast } from '../stores/app';
 import SitesImportModal from './SitesImportModal.vue';

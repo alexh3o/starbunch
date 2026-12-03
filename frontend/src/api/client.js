@@ -59,6 +59,8 @@ export const api = {
   deleteCategory: (id) => request(`/api/categories/${id}`, { method: 'DELETE' }),
   reorderCategories: (orderedIds) =>
     request('/api/categories/reorder', { method: 'PUT', body: { orderedIds } }),
+  setCategoryVisibility: (id, payload) =>
+    request(`/api/categories/${id}/visibility`, { method: 'PUT', body: payload }),
 
   // Links
   createLink: (payload) => request('/api/links', { method: 'POST', body: payload }),
@@ -74,12 +76,13 @@ export const api = {
   updateSite: (id, payload) => request(`/api/sites/${id}`, { method: 'PATCH', body: payload }),
   deleteSite: (id) => request(`/api/sites/${id}`, { method: 'DELETE' }),
 
-  // Sélection des sites visibles par profil
+  // Sélection et ordre des sites visibles par profil
   getAvailableSites: (userId) => {
     const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
     return request(`/api/sites/available${query}`);
   },
   saveSiteSelection: (payload) => request('/api/sites/selection', { method: 'PUT', body: payload }),
+  reorderSites: (payload) => request('/api/sites/reorder', { method: 'PUT', body: payload }),
 
   // Gestion des catégories partagées (admin)
   getManagedCategories: () => request('/api/categories/manage')

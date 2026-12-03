@@ -30,7 +30,7 @@
         class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-sm"
       >
         <div class="flex items-center gap-2 text-indigo-800 dark:text-indigo-200">
-          <span>👁️</span>
+          <Eye class="w-4 h-4 shrink-0" />
           <span>
             Vous consultez la page de <strong class="text-indigo-950 dark:text-white">{{ activeProfile.display_name }}</strong>
             <span v-if="activeProfile.is_locked" class="text-amber-600 dark:text-amber-300 ml-1">(profil verrouillé — éditable par vous en tant qu’admin)</span>
@@ -50,8 +50,9 @@
         v-if="store.editMode"
         class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-sky-500/10 border border-sky-500/30 text-xs sm:text-sm text-sky-800 dark:text-sky-200"
       >
-        <span>
-          ✏️ <strong>Mode édition actif</strong> — Glissez-déposez les catégories ou les liens pour les réorganiser.
+        <span class="inline-flex items-center gap-2">
+          <Pencil class="w-4 h-4 shrink-0" />
+          <span><strong>Mode édition actif</strong> — Glissez-déposez les catégories, liens ou sites pour les réorganiser, ou masquez des catégories.</span>
         </span>
         <button
           type="button"
@@ -125,6 +126,7 @@
 
 <script setup>
 import { onMounted, reactive, ref, watch } from 'vue';
+import { Eye, Pencil } from 'lucide-vue-next';
 import { store, isAdmin, activeProfile, initApp, selectProfile, loadCategories } from './stores/app';
 import SetupView from './components/SetupView.vue';
 import LoginView from './components/LoginView.vue';

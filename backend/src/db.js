@@ -121,6 +121,7 @@ db.exec(`
     user_id INTEGER NOT NULL,
     site_id INTEGER NOT NULL,
     category_id INTEGER NOT NULL,
+    position INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     PRIMARY KEY (user_id, site_id, category_id),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -229,6 +230,23 @@ if (!columnExists('user_sites', 'category_id')) {
 }
 
 db.exec('CREATE INDEX IF NOT EXISTS idx_user_sites_user_cat ON user_sites(user_id, category_id);');
+
+if (!columnExists('user_sites', 'position')) {
+  db.exec('ALTER TABLE user_sites ADD COLUMN position INTEGER NOT NULL DEFAULT 0');
+}
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS user_hidden_categories (
+    user_id INTEGER NOT NULL,
+    category_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (user_id, category_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_user_hidden_categories_user ON user_hidden_categories(user_id);
+`);
 
 // ---------------------------------------------------------------------------
 // Âge et restrictions
@@ -344,7 +362,7 @@ function serializeUser(row) {
   };
 }
 
-function serializeCategory(row, links = [], sites = []) {
+function serializeCategory(row, links = [], sites = [], extra = {}) {
   return {
     id: row.id,
     user_id: row.user_id,
@@ -353,6 +371,7 @@ function serializeCategory(row, links = [], sites = []) {
     color: row.color || '',
     min_age: row.min_age === undefined ? null : row.min_age,
     is_shared: Boolean(row.is_shared),
+    is_hidden: Boolean(extra.isHidden),
     position: row.position,
     created_at: row.created_at,
     links,
