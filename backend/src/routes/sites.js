@@ -243,18 +243,28 @@ router.get('/available', (req, res) => {
     FROM site_categories sc
     JOIN sites s ON s.id = sc.site_id
     JOIN categories c ON c.id = sc.category_id
-    WHERE c.is_shared = 1
+    WHERE c.is_shared = 1 AND (s.is_shared = 1 OR s.owner_user_id = ?)
     ORDER BY c.position ASC, c.id ASC, s.name COLLATE NOCASE ASC
-  `).all();
+  `).all(targetUserId);
 
   const metaMap = loadSiteCategoriesMap();
   const byCategory = new Map();
+  const allSitesMap = new Map();
 
   for (const row of rows) {
     const meta = metaMap.get(row.id) || { categories: [], primaryCategoryId: null, primaryCategory: null };
     const defaultCatMinAge = meta.primaryCategory ? meta.primaryCategory.min_age : row.category_min_age;
     const minAge = row.min_age !== null ? row.min_age : defaultCatMinAge;
     if (!isAllowed(age, minAge)) continue;
+
+    const serialized = serializeSite(row, defaultCatMinAge, {
+      categories: meta.categories.map(({ min_age, ...rest }) => rest),
+      primaryCategoryId: meta.primaryCategoryId
+    });
+
+    if (!allSitesMap.has(row.id)) {
+      allSitesMap.set(row.id, serialized);
+    }
 
     const catId = row.join_category_id;
     if (!byCategory.has(catId)) {
@@ -268,15 +278,14 @@ router.get('/available', (req, res) => {
     }
 
     byCategory.get(catId).sites.push({
-      ...serializeSite(row, defaultCatMinAge, {
-        categories: meta.categories.map(({ min_age, ...rest }) => rest),
-        primaryCategoryId: meta.primaryCategoryId
-      }),
+      ...serialized,
       selected: selectedPairs.has(`${catId}:${row.id}`)
     });
   }
 
-  return res.json({ categories: [...byCategory.values()], targetUserId });
+  const allSites = [...allSitesMap.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+
+  return res.json({ categories: [...byCategory.values()], sites: allSites, targetUserId });
 });
 
 // PUT /api/sites/selection - Définit les sites visibles d'une catégorie pour un profil
@@ -307,18 +316,27 @@ router.put('/selection', (req, res) => {
   if (!category) {
     return res.status(404).json({ error: 'Catégorie introuvable.' });
   }
+  if (!category.is_shared && Number(category.user_id) !== targetUserId) {
+    return res.status(403).json({ error: 'Cette carte n’appartient pas à ce profil.' });
+  }
 
   const age = getUserAge(targetUser);
-  const categorySites = db.prepare(`
-    SELECT s.*
-    FROM site_categories sc
-    JOIN sites s ON s.id = sc.site_id
-    WHERE sc.category_id = ?
-  `).all(categoryId);
+  const candidateSites = category.is_shared
+    ? db.prepare(`
+        SELECT s.*
+        FROM site_categories sc
+        JOIN sites s ON s.id = sc.site_id
+        WHERE sc.category_id = ? AND (s.is_shared = 1 OR s.owner_user_id = ?)
+      `).all(categoryId, targetUserId)
+    : db.prepare(`
+        SELECT s.*
+        FROM sites s
+        WHERE s.is_shared = 1 OR s.owner_user_id = ?
+      `).all(targetUserId);
 
-  const metaMap = loadSiteCategoriesMap(categorySites.map((s) => s.id));
+  const metaMap = loadSiteCategoriesMap(candidateSites.map((s) => s.id));
   const allowedIds = new Set(
-    categorySites
+    candidateSites
       .filter((s) => {
         const meta = metaMap.get(s.id);
         const defaultCatMinAge = meta?.primaryCategory ? meta.primaryCategory.min_age : category.min_age;
@@ -400,49 +418,29 @@ router.put('/reorder', (req, res) => {
   return res.json({ ok: true });
 });
 
-// ---------------------------------------------------------------------------
-// Routes administrateur : gestion du catalogue
-// ---------------------------------------------------------------------------
-router.use(requireAdmin);
-
-// GET /api/sites - Catalogue complet + catégories partagées triées par fréquence d'utilisation
-router.get('/', (req, res) => {
-  const siteRows = db.prepare('SELECT * FROM sites ORDER BY name COLLATE NOCASE ASC').all();
-  const metaMap = loadSiteCategoriesMap();
-
-  const categoryRows = db.prepare(`
-    SELECT c.id, c.name, c.icon, c.color, c.min_age,
-           (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count
-    FROM categories c
-    WHERE c.is_shared = 1
-    ORDER BY site_count DESC, c.name COLLATE NOCASE ASC
-  `).all();
-
-  const serializedSites = siteRows
-    .map((row) => serializeAdminSiteRow(row, metaMap.get(row.id)))
-    .sort((a, b) => a.category_name.localeCompare(b.category_name, 'fr') || a.name.localeCompare(b.name, 'fr'));
-
-  return res.json({
-    sites: serializedSites,
-    categories: categoryRows.map((c) => ({
-      id: c.id,
-      name: c.name,
-      icon: c.icon || '',
-      color: c.color || '',
-      min_age: c.min_age,
-      site_count: c.site_count
-    }))
-  });
-});
-
-// POST /api/sites - Ajouter un site au catalogue
+// POST /api/sites - Ajouter un site au catalogue (admin ou membre sans contrôle parental)
 router.post('/', async (req, res) => {
+  if (req.user.role !== 'admin' && req.user.parental_control) {
+    return res.status(403).json({
+      error: 'Votre profil est soumis au contrôle parental et ne peut pas créer de sites.'
+    });
+  }
+
   const name = String(req.body?.name || '').trim();
   const normalizedUrl = normalizeAndValidateUrl(req.body?.url);
   const minAge = parseMinAge(req.body?.min_age);
   const languages = parseLanguages(req.body?.languages);
   const description = parseDescription(req.body?.description);
+  const isShared = req.body?.is_shared === undefined ? true : Boolean(req.body.is_shared);
+  const targetUserId =
+    req.user.role === 'admin' && req.body?.user_id !== undefined && req.body?.user_id !== null
+      ? Number(req.body.user_id)
+      : req.user.id;
+  const ownerUserId = isShared ? null : targetUserId;
 
+  if (!isShared && (!Number.isInteger(ownerUserId) || ownerUserId <= 0)) {
+    return res.status(400).json({ error: 'Profil cible invalide.' });
+  }
   if (name.length < 1 || name.length > 100) {
     return res.status(400).json({ error: 'Le nom du site doit contenir entre 1 et 100 caractères.' });
   }
@@ -497,8 +495,8 @@ router.post('/', async (req, res) => {
       const primaryCat = catRecords.find((r) => r.isPrimary)?.category || catRecords[0].category;
 
       const info = db.prepare(`
-        INSERT INTO sites (category_id, name, url, min_age, favicon_file, languages, description, large_icon_file, screenshot_file)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO sites (category_id, name, url, min_age, favicon_file, languages, description, large_icon_file, screenshot_file, is_shared, owner_user_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         primaryCat.id,
         name,
@@ -508,7 +506,9 @@ router.post('/', async (req, res) => {
         JSON.stringify(languages || []),
         description || '',
         largeIconFile,
-        screenshotFile
+        screenshotFile,
+        isShared ? 1 : 0,
+        ownerUserId
       );
 
       const insertJoin = db.prepare(`
@@ -528,6 +528,41 @@ router.post('/', async (req, res) => {
     deleteMediaFile('screenshot', screenshotFile);
     throw err;
   }
+});
+
+// ---------------------------------------------------------------------------
+// Routes administrateur : gestion du catalogue
+// ---------------------------------------------------------------------------
+router.use(requireAdmin);
+
+// GET /api/sites - Catalogue complet + catégories partagées triées par fréquence d'utilisation
+router.get('/', (req, res) => {
+  const siteRows = db.prepare('SELECT * FROM sites ORDER BY name COLLATE NOCASE ASC').all();
+  const metaMap = loadSiteCategoriesMap();
+
+  const categoryRows = db.prepare(`
+    SELECT c.id, c.name, c.icon, c.color, c.min_age,
+           (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count
+    FROM categories c
+    WHERE c.is_shared = 1
+    ORDER BY site_count DESC, c.name COLLATE NOCASE ASC
+  `).all();
+
+  const serializedSites = siteRows
+    .map((row) => serializeAdminSiteRow(row, metaMap.get(row.id)))
+    .sort((a, b) => a.category_name.localeCompare(b.category_name, 'fr') || a.name.localeCompare(b.name, 'fr'));
+
+  return res.json({
+    sites: serializedSites,
+    categories: categoryRows.map((c) => ({
+      id: c.id,
+      name: c.name,
+      icon: c.icon || '',
+      color: c.color || '',
+      min_age: c.min_age,
+      site_count: c.site_count
+    }))
+  });
 });
 
 // POST /api/sites/bulk - Importer un lot de sites depuis un fichier JSON
@@ -805,6 +840,14 @@ router.patch('/:id', async (req, res) => {
     }
     updates.push('description = ?');
     params.push(description);
+  }
+
+  if (req.body.is_shared !== undefined) {
+    const isShared = Boolean(req.body.is_shared);
+    updates.push('is_shared = ?');
+    params.push(isShared ? 1 : 0);
+    updates.push('owner_user_id = ?');
+    params.push(isShared ? null : (existing.owner_user_id || req.user.id));
   }
 
   const hasCategoryUpdate = req.body.categories !== undefined || req.body.category !== undefined;

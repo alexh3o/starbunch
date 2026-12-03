@@ -16,6 +16,7 @@
   <!-- Startpage principale -->
   <div v-else class="min-h-screen flex flex-col">
     <TopBar
+      @add-card="showAddCardModal = true"
       @add-category="openAddCategory"
       @add-search-box="showSearchBoxModal = true"
       @open-admin="showAdminModal = true"
@@ -66,6 +67,7 @@
 
       <!-- Grille des catégories et liens -->
       <CategoryGrid
+        @add-card="showAddCardModal = true"
         @add-category="openAddCategory"
         @add-search-box="showSearchBoxModal = true"
         @edit-category="openEditCategory"
@@ -76,6 +78,11 @@
     </main>
 
     <!-- Modales -->
+    <AddCardModal
+      v-if="showAddCardModal"
+      @close="showAddCardModal = false"
+    />
+
     <CategoryModal
       v-if="categoryModal.open"
       :category="categoryModal.category"
@@ -146,6 +153,7 @@ import SitesAdminView from './components/SitesAdminView.vue';
 import CategoriesAdminView from './components/CategoriesAdminView.vue';
 import SiteSelectionModal from './components/SiteSelectionModal.vue';
 import SearchBoxModal from './components/SearchBoxModal.vue';
+import AddCardModal from './components/AddCardModal.vue';
 
 const siteSelection = reactive({
   open: false,
@@ -167,6 +175,7 @@ watch(
 
 const showAdminModal = ref(false);
 const showSearchBoxModal = ref(false);
+const showAddCardModal = ref(false);
 
 const categoryModal = reactive({
   open: false,

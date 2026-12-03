@@ -48,15 +48,15 @@
           <span>Profil verrouillé</span>
         </span>
 
-        <!-- Bouton + Catégorie (en mode édition) -->
+        <!-- Bouton + Carte (en mode édition) -->
         <button
           v-if="canEditCurrentProfile && store.editMode && store.view === 'home'"
           type="button"
           class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-sm font-medium transition-colors"
-          @click="$emit('add-category')"
+          @click="$emit('add-card')"
         >
           <Plus class="w-4 h-4" />
-          <span>Catégorie</span>
+          <span>Ajouter une carte</span>
         </button>
 
         <!-- Bouton + Boîte de recherche (en mode édition) -->
@@ -171,7 +171,7 @@ import {
 } from 'lucide-vue-next';
 import { store, isAdmin, canEditCurrentProfile, selectProfile, logout, toggleTheme } from '../stores/app';
 
-defineEmits(['add-category', 'add-search-box', 'open-admin']);
+defineEmits(['add-card', 'add-category', 'add-search-box', 'open-admin']);
 
 function goTo(view) {
   store.editMode = false;

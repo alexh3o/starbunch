@@ -72,6 +72,12 @@ export const canEditCurrentProfile = computed(() => {
   return !store.user.is_locked;
 });
 
+export const canCreateSites = computed(() => {
+  if (!store.user) return false;
+  if (store.user.role === 'admin') return true;
+  return !store.user.parental_control;
+});
+
 export function canEditCategory(category) {
   if (!store.user || !category) return false;
   if (store.user.role === 'admin') return true;

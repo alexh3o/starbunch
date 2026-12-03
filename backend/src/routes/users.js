@@ -192,6 +192,7 @@ router.post('/', (req, res) => {
   const password = String(req.body?.password || '');
   const role = req.body?.role === 'admin' ? 'admin' : 'user';
   const isLocked = req.body?.is_locked ? 1 : 0;
+  const parentalControl = role === 'admin' ? 0 : (req.body?.parental_control ? 1 : 0);
   const weatherCity = String(req.body?.weather_city || 'Paris').trim() || 'Paris';
   const birthDate = parseBirthDate(req.body?.birth_date);
 
@@ -216,9 +217,9 @@ router.post('/', (req, res) => {
 
   const passwordHash = bcrypt.hashSync(password, 10);
   const info = db.prepare(`
-    INSERT INTO users (username, display_name, password_hash, role, is_locked, weather_city, birth_date)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `).run(username, displayName || username, passwordHash, role, isLocked, weatherCity, birthDate);
+    INSERT INTO users (username, display_name, password_hash, role, is_locked, parental_control, weather_city, birth_date)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(username, displayName || username, passwordHash, role, isLocked, parentalControl, weatherCity, birthDate);
 
   const created = db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
   return res.status(201).json({ user: serializeUser(created) });
@@ -272,6 +273,12 @@ router.patch('/:id', (req, res) => {
   if (req.body.is_locked !== undefined) {
     updates.push('is_locked = ?');
     params.push(req.body.is_locked ? 1 : 0);
+  }
+
+  if (req.body.parental_control !== undefined) {
+    const nextRole = req.body.role !== undefined ? (req.body.role === 'admin' ? 'admin' : 'user') : existing.role;
+    updates.push('parental_control = ?');
+    params.push(nextRole === 'admin' ? 0 : (req.body.parental_control ? 1 : 0));
   }
 
   if (req.body.birth_date !== undefined) {

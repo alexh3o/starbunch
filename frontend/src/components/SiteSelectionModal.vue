@@ -3,13 +3,15 @@
     class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 dark:bg-black/70 backdrop-blur-sm"
     @click.self="$emit('close')"
   >
-    <div class="w-full max-w-md max-h-[85vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+    <div class="w-full max-w-lg max-h-[85vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
         <div class="min-w-0">
           <h3 class="text-lg font-semibold text-slate-900 dark:text-white truncate">
             {{ category.icon }} {{ category.name }}
           </h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Cochez les sites à afficher dans cette catégorie.</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Cochez les sites à afficher dans cette {{ category.is_shared ? 'catégorie' : 'carte' }}.
+          </p>
         </div>
         <button
           type="button"
@@ -20,26 +22,57 @@
         </button>
       </div>
 
-      <div class="p-4 overflow-y-auto space-y-2">
+      <div class="p-4 overflow-y-auto space-y-3">
+        <!-- Filtres et bouton Nouveau site -->
+        <div class="flex flex-wrap items-center gap-2">
+          <select
+            v-if="!category.is_shared && availableCategories.length > 0"
+            v-model="selectedCategoryId"
+            class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
+          >
+            <option value="">Tous</option>
+            <option v-for="cat in availableCategories" :key="cat.id" :value="String(cat.id)">
+              {{ cat.icon ? `${cat.icon} ` : '' }}{{ cat.name }}
+            </option>
+          </select>
+
+          <input
+            v-model="searchQuery"
+            type="search"
+            placeholder="Filtrer les sites..."
+            class="flex-1 min-w-[150px] px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
+          />
+
+          <button
+            v-if="canCreateSites"
+            type="button"
+            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold transition-colors shrink-0"
+            @click="showNewSiteModal = true"
+          >
+            <Plus class="w-3.5 h-3.5" />
+            <span>Nouveau site</span>
+          </button>
+        </div>
+
         <div v-if="loading" class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">Chargement…</div>
 
         <p
-          v-else-if="sites.length === 0"
+          v-else-if="filteredSites.length === 0"
           class="py-8 text-center text-sm text-slate-500"
         >
-          Aucun site disponible dans cette catégorie.
+          Aucun site disponible.
         </p>
 
         <template v-else>
           <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pb-1">
             <span>{{ selectedIds.size }} / {{ sites.length }} sélectionné(s)</span>
             <button type="button" class="text-sky-600 dark:text-sky-400 hover:text-sky-500 dark:hover:text-sky-300" @click="toggleAll">
-              {{ selectedIds.size === sites.length ? 'Tout décocher' : 'Tout cocher' }}
+              {{ allFilteredSelected ? 'Tout décocher' : 'Tout cocher' }}
             </button>
           </div>
 
           <label
-            v-for="site in sites"
+            v-for="site in filteredSites"
             :key="site.id"
             class="flex items-center gap-3 p-2.5 rounded-xl border cursor-pointer transition-colors"
             :class="
@@ -58,6 +91,12 @@
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ site.name }}</span>
                 <span
+                  v-if="site.is_shared === false"
+                  class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                >
+                  Privé
+                </span>
+                <span
                   v-for="lang in (site.languages || [])"
                   :key="lang"
                   class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
@@ -68,7 +107,7 @@
               <div class="text-xs text-slate-500 truncate">{{ host(site.url) }}</div>
             </div>
             <span
-              v-if="site.effective_min_age"
+              v-if="site.effective_min_age !== null && site.effective_min_age !== undefined"
               class="shrink-0 text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
             >
               {{ site.effective_min_age }}+
@@ -99,14 +138,24 @@
         </button>
       </div>
     </div>
+
+    <SiteFormModal
+      v-if="showNewSiteModal"
+      :categories="availableCategories"
+      :default-shared="false"
+      :target-user-id="store.activeProfileId"
+      @close="showNewSiteModal = false"
+      @created="onSiteCreated"
+    />
   </div>
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue';
-import { X } from 'lucide-vue-next';
+import { computed, onMounted, ref } from 'vue';
+import { Plus, X } from 'lucide-vue-next';
 import { api } from '../api/client';
-import { store, isAdmin, loadCategories, showToast } from '../stores/app';
+import { store, isAdmin, canCreateSites, loadCategories, showToast } from '../stores/app';
+import SiteFormModal from './SiteFormModal.vue';
 
 const props = defineProps({
   category: {
@@ -119,8 +168,12 @@ const emit = defineEmits(['close']);
 
 const loading = ref(true);
 const saving = ref(false);
+const showNewSiteModal = ref(false);
 const error = ref('');
 const sites = ref([]);
+const availableCategories = ref([]);
+const selectedCategoryId = ref('');
+const searchQuery = ref('');
 const selectedIds = ref(new Set());
 
 function host(rawUrl) {
@@ -131,6 +184,28 @@ function host(rawUrl) {
   }
 }
 
+const filteredSites = computed(() => {
+  const catId = selectedCategoryId.value ? Number(selectedCategoryId.value) : null;
+  const q = searchQuery.value.trim().toLowerCase();
+
+  return sites.value.filter((site) => {
+    if (catId) {
+      const catIds = (site.categories || []).map((c) => c.id);
+      if (site.category_id !== catId && !catIds.includes(catId)) return false;
+    }
+    if (q) {
+      const matchName = site.name.toLowerCase().includes(q);
+      const matchUrl = site.url.toLowerCase().includes(q);
+      if (!matchName && !matchUrl) return false;
+    }
+    return true;
+  });
+});
+
+const allFilteredSelected = computed(
+  () => filteredSites.value.length > 0 && filteredSites.value.every((s) => selectedIds.value.has(s.id))
+);
+
 function toggle(id) {
   const next = new Set(selectedIds.value);
   if (next.has(id)) next.delete(id);
@@ -139,24 +214,49 @@ function toggle(id) {
 }
 
 function toggleAll() {
-  selectedIds.value =
-    selectedIds.value.size === sites.value.length
-      ? new Set()
-      : new Set(sites.value.map((s) => s.id));
+  const next = new Set(selectedIds.value);
+  if (allFilteredSelected.value) {
+    for (const s of filteredSites.value) next.delete(s.id);
+  } else {
+    for (const s of filteredSites.value) next.add(s.id);
+  }
+  selectedIds.value = next;
 }
 
-onMounted(async () => {
+async function loadData(preserveSelection = false) {
+  loading.value = true;
   try {
     const data = await api.getAvailableSites(isAdmin.value ? store.activeProfileId : undefined);
-    const match = data.categories.find((c) => c.id === props.category.id);
-    sites.value = match ? match.sites : [];
-    selectedIds.value = new Set(sites.value.filter((s) => s.selected).map((s) => s.id));
+    availableCategories.value = data.categories || [];
+    if (props.category.is_shared) {
+      const match = availableCategories.value.find((c) => c.id === props.category.id);
+      sites.value = match ? match.sites : [];
+      if (!preserveSelection) {
+        selectedIds.value = new Set(sites.value.filter((s) => s.selected).map((s) => s.id));
+      }
+    } else {
+      sites.value = data.sites || [];
+      if (!preserveSelection) {
+        selectedIds.value = new Set((props.category.sites || []).map((s) => s.id));
+      }
+    }
   } catch (err) {
     error.value = err.message || 'Impossible de charger les sites.';
   } finally {
     loading.value = false;
   }
-});
+}
+
+onMounted(() => loadData(false));
+
+async function onSiteCreated(newSite) {
+  await loadData(true);
+  if (newSite?.id) {
+    const next = new Set(selectedIds.value);
+    next.add(newSite.id);
+    selectedIds.value = next;
+  }
+}
 
 async function save() {
   error.value = '';

@@ -24,11 +24,12 @@ router.get('/', (req, res) => {
   }
 
   const categoryRows = db.prepare(`
-    SELECT *
-    FROM categories
-    WHERE is_shared = 1 OR user_id = ?
-    ORDER BY position ASC, id ASC
-  `).all(targetUserId);
+    SELECT c.*
+    FROM categories c
+    LEFT JOIN user_added_categories uac ON uac.category_id = c.id AND uac.user_id = ?
+    WHERE c.user_id = ? OR (c.is_shared = 1 AND uac.user_id IS NOT NULL)
+    ORDER BY c.position ASC, c.id ASC
+  `).all(targetUserId, targetUserId);
 
   if (categoryRows.length === 0) {
     return res.json({ categories: [], targetUserId });
@@ -139,12 +140,13 @@ router.get('/', (req, res) => {
     }
   }
 
-  const userSiteRows = db
-    .prepare('SELECT category_id, site_id, position FROM user_sites WHERE user_id = ?')
-    .all(targetUserId);
-  const selectedPositions = new Map(
-    userSiteRows.map((r) => [`${r.category_id}:${r.site_id}`, Number(r.position) || 0])
-  );
+  const userSiteRows = db.prepare(`
+    SELECT us.category_id AS join_category_id, us.site_id, us.position AS user_position, s.*
+    FROM user_sites us
+    JOIN sites s ON s.id = us.site_id
+    WHERE us.user_id = ?
+    ORDER BY us.position ASC, s.name COLLATE NOCASE ASC
+  `).all(targetUserId);
 
   const hiddenCategoryIds = new Set(
     db.prepare('SELECT category_id FROM user_hidden_categories WHERE user_id = ?')
@@ -158,24 +160,34 @@ router.get('/', (req, res) => {
 
   for (const row of allSiteCategoryRows) {
     const cat = categoryById.get(row.join_category_id);
-    if (!cat) continue;
+    if (!cat || !cat.is_shared) continue;
+    if (!row.is_shared && Number(row.owner_user_id) !== targetUserId) continue;
     const meta = siteCategoriesMap.get(row.id) || { categories: [], primaryCategoryId: null, primaryMinAge: null };
     const defaultCatMinAge = meta.primaryMinAge !== null ? meta.primaryMinAge : cat.min_age;
     const minAge = row.min_age !== null ? row.min_age : defaultCatMinAge;
     if (!isAllowed(age, minAge)) continue;
 
     selectableCategoryIds.add(cat.id);
-    const pairKey = `${cat.id}:${row.id}`;
-    if (!selectedPositions.has(pairKey)) continue;
+  }
+
+  for (const row of userSiteRows) {
+    const cat = categoryById.get(row.join_category_id);
+    if (!cat) continue;
+    if (!row.is_shared && Number(row.owner_user_id) !== targetUserId) continue;
+
+    const meta = siteCategoriesMap.get(row.site_id) || { categories: [], primaryCategoryId: null, primaryMinAge: null };
+    const defaultCatMinAge = meta.primaryMinAge !== null ? meta.primaryMinAge : cat.min_age;
+    const minAge = row.min_age !== null ? row.min_age : defaultCatMinAge;
+    if (!isAllowed(age, minAge)) continue;
 
     if (!selectedSitesByCategory.has(cat.id)) selectedSitesByCategory.set(cat.id, []);
     selectedSitesByCategory.get(cat.id).push({
       ...serializeSite(row, defaultCatMinAge, {
         categories: meta.categories,
         primaryCategoryId: meta.primaryCategoryId,
-        tileSize: tileSizeMap.get(`site:${cat.id}:${row.id}`) || 'normal'
+        tileSize: tileSizeMap.get(`site:${cat.id}:${row.site_id}`) || 'normal'
       }),
-      position: selectedPositions.get(pairKey)
+      position: Number(row.user_position) || 0
     });
   }
 
@@ -354,6 +366,71 @@ router.put('/:id/visibility', (req, res) => {
   }
 
   return res.json({ ok: true, hidden });
+});
+
+// POST /api/categories/:id/add-to-page - Ajouter une catégorie partagée à la page d'un profil
+router.post('/:id/add-to-page', (req, res) => {
+  const categoryId = Number(req.params.id);
+  const targetUserId =
+    req.body?.user_id !== undefined && req.body?.user_id !== null
+      ? Number(req.body.user_id)
+      : req.user.id;
+
+  if (!Number.isInteger(categoryId) || categoryId <= 0) {
+    return res.status(400).json({ error: 'Catégorie invalide.' });
+  }
+  if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
+    return res.status(400).json({ error: 'Profil cible invalide.' });
+  }
+  if (!canEditTargetUser(req.user, targetUserId)) {
+    return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce profil.' });
+  }
+
+  const category = db.prepare('SELECT * FROM categories WHERE id = ? AND is_shared = 1').get(categoryId);
+  if (!category) {
+    return res.status(404).json({ error: 'Catégorie partagée introuvable.' });
+  }
+
+  const targetUser = db.prepare('SELECT * FROM users WHERE id = ?').get(targetUserId);
+  if (!targetUser) {
+    return res.status(404).json({ error: 'Profil cible introuvable.' });
+  }
+
+  db.transaction(() => {
+    db.prepare(`
+      INSERT OR IGNORE INTO user_added_categories (user_id, category_id, position)
+      VALUES (?, ?, ?)
+    `).run(targetUserId, categoryId, category.position || 0);
+
+    db.prepare('DELETE FROM user_hidden_categories WHERE user_id = ? AND category_id = ?')
+      .run(targetUserId, categoryId);
+  })();
+
+  return res.json({ ok: true });
+});
+
+// DELETE /api/categories/:id/from-page - Retirer une catégorie partagée de la page d'un profil
+router.delete('/:id/from-page', (req, res) => {
+  const categoryId = Number(req.params.id);
+  const targetUserId =
+    req.query?.userId !== undefined && req.query?.userId !== null
+      ? Number(req.query.userId)
+      : req.user.id;
+
+  if (!Number.isInteger(categoryId) || categoryId <= 0) {
+    return res.status(400).json({ error: 'Catégorie invalide.' });
+  }
+  if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
+    return res.status(400).json({ error: 'Profil cible invalide.' });
+  }
+  if (!canEditTargetUser(req.user, targetUserId)) {
+    return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce profil.' });
+  }
+
+  db.prepare('DELETE FROM user_added_categories WHERE user_id = ? AND category_id = ?')
+    .run(targetUserId, categoryId);
+
+  return res.json({ ok: true });
 });
 
 // PATCH /api/categories/:id - Modifier une catégorie

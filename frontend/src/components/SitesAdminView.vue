@@ -20,103 +20,18 @@
     </div>
 
     <!-- Formulaire -->
-    <form
-      class="p-5 rounded-2xl bg-white dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4"
-      @submit.prevent="submit"
-    >
+    <div class="p-5 rounded-2xl bg-white dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
       <h3 class="text-sm font-semibold text-slate-900 dark:text-white">
         {{ editingSite ? `Modifier « ${editingSite.name} »` : 'Ajouter un site' }}
       </h3>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nom du site</label>
-          <input
-            v-model="form.name"
-            type="text"
-            required
-            maxlength="100"
-            placeholder="ex: YouTube"
-            class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
-          />
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">URL</label>
-          <input
-            v-model="form.url"
-            type="text"
-            required
-            placeholder="https://www.youtube.com"
-            class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
-          />
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Catégories (étiquettes)</label>
-          <CategoryTagPicker
-            v-model="form.categoryTags"
-            :available-categories="categories"
-            :allow-create="true"
-            placeholder="Choisir ou créer une catégorie..."
-          />
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Âge minimum requis</label>
-          <input
-            v-model="form.min_age"
-            type="number"
-            min="0"
-            max="99"
-            :placeholder="categoryDefaultHint"
-            class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
-          />
-          <p class="text-[11px] text-slate-500 mt-1">
-            Laissez vide pour utiliser l’âge minimum de la catégorie principale.
-          </p>
-        </div>
-      </div>
-
-      <div>
-        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Langues du site</label>
-        <LanguagePicker v-model="form.languages" />
-      </div>
-
-      <SiteMediaFields
-        v-model:description="form.description"
-        v-model:large-icon-data="form.large_icon_data"
-        v-model:large-icon-url="form.large_icon_url"
-        v-model:remove-large-icon="form.remove_large_icon"
-        v-model:screenshot-data="form.screenshot_data"
-        v-model:remove-screenshot="form.remove_screenshot"
-        :existing-large-icon-url="editingSite?.large_icon_url || null"
-        :existing-screenshot-url="editingSite?.screenshot_url || null"
-        @validation-change="mediaHasError = $event"
+      <SiteForm
+        :editing-site="editingSite"
+        :categories="categories"
+        :default-shared="true"
+        @saved="onSiteSaved"
+        @cancel="editingSite = null"
       />
-
-      <p v-if="error" class="text-sm text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2">
-        {{ error }}
-      </p>
-
-      <div class="flex items-center justify-end gap-2">
-        <button
-          v-if="editingSite"
-          type="button"
-          class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
-          @click="resetForm"
-        >
-          Annuler
-        </button>
-        <button
-          type="submit"
-          :disabled="submitting || mediaHasError"
-          class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
-        >
-          {{ submitting ? 'Enregistrement...' : editingSite ? 'Mettre à jour' : 'Ajouter le site' }}
-        </button>
-      </div>
-    </form>
+    </div>
 
     <!-- Liste groupée par catégorie -->
     <div v-if="loading" class="text-sm text-slate-500 dark:text-slate-400">Chargement…</div>
@@ -329,6 +244,13 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ site.name }}</span>
                   <span
+                    v-if="site.is_shared === false"
+                    class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                    title="Site privé (non partagé)"
+                  >
+                    Privé
+                  </span>
+                  <span
                     v-if="site.effective_min_age !== null && site.effective_min_age !== undefined"
                     class="shrink-0 text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
                     :title="site.min_age !== null ? 'Âge minimum du site' : 'Âge minimum hérité de la catégorie'"
@@ -418,25 +340,20 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { FileText, Image as ImageIcon, Star } from 'lucide-vue-next';
 import { api } from '../api/client';
 import { showToast } from '../stores/app';
 import SitesImportModal from './SitesImportModal.vue';
-import CategoryTagPicker from './CategoryTagPicker.vue';
-import LanguagePicker from './LanguagePicker.vue';
-import SiteMediaFields from './SiteMediaFields.vue';
+import SiteForm from './SiteForm.vue';
 
 const AGE_PRESETS = [6, 8, 10, 12, 14, 16, 18];
 
 const loading = ref(true);
-const submitting = ref(false);
-const error = ref('');
 const sites = ref([]);
 const categories = ref([]);
 const editingSite = ref(null);
 const showImportModal = ref(false);
-const mediaHasError = ref(false);
 
 const ageFilter = ref('all');
 const categoryFilter = ref('');
@@ -448,20 +365,6 @@ const batchAgeInput = ref('');
 const batchUpdating = ref(false);
 const savingSiteAgeId = ref(null);
 let faviconRefreshTimer = null;
-
-const form = reactive({
-  name: '',
-  url: '',
-  min_age: '',
-  categoryTags: [],
-  languages: [],
-  description: '',
-  large_icon_data: '',
-  large_icon_url: '',
-  remove_large_icon: false,
-  screenshot_data: '',
-  remove_screenshot: false
-});
 
 async function load(options = {}) {
   try {
@@ -519,19 +422,6 @@ const visibleSites = computed(() => {
     }
     return true;
   });
-});
-
-const primaryTag = computed(
-  () => form.categoryTags.find((t) => t.is_primary) || form.categoryTags[0] || null
-);
-
-const categoryDefaultHint = computed(() => {
-  if (!primaryTag.value) return 'Aucun';
-  const matched = categories.value.find(
-    (c) => c.name.toLowerCase() === primaryTag.value.name.toLowerCase()
-  );
-  const age = matched?.min_age;
-  return age !== null && age !== undefined ? `Catégorie : ${age} ans` : 'Aucun';
 });
 
 const groupedSites = computed(() => {
@@ -706,84 +596,14 @@ async function onImported({ createdCount, skippedCount, defaultMinAge }) {
   }, 4500);
 }
 
-function resetForm() {
-  editingSite.value = null;
-  form.name = '';
-  form.url = '';
-  form.min_age = '';
-  form.categoryTags = [];
-  form.languages = [];
-  form.description = '';
-  form.large_icon_data = '';
-  form.large_icon_url = '';
-  form.remove_large_icon = false;
-  form.screenshot_data = '';
-  form.remove_screenshot = false;
-  error.value = '';
-}
-
 function startEdit(site) {
   editingSite.value = site;
-  form.name = site.name;
-  form.url = site.url;
-  form.min_age = site.min_age === null ? '' : String(site.min_age);
-  form.categoryTags =
-    Array.isArray(site.categories) && site.categories.length > 0
-      ? site.categories.map((c) => ({ ...c }))
-      : site.category_name
-        ? [{ id: site.category_id, name: site.category_name, is_primary: true }]
-        : [];
-  form.languages = Array.isArray(site.languages) ? [...site.languages] : [];
-  form.description = site.description || '';
-  form.large_icon_data = '';
-  form.large_icon_url = '';
-  form.remove_large_icon = false;
-  form.screenshot_data = '';
-  form.remove_screenshot = false;
-  error.value = '';
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-async function submit() {
-  error.value = '';
-  if (form.categoryTags.length === 0) {
-    error.value = 'Veuillez ajouter au moins une catégorie.';
-    return;
-  }
-
-  submitting.value = true;
-  const primary = form.categoryTags.find((t) => t.is_primary);
-
-  const payload = {
-    name: form.name.trim(),
-    url: form.url.trim(),
-    categories: form.categoryTags.map((t) => t.name.trim()),
-    primary_category: primary ? primary.name.trim() : null,
-    min_age: form.min_age === '' || form.min_age === null ? null : Number(form.min_age),
-    languages: form.languages,
-    description: form.description,
-    large_icon_data: form.large_icon_data || undefined,
-    large_icon_url: form.large_icon_url || undefined,
-    remove_large_icon: form.remove_large_icon || undefined,
-    screenshot_data: form.screenshot_data || undefined,
-    remove_screenshot: form.remove_screenshot || undefined
-  };
-
-  try {
-    if (editingSite.value) {
-      await api.updateSite(editingSite.value.id, payload);
-      showToast('Site mis à jour.', 'success');
-    } else {
-      await api.createSite(payload);
-      showToast('Site ajouté.', 'success');
-    }
-    resetForm();
-    await load();
-  } catch (err) {
-    error.value = err.message || 'Erreur lors de l’enregistrement.';
-  } finally {
-    submitting.value = false;
-  }
+async function onSiteSaved() {
+  editingSite.value = null;
+  await load();
 }
 
 async function removeSite(site) {
@@ -792,7 +612,7 @@ async function removeSite(site) {
 
   try {
     await api.deleteSite(site.id);
-    if (editingSite.value?.id === site.id) resetForm();
+    if (editingSite.value?.id === site.id) editingSite.value = null;
     if (selectedIds.value.has(site.id)) {
       const next = new Set(selectedIds.value);
       next.delete(site.id);

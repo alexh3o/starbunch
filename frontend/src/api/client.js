@@ -61,6 +61,12 @@ export const api = {
     request('/api/categories/reorder', { method: 'PUT', body: { orderedIds } }),
   setCategoryVisibility: (id, payload) =>
     request(`/api/categories/${id}/visibility`, { method: 'PUT', body: payload }),
+  addSharedCategoryToPage: (id, userId) =>
+    request(`/api/categories/${id}/add-to-page`, { method: 'POST', body: { user_id: userId } }),
+  removeSharedCategoryFromPage: (id, userId) => {
+    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    return request(`/api/categories/${id}/from-page${query}`, { method: 'DELETE' });
+  },
 
   // Links
   createLink: (payload) => request('/api/links', { method: 'POST', body: payload }),

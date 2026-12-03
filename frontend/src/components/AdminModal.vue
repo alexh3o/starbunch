@@ -85,6 +85,12 @@
                     <Lock class="w-3 h-3" />
                     <span>Verrouillé</span>
                   </span>
+                  <span
+                    v-if="member.parental_control"
+                    class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30"
+                  >
+                    <span>Contrôle parental</span>
+                  </span>
                 </div>
               </div>
 
@@ -213,6 +219,19 @@
             />
             <label for="user-locked" class="text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
               Verrouiller ce profil (<code class="text-xs text-amber-600 dark:text-amber-300">is_locked</code>) : empêche l’utilisateur de modifier sa page
+            </label>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <input
+              id="user-parental-control"
+              v-model="form.parental_control"
+              type="checkbox"
+              :disabled="form.role === 'admin'"
+              class="rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500 disabled:opacity-40"
+            />
+            <label for="user-parental-control" class="text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
+              Contrôle parental : empêche ce membre de créer de nouveaux sites
             </label>
           </div>
 
@@ -520,6 +539,7 @@ const form = reactive({
   password: '',
   role: 'user',
   is_locked: false,
+  parental_control: false,
   birth_date: ''
 });
 
@@ -532,6 +552,7 @@ function resetForm() {
   form.password = '';
   form.role = 'user';
   form.is_locked = false;
+  form.parental_control = false;
   form.birth_date = '';
   error.value = '';
 }
@@ -543,6 +564,7 @@ function startEdit(member) {
   form.password = '';
   form.role = member.role;
   form.is_locked = Boolean(member.is_locked);
+  form.parental_control = Boolean(member.parental_control);
   form.birth_date = member.birth_date || '';
   error.value = '';
 }
@@ -592,6 +614,7 @@ async function submitForm() {
         display_name: form.display_name.trim(),
         role: form.role,
         is_locked: form.role === 'admin' ? false : form.is_locked,
+        parental_control: form.role === 'admin' ? false : form.parental_control,
         birth_date: form.birth_date || null
       };
       if (form.password) {
@@ -609,6 +632,7 @@ async function submitForm() {
         password: form.password,
         role: form.role,
         is_locked: form.role === 'admin' ? false : form.is_locked,
+        parental_control: form.role === 'admin' ? false : form.parental_control,
         birth_date: form.birth_date || null
       });
       showToast('Nouveau profil créé.', 'success');

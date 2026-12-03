@@ -102,6 +102,9 @@ if (!columnExists('categories', 'min_age')) {
 if (!columnExists('users', 'birth_date')) {
   db.exec('ALTER TABLE users ADD COLUMN birth_date TEXT DEFAULT NULL');
 }
+if (!columnExists('users', 'parental_control')) {
+  db.exec('ALTER TABLE users ADD COLUMN parental_control INTEGER NOT NULL DEFAULT 0');
+}
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS sites (
@@ -135,6 +138,13 @@ db.exec(`
 // ---------------------------------------------------------------------------
 if (!columnExists('users', 'theme')) {
   db.exec("ALTER TABLE users ADD COLUMN theme TEXT NOT NULL DEFAULT 'dark'");
+}
+
+if (!columnExists('sites', 'is_shared')) {
+  db.exec('ALTER TABLE sites ADD COLUMN is_shared INTEGER NOT NULL DEFAULT 1');
+}
+if (!columnExists('sites', 'owner_user_id')) {
+  db.exec('ALTER TABLE sites ADD COLUMN owner_user_id INTEGER DEFAULT NULL REFERENCES users(id) ON DELETE CASCADE');
 }
 
 for (const table of ['sites', 'links']) {
@@ -246,6 +256,18 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS idx_user_hidden_categories_user ON user_hidden_categories(user_id);
+
+  CREATE TABLE IF NOT EXISTS user_added_categories (
+    user_id INTEGER NOT NULL,
+    category_id INTEGER NOT NULL,
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (user_id, category_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_user_added_categories_user ON user_added_categories(user_id);
 
   CREATE TABLE IF NOT EXISTS search_engines (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -403,6 +425,7 @@ function serializeUser(row) {
     display_name: row.display_name,
     role: row.role,
     is_locked: Boolean(row.is_locked),
+    parental_control: Boolean(row.parental_control),
     widgets_enabled: Boolean(row.widgets_enabled),
     weather_enabled: Boolean(row.weather_enabled),
     weather_city: row.weather_city,
@@ -450,6 +473,8 @@ function serializeSite(row, categoryMinAge = null, extra = {}) {
     tile_size: extra.tileSize || 'normal',
     min_age: ownMin,
     effective_min_age: ownMin !== null ? ownMin : categoryMinAge,
+    is_shared: row.is_shared === undefined ? true : Boolean(row.is_shared),
+    owner_user_id: row.owner_user_id ?? null,
     created_at: row.created_at
   };
 }

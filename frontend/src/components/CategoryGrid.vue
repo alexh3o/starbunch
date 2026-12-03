@@ -17,30 +17,22 @@
       <div class="flex justify-center mb-3 text-slate-400 dark:text-slate-500">
         <FolderOpen class="w-10 h-10" />
       </div>
-      <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Aucune catégorie pour le moment</h2>
+      <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Aucune carte pour le moment</h2>
       <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
         {{
           canEditCurrentProfile
-            ? 'Activez le mode édition pour créer votre première catégorie ou ajouter une boîte de recherche.'
-            : 'Votre administrateur n’a pas encore ajouté de liens à ce profil.'
+            ? 'Commencez par ajouter une carte personnalisée ou une catégorie existante.'
+            : 'Votre administrateur n’a pas encore ajouté de cartes à ce profil.'
         }}
       </p>
       <div v-if="canEditCurrentProfile" class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
         <button
           type="button"
           class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 font-semibold text-sm transition-colors"
-          @click="$emit('add-category')"
+          @click="$emit('add-card')"
         >
           <Plus class="w-4 h-4" />
-          <span>Créer une catégorie</span>
-        </button>
-        <button
-          type="button"
-          class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm transition-colors"
-          @click="$emit('add-search-box')"
-        >
-          <Search class="w-4 h-4" />
-          <span>Boîte de recherche</span>
+          <span>Ajouter une carte</span>
         </button>
       </div>
     </div>
@@ -207,10 +199,10 @@
 
                 <!-- Choix des sites du catalogue visibles (icône + Lucide) -->
                 <button
-                  v-if="canEditCurrentProfile && category.is_shared"
+                  v-if="canEditCurrentProfile && (category.is_shared || canEditCategory(category))"
                   type="button"
                   class="p-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800/80 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-colors"
-                  title="Choisir les sites visibles dans cette catégorie"
+                  title="Choisir les sites affichés"
                   @click.stop="$emit('select-sites', category)"
                 >
                   <Plus class="w-3.5 h-3.5" />
@@ -706,7 +698,7 @@ import {
 } from '../stores/app';
 import { renderMarkdown } from '../utils/markdown';
 
-defineEmits(['add-category', 'add-search-box', 'edit-category', 'add-link', 'edit-link', 'select-sites']);
+defineEmits(['add-card', 'add-category', 'add-search-box', 'edit-category', 'add-link', 'edit-link', 'select-sites']);
 
 const TILE_SIZE_OPTIONS = [
   { value: 'mini', label: 'Mini', hint: 'Icône seule' },
