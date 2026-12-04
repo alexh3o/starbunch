@@ -1,30 +1,80 @@
 <template>
   <form class="space-y-4" @submit.prevent="submit">
+    <!-- Sélecteur de type (Lien / Flux RSS / Moteur de recherche) -->
+    <div v-if="!editingSite" class="flex flex-wrap items-center gap-2">
+      <span class="text-xs font-medium text-slate-600 dark:text-slate-400">Type :</span>
+      <div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 p-0.5">
+        <button
+          type="button"
+          class="px-3 py-1 rounded-lg text-xs font-medium transition-colors"
+          :class="
+            itemType === 'link'
+              ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 shadow-sm'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          "
+          @click="setItemType('link')"
+        >
+          Lien
+        </button>
+        <button
+          type="button"
+          class="px-3 py-1 rounded-lg text-xs font-medium transition-colors"
+          :class="
+            itemType === 'rss'
+              ? 'bg-orange-500/15 text-orange-700 dark:text-orange-300 shadow-sm'
+              : 'text-slate-600 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-300'
+          "
+          @click="setItemType('rss')"
+        >
+          Flux RSS
+        </button>
+        <button
+          type="button"
+          class="px-3 py-1 rounded-lg text-xs font-medium transition-colors"
+          :class="
+            itemType === 'search'
+              ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300 shadow-sm'
+              : 'text-slate-600 dark:text-slate-400 hover:text-violet-600 dark:hover:text-violet-300'
+          "
+          @click="setItemType('search')"
+        >
+          Moteur de recherche
+        </button>
+      </div>
+    </div>
+
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
-        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nom du site</label>
+        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+          {{ itemType === 'search' ? 'Nom du moteur' : 'Nom du site' }}
+        </label>
         <input
           v-model="form.name"
           type="text"
           required
-          maxlength="100"
-          placeholder="ex: YouTube"
+          :maxlength="itemType === 'search' ? 60 : 100"
+          :placeholder="itemType === 'search' ? 'ex: Qwant, Wikipédia...' : 'ex: YouTube'"
           class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
         />
       </div>
 
       <div>
-        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">URL</label>
+        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+          {{ itemType === 'search' ? 'URL de recherche (avec %s)' : 'URL' }}
+        </label>
         <input
           v-model="form.url"
           type="text"
           required
-          placeholder="https://www.youtube.com"
+          :placeholder="itemType === 'search' ? 'https://www.qwant.com/?q=%s' : 'https://www.youtube.com'"
           class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
         />
+        <p v-if="itemType === 'search'" class="text-[11px] text-slate-500 mt-1">
+          Utilisez <code class="text-sky-600 dark:text-sky-300">%s</code> à l’endroit où le texte cherché doit être inséré.
+        </p>
       </div>
 
-      <div>
+      <div v-if="itemType !== 'search'">
         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Catégories (étiquettes)</label>
         <CategoryTagPicker
           v-model="form.categoryTags"
@@ -41,16 +91,16 @@
           type="number"
           min="0"
           max="99"
-          :placeholder="categoryDefaultHint"
+          :placeholder="itemType === 'search' ? 'Aucun' : categoryDefaultHint"
           class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
         />
-        <p class="text-[11px] text-slate-500 mt-1">
+        <p v-if="itemType !== 'search'" class="text-[11px] text-slate-500 mt-1">
           Laissez vide pour utiliser l’âge minimum de la catégorie principale.
         </p>
       </div>
     </div>
 
-    <div>
+    <div v-if="itemType !== 'search'">
       <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Langues du site</label>
       <LanguagePicker v-model="form.languages" />
     </div>
@@ -68,14 +118,17 @@
           <span class="text-slate-500 dark:text-slate-400">
             {{
               form.is_shared
-                ? 'Accessible à tous les membres ayant l’âge minimum défini pour le site.'
+                ? 'Accessible à tous les membres ayant l’âge minimum défini.'
                 : 'Créé uniquement pour le compte du membre actif.'
             }}
           </span>
         </label>
       </div>
 
-      <div class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+      <div
+        v-if="itemType !== 'search'"
+        class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800"
+      >
         <input
           :id="rssCheckboxId"
           v-model="form.is_rss"
@@ -92,6 +145,7 @@
     </div>
 
     <SiteMediaFields
+      v-if="itemType !== 'search'"
       v-model:description="form.description"
       v-model:large-icon-data="form.large_icon_data"
       v-model:large-icon-url="form.large_icon_url"
@@ -118,10 +172,18 @@
       </button>
       <button
         type="submit"
-        :disabled="submitting || mediaHasError"
+        :disabled="submitting || (itemType !== 'search' && mediaHasError)"
         class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
       >
-        {{ submitting ? 'Enregistrement...' : editingSite ? 'Mettre à jour' : 'Ajouter le site' }}
+        {{
+          submitting
+            ? 'Enregistrement...'
+            : editingSite
+              ? 'Mettre à jour'
+              : itemType === 'search'
+                ? 'Ajouter le moteur'
+                : 'Ajouter le site'
+        }}
       </button>
     </div>
   </form>
@@ -169,6 +231,13 @@ const rssCheckboxId = `site-rss-${Math.random().toString(36).slice(2, 8)}`;
 const submitting = ref(false);
 const error = ref('');
 const mediaHasError = ref(false);
+const itemType = ref(props.defaultRss ? 'rss' : 'link');
+
+function setItemType(nextType) {
+  itemType.value = nextType;
+  form.is_rss = nextType === 'rss';
+  error.value = '';
+}
 
 const form = reactive({
   name: '',
@@ -188,6 +257,7 @@ const form = reactive({
 
 function populateFromSite(site) {
   if (!site) {
+    itemType.value = props.defaultRss ? 'rss' : 'link';
     form.name = '';
     form.url = '';
     form.min_age = '';
@@ -204,13 +274,15 @@ function populateFromSite(site) {
     error.value = '';
     return;
   }
+  const isSearch = Boolean(site.is_search || site.url_template !== undefined);
+  itemType.value = isSearch ? 'search' : site.is_rss ? 'rss' : 'link';
   form.name = site.name;
-  form.url = site.url;
+  form.url = isSearch ? (site.url_template || site.url || '') : site.url;
   form.min_age = site.min_age === null || site.min_age === undefined ? '' : String(site.min_age);
   form.categoryTags =
-    Array.isArray(site.categories) && site.categories.length > 0
+    !isSearch && Array.isArray(site.categories) && site.categories.length > 0
       ? site.categories.map((c) => ({ ...c }))
-      : site.category_name
+      : !isSearch && site.category_name
         ? [{ id: site.category_id, name: site.category_name, is_primary: true }]
         : [];
   form.languages = Array.isArray(site.languages) ? [...site.languages] : [];
@@ -251,6 +323,43 @@ function onCancel() {
 
 async function submit() {
   error.value = '';
+
+  if (itemType.value === 'search') {
+    const urlTemplate = form.url.trim();
+    if (!urlTemplate.includes('%s')) {
+      error.value = 'L’URL doit contenir "%s" qui sera remplacé par le texte à chercher.';
+      return;
+    }
+
+    submitting.value = true;
+    const payload = {
+      name: form.name.trim(),
+      url_template: urlTemplate,
+      min_age: form.min_age === '' || form.min_age === null ? null : Number(form.min_age),
+      is_shared: form.is_shared
+    };
+
+    try {
+      let savedEngine = null;
+      if (props.editingSite) {
+        const res = await api.updateSearchEngine(props.editingSite.id, payload);
+        savedEngine = res?.searchEngine || null;
+        showToast('Moteur de recherche mis à jour.', 'success');
+      } else {
+        const res = await api.createSearchEngine(payload);
+        savedEngine = res?.searchEngine || null;
+        showToast('Moteur de recherche ajouté.', 'success');
+      }
+      populateFromSite(null);
+      emit('saved', savedEngine);
+    } catch (err) {
+      error.value = err.message || 'Erreur lors de l’enregistrement.';
+    } finally {
+      submitting.value = false;
+    }
+    return;
+  }
+
   if (form.categoryTags.length === 0) {
     error.value = 'Veuillez ajouter au moins une catégorie.';
     return;

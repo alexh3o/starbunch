@@ -9,7 +9,7 @@
         <div>
           <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Administration</h3>
           <p class="text-xs text-slate-500 dark:text-slate-400">
-            Gérez les membres, les moteurs de recherche et les paramètres de la plateforme.
+            Gérez les membres et les paramètres de la plateforme.
           </p>
         </div>
         <button
@@ -112,20 +112,10 @@
                 <button
                   type="button"
                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 transition-colors"
-                  @click="openMemberImport(member)"
+                  @click="openMemberTransfer(member)"
                 >
-                  <Upload class="w-3.5 h-3.5" />
-                  <span>Importer</span>
-                </button>
-
-                <button
-                  type="button"
-                  :disabled="exportingUserId === member.id"
-                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 transition-colors"
-                  @click="exportMember(member)"
-                >
-                  <Download class="w-3.5 h-3.5" />
-                  <span>{{ exportingUserId === member.id ? 'Export...' : 'Exporter' }}</span>
+                  <ArrowUpDown class="w-3.5 h-3.5" />
+                  <span>Import / Export</span>
                 </button>
 
                 <button
@@ -278,164 +268,6 @@
         </form>
         </template>
 
-        <!-- Onglet Recherche -->
-        <template v-else-if="activeTab === 'recherche'">
-          <div class="space-y-2.5">
-            <div class="flex items-center justify-between">
-              <h4 class="text-sm font-semibold text-slate-800 dark:text-slate-200">
-                Moteurs de recherche ({{ searchEngines.length }})
-              </h4>
-              <button
-                v-if="editingEngine"
-                type="button"
-                class="text-xs text-sky-600 dark:text-sky-400 hover:text-sky-500 dark:hover:text-sky-300"
-                @click="resetEngineForm"
-              >
-                + Nouveau moteur
-              </button>
-            </div>
-
-            <div
-              v-if="loadingEngines"
-              class="p-4 text-center text-xs text-slate-500 rounded-xl border border-slate-200 dark:border-slate-800"
-            >
-              Chargement des moteurs...
-            </div>
-
-            <div
-              v-else-if="searchEngines.length === 0"
-              class="p-5 text-center text-xs text-slate-500 rounded-xl border border-dashed border-slate-300 dark:border-slate-800"
-            >
-              Aucun moteur de recherche configuré pour le moment.
-            </div>
-
-            <div
-              v-else
-              class="divide-y divide-slate-200 dark:divide-slate-800 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 overflow-hidden"
-            >
-              <div
-                v-for="engine in searchEngines"
-                :key="engine.id"
-                class="p-3.5 flex flex-wrap items-center justify-between gap-3"
-              >
-                <div class="flex items-center gap-3 min-w-0 flex-1">
-                  <div class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300/80 dark:border-slate-700/70 flex items-center justify-center overflow-hidden shrink-0">
-                    <img
-                      v-if="engine.favicon_url"
-                      :src="engine.favicon_url"
-                      :alt="engine.name"
-                      class="w-full h-full object-cover"
-                    />
-                    <Search v-else class="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-2 flex-wrap">
-                      <span class="font-medium text-sm text-slate-900 dark:text-white">{{ engine.name }}</span>
-                      <span
-                        v-if="engine.min_age !== null && engine.min_age !== undefined"
-                        class="text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
-                      >
-                        {{ engine.min_age }}+
-                      </span>
-                    </div>
-                    <div class="text-xs text-slate-500 truncate">{{ engine.url_template }}</div>
-                  </div>
-                </div>
-
-                <div class="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 transition-colors"
-                    @click="startEditEngine(engine)"
-                  >
-                    Modifier
-                  </button>
-                  <button
-                    type="button"
-                    class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-slate-300 dark:border-slate-700 hover:border-rose-500/40 text-xs text-rose-600 dark:text-rose-300 transition-colors"
-                    @click="removeEngine(engine)"
-                  >
-                    Supprimer
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <form
-            class="p-5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-4"
-            @submit.prevent="submitEngineForm"
-          >
-            <h4 class="text-sm font-semibold text-slate-900 dark:text-white">
-              {{ editingEngine ? `Modifier "${editingEngine.name}"` : 'Ajouter un moteur de recherche' }}
-            </h4>
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div class="sm:col-span-2">
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nom</label>
-                <input
-                  v-model="engineForm.name"
-                  type="text"
-                  required
-                  maxlength="60"
-                  placeholder="ex: Google, Qwant, Wikipedia..."
-                  class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
-                />
-              </div>
-
-              <div>
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Âge minimum (optionnel)</label>
-                <input
-                  v-model="engineForm.min_age"
-                  type="number"
-                  min="0"
-                  max="99"
-                  placeholder="Aucun"
-                  class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                URL de recherche (incluant <code class="text-sky-600 dark:text-sky-400">%s</code>)
-              </label>
-              <input
-                v-model="engineForm.url_template"
-                type="url"
-                required
-                placeholder="ex: https://www.google.com/search?q=%s"
-                class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
-              />
-              <p class="text-[11px] text-slate-500 mt-1">
-                <code>%s</code> sera remplacé par le texte saisi par l’utilisateur.
-              </p>
-            </div>
-
-            <p v-if="engineError" class="text-sm text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2">
-              {{ engineError }}
-            </p>
-
-            <div class="flex items-center justify-end gap-2">
-              <button
-                v-if="editingEngine"
-                type="button"
-                class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
-                @click="resetEngineForm"
-              >
-                Annuler l’édition
-              </button>
-              <button
-                type="submit"
-                :disabled="submittingEngine"
-                class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
-              >
-                {{ submittingEngine ? 'Enregistrement...' : editingEngine ? 'Mettre à jour' : 'Ajouter le moteur' }}
-              </button>
-            </div>
-          </form>
-        </template>
-
         <!-- Onglet Paramètres -->
         <template v-else-if="activeTab === 'parametres'">
           <div class="space-y-2.5">
@@ -544,7 +376,7 @@
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue';
-import { Download, Lock, Search, Settings, Upload, Users, X } from 'lucide-vue-next';
+import { ArrowUpDown, Lock, Settings, Users, X } from 'lucide-vue-next';
 import { api } from '../api/client';
 import {
   store,
@@ -552,6 +384,7 @@ import {
   loadTabs,
   loadCategories,
   loadRssCards,
+  loadWidgets,
   loadLanguageTags,
   loadSearchBoxes,
   selectProfile,
@@ -563,7 +396,6 @@ const emit = defineEmits(['close']);
 
 const TABS = [
   { id: 'membres', label: 'Membres', icon: Users },
-  { id: 'recherche', label: 'Recherche', icon: Search },
   { id: 'parametres', label: 'Paramètres', icon: Settings }
 ];
 const activeTab = ref('membres');
@@ -626,42 +458,22 @@ async function previewProfile(member) {
   emit('close');
 }
 
-const exportingUserId = ref(null);
 const importTargetUser = ref(null);
 const managedCategories = ref([]);
 const existingCatalogUrls = ref([]);
 
-async function exportMember(member) {
-  exportingUserId.value = member.id;
+async function openMemberTransfer(member) {
   try {
-    const data = await api.exportUserSites(member.id);
-    const json = JSON.stringify(data, null, 2);
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `startbunch-${member.username}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    const count = Array.isArray(data?.sites) ? data.sites.length : 0;
-    showToast(`Exporté ${count} élément${count > 1 ? 's' : ''} pour ${member.display_name}.`, 'success');
-  } catch (err) {
-    showToast(err.message || 'Erreur lors de l’export.', 'error');
-  } finally {
-    exportingUserId.value = null;
-  }
-}
-
-async function openMemberImport(member) {
-  try {
-    const [catsData, sitesData] = await Promise.all([
+    const [catsData, sitesData, enginesData] = await Promise.all([
       api.getManagedCategories(),
-      api.getSites()
+      api.getSites(),
+      api.getSearchEngines({ all: true }).catch(() => ({ searchEngines: [] }))
     ]);
     managedCategories.value = catsData.categories || [];
-    existingCatalogUrls.value = (sitesData.sites || []).map((s) => s.url);
+    existingCatalogUrls.value = [
+      ...(sitesData.sites || []).map((s) => s.url),
+      ...(enginesData.searchEngines || []).map((e) => e.url_template)
+    ];
   } catch {
     managedCategories.value = [];
     existingCatalogUrls.value = [];
@@ -669,7 +481,7 @@ async function openMemberImport(member) {
   importTargetUser.value = member;
 }
 
-async function onMemberImported({ createdCount, updatedCount = 0, skippedCount }) {
+async function onMemberImported({ createdCount, updatedCount = 0, skippedCount, layoutImported }) {
   const parts = [];
   if (createdCount > 0) {
     parts.push(`${createdCount} créé${createdCount > 1 ? 's' : ''}`);
@@ -680,6 +492,9 @@ async function onMemberImported({ createdCount, updatedCount = 0, skippedCount }
   if (skippedCount > 0) {
     parts.push(`${skippedCount} ignoré${skippedCount > 1 ? 's' : ''}`);
   }
+  if (layoutImported) {
+    parts.push('mise en page appliquée');
+  }
   if (parts.length === 0) {
     parts.push('Aucun changement');
   }
@@ -687,8 +502,9 @@ async function onMemberImported({ createdCount, updatedCount = 0, skippedCount }
 
   const targetId = importTargetUser.value?.id;
   if (targetId && (store.activeProfileId === targetId || store.user?.id === targetId)) {
+    await loadUsers();
     await loadTabs();
-    await Promise.all([loadCategories(), loadRssCards()]);
+    await Promise.all([loadCategories(), loadRssCards(), loadSearchBoxes(), loadWidgets()]);
   }
 }
 
@@ -753,96 +569,6 @@ async function submitForm() {
 }
 
 // ---------------------------------------------------------------------------
-// Onglet Recherche : Moteurs de recherche
-// ---------------------------------------------------------------------------
-const searchEngines = ref([]);
-const loadingEngines = ref(false);
-const editingEngine = ref(null);
-const engineError = ref('');
-const submittingEngine = ref(false);
-
-const engineForm = reactive({
-  name: '',
-  min_age: '',
-  url_template: ''
-});
-
-async function loadAllSearchEngines() {
-  loadingEngines.value = true;
-  try {
-    const data = await api.getSearchEngines({ all: true });
-    searchEngines.value = data.searchEngines || [];
-  } catch (err) {
-    showToast(err.message || 'Impossible de charger les moteurs de recherche.', 'error');
-  } finally {
-    loadingEngines.value = false;
-  }
-}
-
-function resetEngineForm() {
-  editingEngine.value = null;
-  engineForm.name = '';
-  engineForm.min_age = '';
-  engineForm.url_template = '';
-  engineError.value = '';
-}
-
-function startEditEngine(engine) {
-  editingEngine.value = engine;
-  engineForm.name = engine.name;
-  engineForm.min_age = engine.min_age === null || engine.min_age === undefined ? '' : String(engine.min_age);
-  engineForm.url_template = engine.url_template;
-  engineError.value = '';
-}
-
-async function submitEngineForm() {
-  engineError.value = '';
-  if (!engineForm.url_template.includes('%s')) {
-    engineError.value = 'L’URL doit contenir "%s" qui sera remplacé par le texte à chercher.';
-    return;
-  }
-
-  submittingEngine.value = true;
-  try {
-    const minAgeVal = engineForm.min_age === '' || engineForm.min_age === null ? null : Number(engineForm.min_age);
-    const payload = {
-      name: engineForm.name.trim(),
-      min_age: minAgeVal,
-      url_template: engineForm.url_template.trim()
-    };
-
-    if (editingEngine.value) {
-      await api.updateSearchEngine(editingEngine.value.id, payload);
-      showToast('Moteur de recherche mis à jour.', 'success');
-    } else {
-      await api.createSearchEngine(payload);
-      showToast('Moteur de recherche ajouté.', 'success');
-    }
-
-    await Promise.all([loadAllSearchEngines(), loadSearchBoxes()]);
-    resetEngineForm();
-  } catch (err) {
-    engineError.value = err.message || 'Erreur lors de l’enregistrement.';
-  } finally {
-    submittingEngine.value = false;
-  }
-}
-
-async function removeEngine(engine) {
-  const ok = window.confirm(`Supprimer le moteur de recherche "${engine.name}" ?`);
-  if (!ok) return;
-
-  try {
-    await api.deleteSearchEngine(engine.id);
-    await Promise.all([loadAllSearchEngines(), loadSearchBoxes()]);
-    if (editingEngine.value?.id === engine.id) resetEngineForm();
-    showToast('Moteur de recherche supprimé.', 'success');
-  } catch (err) {
-    showToast(err.message || 'Erreur lors de la suppression.', 'error');
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Onglet Paramètres : Étiquettes de langues
 // ---------------------------------------------------------------------------
 const langError = ref('');
@@ -894,7 +620,6 @@ async function removeLanguage(lang) {
 }
 
 onMounted(() => {
-  loadAllSearchEngines();
   loadLanguageTags();
 });
 </script>

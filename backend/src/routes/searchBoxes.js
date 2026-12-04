@@ -93,6 +93,10 @@ router.post('/', (req, res) => {
     return res.status(404).json({ error: 'Moteur de recherche introuvable.' });
   }
 
+  if (!engine.is_shared && Number(engine.owner_user_id) !== targetUserId) {
+    return res.status(403).json({ error: 'Ce moteur de recherche est privé.' });
+  }
+
   const age = getUserAge(targetUser);
   if (!isAllowed(age, engine.min_age)) {
     return res.status(403).json({ error: 'Ce moteur de recherche n’est pas autorisé pour ce profil.' });

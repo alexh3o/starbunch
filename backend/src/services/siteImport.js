@@ -4,7 +4,10 @@ const {
   parseLanguages,
   parseDescription,
   safeJsonParseArray,
-  ensureDefaultTab
+  ensureDefaultTab,
+  ALLOWED_THEMES,
+  ALLOWED_TILE_SIZES,
+  normalizeUiPreferences
 } = require('../db');
 const { fetchAndCacheFavicon } = require('./favicon');
 
@@ -199,12 +202,12 @@ function mergeSiteRecords(existing, incoming) {
   };
 }
 
-function fetchFaviconsInBackground(insertedSites) {
+function fetchFaviconsInBackground(insertedSites, tableName = 'sites') {
   if (!Array.isArray(insertedSites) || insertedSites.length === 0) return;
 
   const CONCURRENCY = 5;
   let nextIndex = 0;
-  const updateStmt = db.prepare('UPDATE sites SET favicon_file = ? WHERE id = ?');
+  const updateStmt = db.prepare(`UPDATE ${tableName} SET favicon_file = ? WHERE id = ?`);
 
   async function worker() {
     while (nextIndex < insertedSites.length) {
@@ -212,7 +215,8 @@ function fetchFaviconsInBackground(insertedSites) {
       nextIndex += 1;
       const item = insertedSites[idx];
       try {
-        const faviconFile = await fetchAndCacheFavicon(item.url);
+        const targetUrl = String(item.url || '').replace(/%s/g, 'test');
+        const faviconFile = await fetchAndCacheFavicon(targetUrl);
         if (faviconFile) {
           updateStmt.run(faviconFile, item.id);
         }
@@ -226,6 +230,29 @@ function fetchFaviconsInBackground(insertedSites) {
   for (let i = 0; i < workerCount; i += 1) {
     worker();
   }
+}
+
+function loadExistingSearchEnginesByUrlKey(targetUserId = null) {
+  const rows = targetUserId
+    ? db.prepare('SELECT * FROM search_engines WHERE is_shared = 1 OR owner_user_id = ?').all(targetUserId)
+    : db.prepare('SELECT * FROM search_engines').all();
+
+  const map = new Map();
+  for (const row of rows) {
+    const key = normalizeUrlKey(row.url_template);
+    if (!map.has(key)) {
+      map.set(key, {
+        id: row.id,
+        name: row.name || '',
+        urlTemplate: row.url_template,
+        minAge: row.min_age === undefined ? null : row.min_age,
+        isShared: row.is_shared === undefined ? true : Boolean(row.is_shared),
+        ownerUserId: row.owner_user_id ?? null,
+        hasFavicon: Boolean(row.favicon_file)
+      });
+    }
+  }
+  return map;
 }
 
 function loadExistingSitesByUrlKey(targetUserId = null) {
@@ -282,7 +309,207 @@ function loadExistingSitesByUrlKey(targetUserId = null) {
 }
 
 /**
- * Importe un lot de sites/flux RSS avec dédoublonnage par URL et fusion de conflits.
+ * Remplace entièrement la mise en page d'un membre (onglets, cartes, éléments, widgets,
+ * boîtes de recherche et paramètres d'affichage) à partir d'un objet layout exporté.
+ */
+function replaceMemberLayout(targetUserId, layout, { urlToSiteId, urlToEngineId }) {
+  if (!layout || typeof layout !== 'object') return;
+
+  // 1. Paramètres d'affichage utilisateur
+  if (layout.display && typeof layout.display === 'object') {
+    const d = layout.display;
+    const updates = [];
+    const params = [];
+
+    if (d.theme !== undefined && ALLOWED_THEMES.includes(String(d.theme).toLowerCase())) {
+      updates.push('theme = ?');
+      params.push(String(d.theme).toLowerCase());
+    }
+    if (d.ui_preferences && typeof d.ui_preferences === 'object') {
+      updates.push('ui_preferences = ?');
+      params.push(JSON.stringify(normalizeUiPreferences(d.ui_preferences)));
+    }
+    for (const boolField of ['widgets_enabled', 'weather_enabled', 'clock_enabled', 'search_enabled']) {
+      if (d[boolField] !== undefined) {
+        updates.push(`${boolField} = ?`);
+        params.push(d[boolField] ? 1 : 0);
+      }
+    }
+    if (d.weather_city !== undefined && String(d.weather_city).trim()) {
+      updates.push('weather_city = ?');
+      params.push(String(d.weather_city).trim().slice(0, 80));
+    }
+    if (d.search_engine !== undefined && String(d.search_engine).trim()) {
+      updates.push('search_engine = ?');
+      params.push(String(d.search_engine).trim().toLowerCase());
+    }
+    if (updates.length > 0) {
+      params.push(targetUserId);
+      db.prepare(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`).run(...params);
+    }
+  }
+
+  // 2. Suppression de la mise en page existante du membre
+  db.prepare('DELETE FROM user_card_preferences WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM user_tile_preferences WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM user_hidden_categories WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM user_added_categories WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM user_sites WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM user_rss_cards WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM user_search_boxes WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM user_widgets WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM categories WHERE user_id = ? AND is_shared = 0').run(targetUserId);
+  db.prepare('DELETE FROM user_tabs WHERE user_id = ?').run(targetUserId);
+
+  const rawTabs = Array.isArray(layout.tabs) && layout.tabs.length > 0
+    ? layout.tabs
+    : [{ name: 'Accueil', icon: 'Home', position: 0, cards: [] }];
+
+  const insertTabStmt = db.prepare('INSERT INTO user_tabs (user_id, name, icon, position) VALUES (?, ?, ?, ?)');
+  const insertCardPrefStmt = db.prepare(`
+    INSERT OR REPLACE INTO user_card_preferences (user_id, card_type, card_id, tab_id, col_span, tile_size, position, minimal_mode)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const insertTilePrefStmt = db.prepare(`
+    INSERT OR REPLACE INTO user_tile_preferences (user_id, item_type, item_id, category_id, tile_size)
+    VALUES (?, ?, ?, ?, ?)
+  `);
+  const addCatToTabStmt = db.prepare(`
+    INSERT OR IGNORE INTO user_added_categories (user_id, category_id, tab_id, position)
+    VALUES (?, ?, ?, ?)
+  `);
+  const insertUserSiteStmt = db.prepare(`
+    INSERT OR IGNORE INTO user_sites (user_id, site_id, category_id, position)
+    VALUES (?, ?, ?, ?)
+  `);
+  const insertRssStmt = db.prepare(`
+    INSERT INTO user_rss_cards (user_id, site_id, tab_id, position, max_items)
+    VALUES (?, ?, ?, ?, ?)
+  `);
+  const insertSearchBoxStmt = db.prepare(`
+    INSERT INTO user_search_boxes (user_id, search_engine_id, tab_id, position)
+    VALUES (?, ?, ?, ?)
+  `);
+  const insertWidgetStmt = db.prepare(`
+    INSERT INTO user_widgets (user_id, widget_type, title, config, position, tab_id)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `);
+
+  const categoryNameToId = new Map();
+
+  rawTabs.forEach((tabObj, tabIdx) => {
+    const tabName = String(tabObj?.name || `Onglet ${tabIdx + 1}`).trim().slice(0, 40) || 'Accueil';
+    const tabIcon = String(tabObj?.icon || 'Home').trim().slice(0, 60) || 'Home';
+    const tabPos = Number.isInteger(Number(tabObj?.position)) ? Number(tabObj.position) : tabIdx;
+    const tabId = Number(insertTabStmt.run(targetUserId, tabName, tabIcon, tabPos).lastInsertRowid);
+
+    const cards = Array.isArray(tabObj?.cards) ? tabObj.cards : [];
+    let catPos = 0;
+    let rssPos = 0;
+    let searchPos = 0;
+    let widgetPos = 0;
+
+    cards.forEach((card, cardIdx) => {
+      const cardType = String(card?.card_type || '').trim();
+      const colSpan = Math.min(3, Math.max(1, Number(card?.col_span) || 1));
+      const cardTileSize = ALLOWED_TILE_SIZES.includes(card?.tile_size) ? card.tile_size : null;
+      const cardPos = card?.position !== null && card?.position !== undefined ? Number(card.position) : cardIdx;
+      const minimalMode = card?.minimal_mode ? 1 : 0;
+
+      if (cardType === 'category') {
+        const catName = validateCategoryName(card?.name);
+        if (!catName) return;
+        const isSharedCat = card?.is_shared !== false;
+
+        let categoryId;
+        if (isSharedCat) {
+          const cat = findOrCreateSharedCategory(catName);
+          categoryId = cat.id;
+          addCatToTabStmt.run(targetUserId, categoryId, tabId, catPos);
+          catPos += 1;
+        } else {
+          const info = db.prepare(`
+            INSERT INTO categories (user_id, name, icon, color, min_age, is_shared, position, tab_id)
+            VALUES (?, ?, ?, ?, ?, 0, ?, ?)
+          `).run(
+            targetUserId,
+            catName,
+            String(card?.icon || '').slice(0, 20),
+            String(card?.color || '').slice(0, 20),
+            card?.min_age ?? null,
+            catPos,
+            tabId
+          );
+          categoryId = Number(info.lastInsertRowid);
+          catPos += 1;
+        }
+
+        categoryNameToId.set(catName.toLowerCase(), categoryId);
+        insertCardPrefStmt.run(targetUserId, 'category', categoryId, tabId, colSpan, cardTileSize, cardPos, minimalMode);
+
+        const items = Array.isArray(card?.items) ? card.items : [];
+        items.forEach((item, itemIdx) => {
+          const normUrl = normalizeAndValidateUrl(item?.url) || item?.url;
+          if (!normUrl) return;
+          const siteId = urlToSiteId.get(normalizeUrlKey(normUrl));
+          if (!siteId) return;
+
+          const itemPos = Number.isInteger(Number(item?.position)) ? Number(item.position) : itemIdx;
+          insertUserSiteStmt.run(targetUserId, siteId, categoryId, itemPos);
+
+          const tileSize = ALLOWED_TILE_SIZES.includes(item?.tile_size) ? item.tile_size : null;
+          if (tileSize && tileSize !== 'normal') {
+            insertTilePrefStmt.run(targetUserId, 'site', siteId, categoryId, tileSize);
+          }
+        });
+      } else if (cardType === 'rss') {
+        const normUrl = normalizeAndValidateUrl(card?.url) || card?.url;
+        if (!normUrl) return;
+        const siteId = urlToSiteId.get(normalizeUrlKey(normUrl));
+        if (!siteId) return;
+
+        const maxItems = Math.min(50, Math.max(1, Number(card?.max_items) || 15));
+        const rssCardId = Number(insertRssStmt.run(targetUserId, siteId, tabId, rssPos, maxItems).lastInsertRowid);
+        rssPos += 1;
+        insertCardPrefStmt.run(targetUserId, 'rss', rssCardId, tabId, colSpan, cardTileSize, cardPos, minimalMode);
+      } else if (cardType === 'search_box') {
+        const rawTpl = String(card?.url_template || card?.url || '').trim();
+        if (!rawTpl) return;
+        const engineId = urlToEngineId.get(normalizeUrlKey(rawTpl));
+        if (!engineId) return;
+
+        const boxId = Number(insertSearchBoxStmt.run(targetUserId, engineId, tabId, searchPos).lastInsertRowid);
+        searchPos += 1;
+        insertCardPrefStmt.run(targetUserId, 'search_box', boxId, tabId, colSpan, cardTileSize, cardPos, minimalMode);
+      } else if (cardType === 'widget') {
+        const widgetType = card?.widget_type === 'weather' ? 'weather' : card?.widget_type === 'clock' ? 'clock' : null;
+        if (!widgetType) return;
+        const title = String(card?.title || '').trim().slice(0, 60);
+        const configStr = JSON.stringify(card?.config && typeof card.config === 'object' ? card.config : {});
+        const widgetId = Number(insertWidgetStmt.run(targetUserId, widgetType, title, configStr, widgetPos, tabId).lastInsertRowid);
+        widgetPos += 1;
+        insertCardPrefStmt.run(targetUserId, 'widget', widgetId, tabId, colSpan, cardTileSize, cardPos, minimalMode);
+      }
+    });
+  });
+
+  if (Array.isArray(layout.hidden_categories)) {
+    const hideStmt = db.prepare('INSERT OR IGNORE INTO user_hidden_categories (user_id, category_id) VALUES (?, ?)');
+    for (const rawName of layout.hidden_categories) {
+      const catName = validateCategoryName(rawName);
+      if (!catName) continue;
+      let catId = categoryNameToId.get(catName.toLowerCase());
+      if (!catId) {
+        const found = db.prepare('SELECT id FROM categories WHERE is_shared = 1 AND name = ? COLLATE NOCASE').get(catName);
+        catId = found?.id;
+      }
+      if (catId) hideStmt.run(targetUserId, catId);
+    }
+  }
+}
+
+/**
+ * Importe un lot de sites/flux RSS/moteurs de recherche avec dédoublonnage par URL et fusion de conflits.
  */
 function importSitesBatch({
   rawSites,
@@ -291,10 +518,14 @@ function importSitesBatch({
   defaultIsShared = true,
   duplicateMode = 'merge', // 'merge' | 'skip'
   targetUserId = null,
-  activateForUser = false
+  activateForUser = false,
+  layout = null,
+  importLayout = false
 }) {
   const existingMap = loadExistingSitesByUrlKey(targetUserId);
-  const seenInBatch = new Map(); // urlKey -> parsed/merged item
+  const existingEnginesMap = loadExistingSearchEnginesByUrlKey(targetUserId);
+  const seenInBatch = new Map(); // urlKey -> parsed/merged site item
+  const seenEnginesInBatch = new Map(); // urlKey -> parsed/merged search engine item
   const errors = [];
   let skippedCount = 0;
 
@@ -304,7 +535,77 @@ function importSitesBatch({
       return;
     }
 
-    const rawUrl = item.url ?? item.href ?? item.link ?? '';
+    const rawUrl = item.url_template ?? item.url ?? item.href ?? item.link ?? '';
+    const isSearchEngine = item.type === 'search' || Boolean(item.is_search) || String(rawUrl).includes('%s');
+
+    if (isSearchEngine) {
+      const urlStr = String(rawUrl || '').trim();
+      const testUrl = normalizeAndValidateUrl(urlStr.replace(/%s/g, 'test'));
+      if (!urlStr.includes('%s') || !testUrl) {
+        errors.push({
+          index,
+          name: String(item.name ?? item.nom ?? item.title ?? '').trim(),
+          url: String(rawUrl),
+          error: 'URL de moteur de recherche invalide (http/https et %s requis).'
+        });
+        return;
+      }
+
+      let name = String(item.name ?? item.nom ?? item.title ?? '').trim();
+      if (!name) {
+        name = new URL(testUrl).hostname.replace(/^www\./, '');
+      }
+      if (name.length < 1 || name.length > 60) {
+        errors.push({ index, name, url: urlStr, error: 'Le nom du moteur doit contenir entre 1 et 60 caractères.' });
+        return;
+      }
+
+      const rawMinAge = item.min_age ?? item.age_min ?? item.age;
+      const minAge = rawMinAge !== undefined ? parseMinAge(rawMinAge) : (defaultMinAge === undefined ? null : defaultMinAge);
+      if (Number.isNaN(minAge)) {
+        errors.push({ index, name, url: urlStr, error: 'Âge minimum invalide (entier entre 0 et 99).' });
+        return;
+      }
+
+      const isShared = parseIsShared(item.is_shared, defaultIsShared);
+      const tabs = parseTabsList(item);
+      const parsedEngine = {
+        name,
+        urlTemplate: urlStr,
+        minAge: minAge === undefined ? null : minAge,
+        isShared,
+        ownerUserId: isShared ? null : targetUserId,
+        tabs
+      };
+
+      const urlKey = normalizeUrlKey(urlStr);
+      if (duplicateMode === 'skip') {
+        if (existingEnginesMap.has(urlKey) || seenEnginesInBatch.has(urlKey)) {
+          skippedCount += 1;
+          return;
+        }
+        seenEnginesInBatch.set(urlKey, parsedEngine);
+        return;
+      }
+
+      if (seenEnginesInBatch.has(urlKey)) {
+        const prev = seenEnginesInBatch.get(urlKey);
+        const mergedShared = Boolean(prev.isShared) || Boolean(parsedEngine.isShared);
+        seenEnginesInBatch.set(urlKey, {
+          ...prev,
+          name: pickFilledThenExisting(prev.name, parsedEngine.name),
+          minAge: mergeMinAges(prev.minAge, parsedEngine.minAge),
+          isShared: mergedShared,
+          ownerUserId: mergedShared ? null : (prev.ownerUserId ?? parsedEngine.ownerUserId ?? null),
+          tabs: mergeUniqueStrings(prev.tabs, parsedEngine.tabs)
+        });
+        skippedCount += 1;
+      } else {
+        seenEnginesInBatch.set(urlKey, parsedEngine);
+      }
+      return;
+    }
+
     const normalizedUrl = normalizeAndValidateUrl(rawUrl);
     if (!normalizedUrl) {
       errors.push({
@@ -404,7 +705,8 @@ function importSitesBatch({
   });
 
   const batchItems = [...seenInBatch.values()];
-  if (batchItems.length === 0 && errors.length > 0 && skippedCount === 0) {
+  const batchEngines = [...seenEnginesInBatch.values()];
+  if (batchItems.length === 0 && batchEngines.length === 0 && errors.length > 0 && skippedCount === 0) {
     return { error: 'Aucun site valide à importer.', errors };
   }
 
@@ -436,7 +738,29 @@ function importSitesBatch({
 
   const inserted = [];
   const updated = [];
+  const insertedEngines = [];
+  const updatedEngines = [];
   const allAffected = []; // { id, url, isRss, maxItems, tabs, categoryRecords }
+  const allAffectedEngines = []; // { id, url, tabs }
+
+  const urlToSiteId = new Map();
+  for (const [key, rec] of existingMap.entries()) {
+    urlToSiteId.set(key, rec.id);
+  }
+  const urlToEngineId = new Map();
+  for (const [key, rec] of existingEnginesMap.entries()) {
+    urlToEngineId.set(key, rec.id);
+  }
+
+  const insertEngineStmt = db.prepare(`
+    INSERT INTO search_engines (name, url_template, min_age, favicon_file, is_shared, owner_user_id)
+    VALUES (?, ?, ?, NULL, ?, ?)
+  `);
+  const updateEngineStmt = db.prepare(`
+    UPDATE search_engines
+    SET name = ?, min_age = ?, is_shared = ?, owner_user_id = ?
+    WHERE id = ?
+  `);
 
   const runTx = db.transaction(() => {
     for (const incoming of batchItems) {
@@ -472,6 +796,7 @@ function importSitesBatch({
         }
 
         updated.push({ id: existing.id, url: existing.url, hasFavicon: existing.hasFavicon });
+        urlToSiteId.set(urlKey, existing.id);
         allAffected.push({
           id: existing.id,
           url: existing.url,
@@ -507,6 +832,7 @@ function importSitesBatch({
         }
 
         inserted.push({ id: siteId, url: incoming.url });
+        urlToSiteId.set(urlKey, siteId);
         allAffected.push({
           id: siteId,
           url: incoming.url,
@@ -518,7 +844,37 @@ function importSitesBatch({
       }
     }
 
-    if (activateForUser && targetUserId) {
+    for (const incomingEngine of batchEngines) {
+      const urlKey = normalizeUrlKey(incomingEngine.urlTemplate);
+      const existing = existingEnginesMap.get(urlKey);
+      if (existing) {
+        const mergedShared = Boolean(existing.isShared) || Boolean(incomingEngine.isShared);
+        const mergedName = pickFilledThenExisting(existing.name, incomingEngine.name);
+        const mergedAge = mergeMinAges(existing.minAge, incomingEngine.minAge);
+        const mergedOwner = mergedShared ? null : (existing.ownerUserId ?? targetUserId ?? null);
+
+        updateEngineStmt.run(mergedName, mergedAge, mergedShared ? 1 : 0, mergedOwner, existing.id);
+        updatedEngines.push({ id: existing.id, url: existing.urlTemplate, hasFavicon: existing.hasFavicon });
+        urlToEngineId.set(urlKey, existing.id);
+        allAffectedEngines.push({ id: existing.id, url: existing.urlTemplate, tabs: incomingEngine.tabs });
+      } else {
+        const info = insertEngineStmt.run(
+          incomingEngine.name,
+          incomingEngine.urlTemplate,
+          incomingEngine.minAge,
+          incomingEngine.isShared ? 1 : 0,
+          incomingEngine.isShared ? null : (targetUserId ?? null)
+        );
+        const engineId = Number(info.lastInsertRowid);
+        insertedEngines.push({ id: engineId, url: incomingEngine.urlTemplate });
+        urlToEngineId.set(urlKey, engineId);
+        allAffectedEngines.push({ id: engineId, url: incomingEngine.urlTemplate, tabs: incomingEngine.tabs });
+      }
+    }
+
+    if (importLayout && layout && targetUserId) {
+      replaceMemberLayout(targetUserId, layout, { urlToSiteId, urlToEngineId });
+    } else if (activateForUser && targetUserId) {
       const defaultTab = ensureDefaultTab(targetUserId);
       const userTabs = db.prepare('SELECT * FROM user_tabs WHERE user_id = ? ORDER BY position ASC, id ASC').all(targetUserId);
       const tabMap = new Map(userTabs.map((t) => [t.name.trim().toLowerCase(), t]));
@@ -580,6 +936,26 @@ function importSitesBatch({
           }
         }
       }
+
+      const existingSearchBoxStmt = db.prepare(`
+        SELECT id FROM user_search_boxes WHERE user_id = ? AND search_engine_id = ? AND tab_id = ?
+      `);
+      const insertSearchBoxStmt = db.prepare(`
+        INSERT INTO user_search_boxes (user_id, search_engine_id, tab_id, position)
+        VALUES (?, ?, ?, ?)
+      `);
+      for (const eng of allAffectedEngines) {
+        const targetTabs = eng.tabs.length > 0 ? eng.tabs.map(getOrCreateTab) : [defaultTab];
+        for (const tab of targetTabs) {
+          const exists = existingSearchBoxStmt.get(targetUserId, eng.id, tab.id);
+          if (!exists) {
+            const { maxPos } = db
+              .prepare('SELECT COALESCE(MAX(position), -1) AS maxPos FROM user_search_boxes WHERE user_id = ? AND tab_id = ?')
+              .get(targetUserId, tab.id);
+            insertSearchBoxStmt.run(targetUserId, eng.id, tab.id, Number(maxPos) + 1);
+          }
+        }
+      }
     }
   });
 
@@ -589,13 +965,19 @@ function importSitesBatch({
     ...inserted,
     ...updated.filter((u) => !u.hasFavicon).map(({ id, url }) => ({ id, url }))
   ];
-  fetchFaviconsInBackground(needFavicon);
+  fetchFaviconsInBackground(needFavicon, 'sites');
+
+  const needEngineFavicon = [
+    ...insertedEngines,
+    ...updatedEngines.filter((u) => !u.hasFavicon).map(({ id, url }) => ({ id, url }))
+  ];
+  fetchFaviconsInBackground(needEngineFavicon, 'search_engines');
 
   return {
     insertedIds: inserted.map((i) => i.id),
     updatedIds: updated.map((u) => u.id),
-    createdCount: inserted.length,
-    updatedCount: updated.length,
+    createdCount: inserted.length + insertedEngines.length,
+    updatedCount: updated.length + updatedEngines.length,
     skippedCount,
     errors
   };
@@ -783,15 +1165,226 @@ function exportMemberSitesJson(userRow) {
     });
   }
 
+  // 5. Moteurs de recherche affichés sur la page du membre (user_search_boxes) + moteurs privés
+  const userSearchRows = db.prepare(`
+    SELECT usb.tab_id, se.*
+    FROM user_search_boxes usb
+    JOIN search_engines se ON se.id = usb.search_engine_id
+    WHERE usb.user_id = ?
+      AND (se.is_shared = 1 OR se.owner_user_id = ?)
+    ORDER BY usb.position ASC, usb.id ASC
+  `).all(userId, userId);
+
+  for (const row of userSearchRows) {
+    const tabName = tabNameById.get(row.tab_id) || defaultTab.name;
+    addEntry({
+      name: row.name,
+      url: row.url_template,
+      min_age: row.min_age === undefined ? null : row.min_age,
+      is_shared: row.is_shared === undefined ? true : Boolean(row.is_shared),
+      is_search: true,
+      tabs: [tabName],
+      type: 'search'
+    });
+  }
+
+  const ownedPrivateEngines = db.prepare(`
+    SELECT * FROM search_engines WHERE owner_user_id = ? AND is_shared = 0
+  `).all(userId);
+  for (const row of ownedPrivateEngines) {
+    addEntry({
+      name: row.name,
+      url: row.url_template,
+      min_age: row.min_age === undefined ? null : row.min_age,
+      is_shared: false,
+      is_search: true,
+      tabs: [],
+      type: 'search'
+    });
+  }
+
+  // 6. Mise en page complète (onglets, cartes, éléments, widgets, préférences d'affichage)
+  const fullTabs = db.prepare('SELECT * FROM user_tabs WHERE user_id = ? ORDER BY position ASC, id ASC').all(userId);
+  const allCardPrefs = db.prepare('SELECT * FROM user_card_preferences WHERE user_id = ?').all(userId);
+  const cardPrefByKey = new Map(
+    allCardPrefs.map((p) => [`${p.tab_id}:${p.card_type}:${p.card_id}`, p])
+  );
+  const tilePrefByKey = new Map(
+    db.prepare('SELECT * FROM user_tile_preferences WHERE user_id = ?').all(userId)
+      .map((p) => [`${p.item_type}:${p.category_id}:${p.item_id}`, p.tile_size])
+  );
+
+  const layoutTabs = fullTabs.map((tab) => {
+    const cards = [];
+
+    // Catégories de l'onglet
+    const catRows = db.prepare(`
+      SELECT c.*
+      FROM categories c
+      LEFT JOIN user_added_categories uac ON uac.category_id = c.id AND uac.user_id = ? AND uac.tab_id = ?
+      WHERE (c.user_id = ? AND c.tab_id = ?) OR (c.is_shared = 1 AND uac.user_id IS NOT NULL)
+      ORDER BY c.position ASC, c.id ASC
+    `).all(userId, tab.id, userId, tab.id);
+
+    for (const cat of catRows) {
+      const pref = cardPrefByKey.get(`${tab.id}:category:${cat.id}`);
+      const items = [];
+
+      const catSites = db.prepare(`
+        SELECT us.site_id, us.position, s.url
+        FROM user_sites us
+        JOIN sites s ON s.id = us.site_id
+        WHERE us.user_id = ? AND us.category_id = ?
+          AND (s.is_shared = 1 OR s.owner_user_id = ?)
+        ORDER BY us.position ASC, s.name COLLATE NOCASE ASC
+      `).all(userId, cat.id, userId);
+
+      for (const s of catSites) {
+        items.push({
+          item_type: 'site',
+          url: s.url,
+          tile_size: tilePrefByKey.get(`site:${cat.id}:${s.site_id}`) || 'normal',
+          position: Number(s.position) || 0
+        });
+      }
+
+      const catLinks = db.prepare(`
+        SELECT l.id, l.url, l.position
+        FROM link_categories lc
+        JOIN links l ON l.id = lc.link_id
+        WHERE lc.category_id = ?
+        ORDER BY l.position ASC, l.id ASC
+      `).all(cat.id);
+      for (const l of catLinks) {
+        items.push({
+          item_type: 'link',
+          url: l.url,
+          tile_size: tilePrefByKey.get(`link:${cat.id}:${l.id}`) || 'normal',
+          position: Number(l.position) || 0
+        });
+      }
+
+      cards.push({
+        card_type: 'category',
+        name: cat.name,
+        is_shared: Boolean(cat.is_shared),
+        icon: cat.icon || '',
+        color: cat.color || '',
+        min_age: cat.min_age ?? null,
+        col_span: pref?.col_span || 1,
+        tile_size: pref?.tile_size || null,
+        position: pref?.position ?? null,
+        minimal_mode: Boolean(pref?.minimal_mode),
+        items
+      });
+    }
+
+    // Cartes RSS de l'onglet
+    const tabRss = db.prepare(`
+      SELECT urc.id, urc.max_items, urc.position, s.url
+      FROM user_rss_cards urc
+      JOIN sites s ON s.id = urc.site_id
+      WHERE urc.user_id = ? AND urc.tab_id = ? AND s.is_rss = 1
+      ORDER BY urc.position ASC, urc.id ASC
+    `).all(userId, tab.id);
+    for (const r of tabRss) {
+      const pref = cardPrefByKey.get(`${tab.id}:rss:${r.id}`);
+      cards.push({
+        card_type: 'rss',
+        url: r.url,
+        max_items: Number(r.max_items) || 15,
+        col_span: pref?.col_span || 1,
+        position: pref?.position ?? null,
+        minimal_mode: Boolean(pref?.minimal_mode)
+      });
+    }
+
+    // Boîtes de recherche de l'onglet
+    const tabSearch = db.prepare(`
+      SELECT usb.id, se.url_template
+      FROM user_search_boxes usb
+      JOIN search_engines se ON se.id = usb.search_engine_id
+      WHERE usb.user_id = ? AND usb.tab_id = ?
+      ORDER BY usb.position ASC, usb.id ASC
+    `).all(userId, tab.id);
+    for (const sb of tabSearch) {
+      const pref = cardPrefByKey.get(`${tab.id}:search_box:${sb.id}`);
+      cards.push({
+        card_type: 'search_box',
+        url_template: sb.url_template,
+        col_span: pref?.col_span || 1,
+        position: pref?.position ?? null,
+        minimal_mode: Boolean(pref?.minimal_mode)
+      });
+    }
+
+    // Widgets de l'onglet
+    const tabWidgets = db.prepare(`
+      SELECT * FROM user_widgets WHERE user_id = ? AND tab_id = ? ORDER BY position ASC, id ASC
+    `).all(userId, tab.id);
+    for (const w of tabWidgets) {
+      const pref = cardPrefByKey.get(`${tab.id}:widget:${w.id}`);
+      let parsedConfig = {};
+      try {
+        parsedConfig = JSON.parse(w.config || '{}');
+      } catch {
+        parsedConfig = {};
+      }
+      cards.push({
+        card_type: 'widget',
+        widget_type: w.widget_type,
+        title: w.title || '',
+        config: parsedConfig,
+        col_span: pref?.col_span || 1,
+        position: pref?.position ?? null,
+        minimal_mode: Boolean(pref?.minimal_mode)
+      });
+    }
+
+    cards.sort((a, b) => {
+      const pa = a.position ?? Number.MAX_SAFE_INTEGER;
+      const pb = b.position ?? Number.MAX_SAFE_INTEGER;
+      return pa - pb;
+    });
+
+    return {
+      name: tab.name,
+      icon: tab.icon || 'Home',
+      position: Number(tab.position) || 0,
+      cards
+    };
+  });
+
+  const hiddenCategories = db.prepare(`
+    SELECT c.name
+    FROM user_hidden_categories uhc
+    JOIN categories c ON c.id = uhc.category_id
+    WHERE uhc.user_id = ?
+  `).all(userId).map((r) => r.name);
+
   return {
-    version: 1,
+    version: 2,
     exported_at: new Date().toISOString(),
     member: {
       id: userRow.id,
       username: userRow.username,
       display_name: userRow.display_name
     },
-    sites: [...byUrlKey.values()]
+    sites: [...byUrlKey.values()],
+    layout: {
+      display: {
+        theme: userRow.theme === 'light' ? 'light' : 'dark',
+        ui_preferences: normalizeUiPreferences(userRow.ui_preferences),
+        widgets_enabled: Boolean(userRow.widgets_enabled),
+        weather_enabled: Boolean(userRow.weather_enabled),
+        weather_city: userRow.weather_city || 'Paris',
+        clock_enabled: Boolean(userRow.clock_enabled),
+        search_enabled: Boolean(userRow.search_enabled),
+        search_engine: userRow.search_engine || 'google'
+      },
+      hidden_categories: hiddenCategories,
+      tabs: layoutTabs
+    }
   };
 }
 

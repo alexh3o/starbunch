@@ -38,7 +38,7 @@
     <div v-if="loading" class="text-sm text-slate-500 dark:text-slate-400">Chargement…</div>
 
     <div
-      v-else-if="sites.length === 0"
+      v-else-if="sites.length === 0 && searchEngines.length === 0"
       class="text-center py-12 px-6 rounded-2xl bg-white/70 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400"
     >
       Aucun site dans le catalogue pour le moment.
@@ -111,6 +111,19 @@
             >
               <Rss class="w-3 h-3" />
               <span>RSS ({{ rssCount }})</span>
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
+              :class="
+                typeFilter === 'search'
+                  ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-violet-600 dark:hover:text-violet-300'
+              "
+              @click="typeFilter = 'search'"
+            >
+              <Search class="w-3 h-3" />
+              <span>Recherche ({{ searchCount }})</span>
             </button>
           </div>
 
@@ -280,7 +293,7 @@
         <header class="px-4 py-3 bg-slate-50 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
             <input
-              v-if="isAdmin"
+              v-if="isAdmin && !group.isSearchGroup"
               type="checkbox"
               :checked="isGroupAllSelected(group)"
               :indeterminate.prop="isGroupPartiallySelected(group)"
@@ -302,21 +315,21 @@
         <ul class="divide-y divide-slate-200 dark:divide-slate-800/80">
           <li
             v-for="site in group.sites"
-            :key="site.id"
+            :key="(site.is_search ? 'se-' : 'site-') + site.id"
             class="px-4 py-3 flex flex-wrap items-center justify-between gap-3 transition-colors"
             :class="
               site.is_rss
                 ? selectedIds.has(site.id)
                   ? 'bg-orange-500/15 border-l-4 border-l-orange-500'
                   : 'bg-orange-50/70 dark:bg-orange-950/25 border-l-4 border-l-orange-500'
-                : selectedIds.has(site.id)
+                : !site.is_search && selectedIds.has(site.id)
                   ? 'bg-sky-500/5'
                   : ''
             "
           >
             <div class="flex items-center gap-3 min-w-0 flex-1">
               <input
-                v-if="isAdmin"
+                v-if="isAdmin && !site.is_search"
                 type="checkbox"
                 :checked="selectedIds.has(site.id)"
                 class="rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-950 text-sky-500 focus:ring-sky-500 shrink-0"
@@ -336,7 +349,15 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ site.name }}</span>
                   <span
-                    v-if="site.is_rss"
+                    v-if="site.is_search"
+                    class="shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30"
+                    title="Moteur de recherche"
+                  >
+                    <Search class="w-2.5 h-2.5" />
+                    <span>Recherche</span>
+                  </span>
+                  <span
+                    v-else-if="site.is_rss"
                     class="shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30"
                     title="Flux RSS"
                   >
@@ -459,9 +480,9 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { FileText, Image as ImageIcon, Rss, Star } from 'lucide-vue-next';
+import { FileText, Image as ImageIcon, Rss, Search, Star } from 'lucide-vue-next';
 import { api } from '../api/client';
-import { store, isAdmin, showToast } from '../stores/app';
+import { store, isAdmin, loadSearchBoxes, showToast } from '../stores/app';
 
 function canEditSite(site) {
   if (isAdmin.value) return true;
@@ -474,6 +495,7 @@ const AGE_PRESETS = [6, 8, 10, 12, 14, 16, 18];
 
 const loading = ref(true);
 const sites = ref([]);
+const searchEngines = ref([]);
 const categories = ref([]);
 const editingSite = ref(null);
 const showImportModal = ref(false);
@@ -493,9 +515,21 @@ let faviconRefreshTimer = null;
 
 async function load(options = {}) {
   try {
-    const data = await api.getSites();
+    const [data, enginesData] = await Promise.all([
+      api.getSites(),
+      api.getSearchEngines({ all: true }).catch(() => ({ searchEngines: [] }))
+    ]);
     sites.value = data.sites;
     categories.value = data.categories;
+    searchEngines.value = (enginesData.searchEngines || []).map((e) => ({
+      ...e,
+      url: e.url_template,
+      effective_min_age: e.min_age,
+      is_search: true,
+      is_rss: false,
+      categories: [],
+      languages: []
+    }));
 
     const existingIds = new Set(data.sites.map((s) => s.id));
     const pruned = new Set([...selectedIds.value].filter((id) => existingIds.has(id)));
@@ -515,13 +549,24 @@ onUnmounted(() => {
 });
 
 const unassignedCount = computed(
-  () => sites.value.filter((s) => s.effective_min_age === null || s.effective_min_age === undefined).length
+  () =>
+    sites.value.filter((s) => s.effective_min_age === null || s.effective_min_age === undefined).length +
+    searchEngines.value.filter((e) => e.min_age === null || e.min_age === undefined).length
 );
 
 const rssCount = computed(() => sites.value.filter((s) => Boolean(s.is_rss)).length);
 const linksCount = computed(() => sites.value.filter((s) => !s.is_rss).length);
-const sharedCount = computed(() => sites.value.filter((s) => s.is_shared !== false).length);
-const privateCount = computed(() => sites.value.filter((s) => s.is_shared === false).length);
+const searchCount = computed(() => searchEngines.value.length);
+const sharedCount = computed(
+  () =>
+    sites.value.filter((s) => s.is_shared !== false).length +
+    searchEngines.value.filter((e) => e.is_shared !== false).length
+);
+const privateCount = computed(
+  () =>
+    sites.value.filter((s) => s.is_shared === false).length +
+    searchEngines.value.filter((e) => e.is_shared === false).length
+);
 
 const availableLanguages = computed(() => {
   const set = new Set();
@@ -542,6 +587,7 @@ const visibleSites = computed(() => {
     }
     if (typeFilter.value === 'links' && site.is_rss) return false;
     if (typeFilter.value === 'rss' && !site.is_rss) return false;
+    if (typeFilter.value === 'search') return false;
     if (visibilityFilter.value === 'shared' && site.is_shared === false) return false;
     if (visibilityFilter.value === 'private' && site.is_shared !== false) return false;
     if (catId) {
@@ -552,6 +598,26 @@ const visibleSites = computed(() => {
     if (q) {
       const matchName = site.name.toLowerCase().includes(q);
       const matchUrl = site.url.toLowerCase().includes(q);
+      if (!matchName && !matchUrl) return false;
+    }
+    return true;
+  });
+});
+
+const visibleSearchEngines = computed(() => {
+  if (typeFilter.value === 'links' || typeFilter.value === 'rss') return [];
+  if (categoryFilter.value || languageFilter.value) return [];
+  const q = searchQuery.value.trim().toLowerCase();
+
+  return searchEngines.value.filter((engine) => {
+    if (ageFilter.value === 'unassigned') {
+      if (engine.min_age !== null && engine.min_age !== undefined) return false;
+    }
+    if (visibilityFilter.value === 'shared' && engine.is_shared === false) return false;
+    if (visibilityFilter.value === 'private' && engine.is_shared !== false) return false;
+    if (q) {
+      const matchName = engine.name.toLowerCase().includes(q);
+      const matchUrl = (engine.url_template || '').toLowerCase().includes(q);
       if (!matchName && !matchUrl) return false;
     }
     return true;
@@ -579,7 +645,20 @@ const groupedSites = computed(() => {
     }
     groups.get(groupCatId).sites.push(site);
   }
-  return [...groups.values()];
+
+  const result = [...groups.values()];
+  if (visibleSearchEngines.value.length > 0) {
+    result.push({
+      id: 'search-engines',
+      name: 'Moteurs de recherche',
+      icon: '🔍',
+      color: '',
+      min_age: null,
+      isSearchGroup: true,
+      sites: visibleSearchEngines.value
+    });
+  }
+  return result;
 });
 
 const allVisibleSelected = computed(
@@ -746,10 +825,24 @@ function startEdit(site) {
 
 async function onSiteSaved() {
   editingSite.value = null;
-  await load();
+  await Promise.all([load(), loadSearchBoxes()]);
 }
 
 async function removeSite(site) {
+  if (site.is_search) {
+    const ok = window.confirm(`Supprimer le moteur de recherche « ${site.name} » ?`);
+    if (!ok) return;
+    try {
+      await api.deleteSearchEngine(site.id);
+      if (editingSite.value?.id === site.id && editingSite.value?.is_search) editingSite.value = null;
+      showToast('Moteur de recherche supprimé.', 'success');
+      await Promise.all([load(), loadSearchBoxes()]);
+    } catch (err) {
+      showToast(err.message || 'Erreur lors de la suppression.', 'error');
+    }
+    return;
+  }
+
   const ok = window.confirm(`Supprimer « ${site.name} » du catalogue ? Il disparaîtra de tous les profils.`);
   if (!ok) return;
 

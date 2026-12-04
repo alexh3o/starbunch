@@ -8,12 +8,12 @@
       <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
         <div>
           <h3 class="text-lg font-semibold text-slate-900 dark:text-white">
-            {{ targetUser ? `Importer pour ${targetUser.display_name} (JSON)` : 'Importer des sites (JSON)' }}
+            {{ targetUser ? `Import / Export — ${targetUser.display_name}` : 'Importer des sites (JSON)' }}
           </h3>
           <p class="text-xs text-slate-500 dark:text-slate-400">
             {{
               targetUser
-                ? 'Importez des sites et flux RSS au format JSON sur la page de ce membre (dédoublonnage et fusion par URL).'
+                ? 'Exportez ou importez les sites, flux RSS, moteurs de recherche et la mise en page de ce membre.'
                 : 'Chargez un fichier JSON contenant une liste de sites (ex : familylink-sites.json).'
             }}
           </p>
@@ -27,8 +27,66 @@
         </button>
       </div>
 
+      <!-- Sélecteur Importer / Exporter pour un membre -->
+      <div
+        v-if="targetUser"
+        class="px-6 pt-3 border-b border-slate-200 dark:border-slate-800 flex items-center gap-1 shrink-0 bg-slate-50/60 dark:bg-slate-950/40"
+      >
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-t-xl border-b-2 transition-colors -mb-px"
+          :class="
+            activeMode === 'import'
+              ? 'border-sky-500 text-sky-600 dark:text-sky-400 bg-white dark:bg-slate-900'
+              : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+          "
+          @click="activeMode = 'import'"
+        >
+          <Upload class="w-4 h-4" />
+          <span>Importer</span>
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-t-xl border-b-2 transition-colors -mb-px"
+          :class="
+            activeMode === 'export'
+              ? 'border-sky-500 text-sky-600 dark:text-sky-400 bg-white dark:bg-slate-900'
+              : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+          "
+          @click="activeMode = 'export'"
+        >
+          <Download class="w-4 h-4" />
+          <span>Exporter</span>
+        </button>
+      </div>
+
       <!-- Contenu scrollable -->
       <div class="p-6 overflow-y-auto space-y-5 flex-1">
+        <!-- Mode Export membre -->
+        <div v-if="targetUser && activeMode === 'export'" class="space-y-4">
+          <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-6 text-center space-y-3">
+            <div class="mx-auto w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-600 dark:text-sky-300">
+              <Download class="w-6 h-6" />
+            </div>
+            <h4 class="text-sm font-semibold text-slate-900 dark:text-white">
+              Exporter les données de {{ targetUser.display_name }}
+            </h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+              Le fichier JSON contiendra tous ses sites, flux RSS, moteurs de recherche (avec <code class="text-sky-600 dark:text-sky-300">%s</code>), ainsi que sa mise en page complète (onglets, cartes affichées, éléments, widgets et paramètres d’affichage).
+            </p>
+            <button
+              type="button"
+              :disabled="exporting"
+              class="mt-2 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
+              @click="exportMemberJson"
+            >
+              <Download class="w-4 h-4" />
+              <span>{{ exporting ? 'Export en cours...' : `Télécharger startbunch-${targetUser.username}.json` }}</span>
+            </button>
+          </div>
+        </div>
+
+        <template v-else>
         <input
           ref="fileInput"
           type="file"
@@ -219,6 +277,24 @@
                 <span>Ignorer les doublons déjà présents</span>
               </label>
             </div>
+
+            <div
+              v-if="targetUser && parsedLayout"
+              class="sm:col-span-2 flex items-start gap-2.5 pt-2 border-t border-slate-200 dark:border-slate-800"
+            >
+              <input
+                id="import-layout-checkbox"
+                v-model="importLayout"
+                type="checkbox"
+                class="mt-0.5 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500"
+              />
+              <label for="import-layout-checkbox" class="text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                <span class="font-semibold text-slate-900 dark:text-white block">Importer aussi la mise en page</span>
+                <span class="text-slate-500 dark:text-slate-400">
+                  Remplace les onglets, cartes affichées et leurs éléments, widgets, boîtes de recherche et paramètres d’affichage de {{ targetUser.display_name }}.
+                </span>
+              </label>
+            </div>
           </div>
 
           <!-- Tableau d'aperçu -->
@@ -312,6 +388,7 @@
             </div>
           </div>
         </template>
+        </template>
 
         <p v-if="error" class="text-sm text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2">
           {{ error }}
@@ -325,19 +402,19 @@
           class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
           @click="$emit('close')"
         >
-          Annuler
+          {{ targetUser && activeMode === 'export' ? 'Fermer' : 'Annuler' }}
         </button>
         <button
-          v-if="rows.length > 0"
+          v-if="activeMode === 'import' && (rows.length > 0 || (targetUser && importLayout && parsedLayout))"
           type="button"
-          :disabled="importing || selectedRows.length === 0"
+          :disabled="importing || (selectedRows.length === 0 && !(targetUser && importLayout && parsedLayout))"
           class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
           @click="submitImport"
         >
           {{
             importing
               ? 'Importation...'
-              : `Importer ${selectedRows.length} site${selectedRows.length > 1 ? 's' : ''}`
+              : `Importer ${selectedRows.length} élément${selectedRows.length > 1 ? 's' : ''}`
           }}
         </button>
       </div>
@@ -347,8 +424,9 @@
 
 <script setup>
 import { computed, ref } from 'vue';
-import { X } from 'lucide-vue-next';
+import { Download, Upload, X } from 'lucide-vue-next';
 import { api } from '../api/client';
+import { showToast } from '../stores/app';
 
 const AGE_PRESETS = [6, 8, 10, 12, 14, 16, 18];
 
@@ -369,12 +447,41 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'imported']);
 
+const activeMode = ref('import');
+const exporting = ref(false);
 const fileInput = ref(null);
 const isDragging = ref(false);
 const fileName = ref('');
 const rows = ref([]);
+const parsedLayout = ref(null);
+const importLayout = ref(true);
 const error = ref('');
 const importing = ref(false);
+
+async function exportMemberJson() {
+  if (!props.targetUser) return;
+  exporting.value = true;
+  error.value = '';
+  try {
+    const data = await api.exportUserSites(props.targetUser.id);
+    const json = JSON.stringify(data, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `startbunch-${props.targetUser.username}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    const count = Array.isArray(data?.sites) ? data.sites.length : 0;
+    showToast(`Exporté ${count} élément${count > 1 ? 's' : ''} pour ${props.targetUser.display_name}.`, 'success');
+  } catch (err) {
+    error.value = err.message || 'Erreur lors de l’export.';
+  } finally {
+    exporting.value = false;
+  }
+}
 
 const defaultCategory = ref(props.categories[0]?.name || 'Importés');
 const defaultMinAge = ref('');
@@ -480,22 +587,30 @@ async function parseFile(file) {
           ? parsed.items
           : null;
 
-    if (!items) {
+    if (!items && !(props.targetUser && parsed?.layout)) {
       error.value = 'Format JSON non reconnu : un tableau de sites est attendu.';
       return;
     }
-    if (items.length === 0) {
+    const list = Array.isArray(items) ? items : [];
+    if (list.length === 0 && !(props.targetUser && parsed?.layout)) {
       error.value = 'Le fichier JSON ne contient aucun site.';
       return;
     }
 
+    parsedLayout.value = parsed?.layout && typeof parsed.layout === 'object' ? parsed.layout : null;
+    importLayout.value = Boolean(parsedLayout.value);
+
     const seenInFile = new Set();
-    const parsedRows = items.map((item, idx) => {
-      const rawUrl = item?.url ?? item?.href ?? item?.link ?? '';
-      const normalizedUrl = normalizeAndValidateUrl(rawUrl);
+    const parsedRows = list.map((item, idx) => {
+      const rawUrl = item?.url_template ?? item?.url ?? item?.href ?? item?.link ?? '';
+      const isSearch = item?.type === 'search' || Boolean(item?.is_search) || String(rawUrl).includes('%s');
+      const normalizedUrl = isSearch
+        ? (normalizeAndValidateUrl(String(rawUrl).replace(/%s/g, 'test')) ? String(rawUrl).trim() : null)
+        : normalizeAndValidateUrl(rawUrl);
       let name = String(item?.name ?? item?.nom ?? item?.title ?? '').trim();
       if (!name && normalizedUrl) {
-        name = new URL(normalizedUrl).hostname.replace(/^www\./, '');
+        const sample = isSearch ? normalizedUrl.replace(/%s/g, 'test') : normalizedUrl;
+        name = new URL(sample).hostname.replace(/^www\./, '');
       }
       const rawCategories = item?.categories ?? item?.tags;
       const categories = Array.isArray(rawCategories)
@@ -559,6 +674,7 @@ async function parseFile(file) {
         description,
         is_shared: isShared,
         is_rss: isRss,
+        is_search: isSearch,
         max_items: maxItems,
         tabs,
         invalidReason,
@@ -618,7 +734,9 @@ function toggleAllRows(event) {
 async function submitImport() {
   error.value = '';
   const catName = defaultCategory.value.trim();
-  const needsDefaultCategory = selectedRows.value.some((r) => !r.category && (!r.categories || r.categories.length === 0));
+  const needsDefaultCategory = selectedRows.value.some(
+    (r) => !r.is_search && !r.category && (!r.categories || r.categories.length === 0)
+  );
   if (needsDefaultCategory && !catName) {
     error.value = 'Veuillez indiquer une catégorie par défaut.';
     return;
@@ -649,6 +767,7 @@ async function submitImport() {
     if (r.description) item.description = r.description;
     if (r.is_shared !== undefined) item.is_shared = r.is_shared;
     if (r.is_rss) item.is_rss = true;
+    if (r.is_search) item.is_search = true;
     if (r.max_items !== undefined && r.max_items !== null) item.max_items = r.max_items;
     if (r.tabs && r.tabs.length > 0) item.tabs = r.tabs;
     return item;
@@ -662,6 +781,10 @@ async function submitImport() {
       default_min_age: parsedDefaultAge,
       duplicate_mode: duplicateMode.value
     };
+    if (props.targetUser && importLayout.value && parsedLayout.value) {
+      requestPayload.import_layout = true;
+      requestPayload.layout = parsedLayout.value;
+    }
     const res = props.targetUser
       ? await api.importUserSites(props.targetUser.id, requestPayload)
       : await api.bulkImportSites(requestPayload);
@@ -670,6 +793,7 @@ async function submitImport() {
       createdCount: res.created_count || 0,
       updatedCount: res.updated_count || 0,
       skippedCount: res.skipped_count || 0,
+      layoutImported: Boolean(res.layout_imported),
       defaultMinAge: parsedDefaultAge
     });
     emit('close');

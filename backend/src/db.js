@@ -347,6 +347,12 @@ if (!columnExists('user_card_preferences', 'minimal_mode')) {
 if (!columnExists('users', 'ui_preferences')) {
   db.exec("ALTER TABLE users ADD COLUMN ui_preferences TEXT NOT NULL DEFAULT '{}'");
 }
+if (!columnExists('search_engines', 'is_shared')) {
+  db.exec('ALTER TABLE search_engines ADD COLUMN is_shared INTEGER NOT NULL DEFAULT 1');
+}
+if (!columnExists('search_engines', 'owner_user_id')) {
+  db.exec('ALTER TABLE search_engines ADD COLUMN owner_user_id INTEGER DEFAULT NULL REFERENCES users(id) ON DELETE CASCADE');
+}
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS user_tabs (
@@ -740,6 +746,8 @@ function serializeSearchEngine(row) {
     url_template: row.url_template,
     min_age: row.min_age === undefined ? null : row.min_age,
     favicon_url: row.favicon_file ? `/api/favicons/${row.favicon_file}` : null,
+    is_shared: row.is_shared === undefined ? true : Boolean(row.is_shared),
+    owner_user_id: row.owner_user_id ?? null,
     created_at: row.created_at
   };
 }

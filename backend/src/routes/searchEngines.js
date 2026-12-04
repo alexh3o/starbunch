@@ -30,14 +30,20 @@ async function resolveEngineFavicon(urlTemplate) {
   }
 }
 
-// GET /api/search-engines - Liste les moteurs disponibles (tous pour admin avec ?all=1, sinon filtrés par âge)
+// GET /api/search-engines - Liste les moteurs disponibles (tous pour admin avec ?all=1, sinon filtrés par âge et partage)
 router.get('/', (req, res) => {
-  const rows = db
-    .prepare('SELECT * FROM search_engines ORDER BY name COLLATE NOCASE ASC, id ASC')
-    .all();
-
-  if (req.user.role === 'admin' && req.query.all === '1') {
-    return res.json({ searchEngines: rows.map(serializeSearchEngine) });
+  if (req.query.all === '1') {
+    if (req.user.role === 'admin') {
+      const rows = db.prepare('SELECT * FROM search_engines ORDER BY name COLLATE NOCASE ASC, id ASC').all();
+      return res.json({ searchEngines: rows.map(serializeSearchEngine) });
+    }
+    if (!req.user.parental_control) {
+      const rows = db
+        .prepare('SELECT * FROM search_engines WHERE is_shared = 1 OR owner_user_id = ? ORDER BY name COLLATE NOCASE ASC, id ASC')
+        .all(req.user.id);
+      return res.json({ searchEngines: rows.map(serializeSearchEngine) });
+    }
+    return res.status(403).json({ error: 'Accès refusé.' });
   }
 
   let targetUserId = req.user.id;
@@ -54,13 +60,21 @@ router.get('/', (req, res) => {
     return res.status(404).json({ error: 'Profil cible introuvable.' });
   }
 
+  const rows = db
+    .prepare('SELECT * FROM search_engines WHERE is_shared = 1 OR owner_user_id = ? ORDER BY name COLLATE NOCASE ASC, id ASC')
+    .all(targetUserId);
+
   const age = getUserAge(targetUser);
   const allowed = rows.filter((row) => isAllowed(age, row.min_age));
   return res.json({ searchEngines: allowed.map(serializeSearchEngine) });
 });
 
-// POST /api/search-engines - Ajouter un moteur de recherche (admin)
-router.post('/', requireAdmin, async (req, res) => {
+// POST /api/search-engines - Ajouter un moteur de recherche (admin ou membre sans contrôle parental)
+router.post('/', async (req, res) => {
+  if (req.user.role !== 'admin' && req.user.parental_control) {
+    return res.status(403).json({ error: 'Vous n’avez pas la permission de créer un moteur de recherche.' });
+  }
+
   const name = String(req.body?.name || '').trim();
   const urlTemplate = validateUrlTemplate(req.body?.url_template);
   const minAge = req.body?.min_age === undefined ? null : parseMinAge(req.body.min_age);
@@ -75,20 +89,25 @@ router.post('/', requireAdmin, async (req, res) => {
     return res.status(400).json({ error: 'Âge minimum invalide (entier entre 0 et 99).' });
   }
 
+  const isShared = req.body?.is_shared === undefined
+    ? req.user.role === 'admin'
+    : Boolean(req.body.is_shared);
+  const ownerUserId = isShared ? null : req.user.id;
+
   const faviconFile = await resolveEngineFavicon(urlTemplate);
 
   const result = db
     .prepare(
-      'INSERT INTO search_engines (name, url_template, min_age, favicon_file) VALUES (?, ?, ?, ?)'
+      'INSERT INTO search_engines (name, url_template, min_age, favicon_file, is_shared, owner_user_id) VALUES (?, ?, ?, ?, ?, ?)'
     )
-    .run(name, urlTemplate, minAge, faviconFile);
+    .run(name, urlTemplate, minAge, faviconFile, isShared ? 1 : 0, ownerUserId);
 
   const created = db.prepare('SELECT * FROM search_engines WHERE id = ?').get(result.lastInsertRowid);
   return res.status(201).json({ searchEngine: serializeSearchEngine(created) });
 });
 
-// PATCH /api/search-engines/:id - Modifier un moteur de recherche (admin)
-router.patch('/:id', requireAdmin, async (req, res) => {
+// PATCH /api/search-engines/:id - Modifier un moteur de recherche
+router.patch('/:id', async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'Identifiant invalide.' });
@@ -97,6 +116,13 @@ router.patch('/:id', requireAdmin, async (req, res) => {
   const existing = db.prepare('SELECT * FROM search_engines WHERE id = ?').get(id);
   if (!existing) {
     return res.status(404).json({ error: 'Moteur de recherche introuvable.' });
+  }
+
+  const canEdit =
+    req.user.role === 'admin' ||
+    (!req.user.parental_control && !existing.is_shared && Number(existing.owner_user_id) === req.user.id);
+  if (!canEdit) {
+    return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce moteur de recherche.' });
   }
 
   const updates = [];
@@ -135,6 +161,14 @@ router.patch('/:id', requireAdmin, async (req, res) => {
     params.push(minAge);
   }
 
+  if (req.body?.is_shared !== undefined && req.user.role === 'admin') {
+    const isShared = Boolean(req.body.is_shared);
+    updates.push('is_shared = ?');
+    params.push(isShared ? 1 : 0);
+    updates.push('owner_user_id = ?');
+    params.push(isShared ? null : (existing.owner_user_id || req.user.id));
+  }
+
   if (updates.length > 0) {
     params.push(id);
     db.prepare(`UPDATE search_engines SET ${updates.join(', ')} WHERE id = ?`).run(...params);
@@ -144,17 +178,26 @@ router.patch('/:id', requireAdmin, async (req, res) => {
   return res.json({ searchEngine: serializeSearchEngine(updated) });
 });
 
-// DELETE /api/search-engines/:id - Supprimer un moteur de recherche (admin)
-router.delete('/:id', requireAdmin, (req, res) => {
+// DELETE /api/search-engines/:id - Supprimer un moteur de recherche
+router.delete('/:id', (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
     return res.status(400).json({ error: 'Identifiant invalide.' });
   }
 
-  const result = db.prepare('DELETE FROM search_engines WHERE id = ?').run(id);
-  if (result.changes === 0) {
+  const existing = db.prepare('SELECT id, is_shared, owner_user_id FROM search_engines WHERE id = ?').get(id);
+  if (!existing) {
     return res.status(404).json({ error: 'Moteur de recherche introuvable.' });
   }
+
+  const canDelete =
+    req.user.role === 'admin' ||
+    (!req.user.parental_control && !existing.is_shared && Number(existing.owner_user_id) === req.user.id);
+  if (!canDelete) {
+    return res.status(403).json({ error: 'Vous n’avez pas la permission de supprimer ce moteur de recherche.' });
+  }
+
+  db.prepare('DELETE FROM search_engines WHERE id = ?').run(id);
   return res.json({ deleted: true });
 });
 

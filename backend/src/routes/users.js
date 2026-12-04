@@ -539,10 +539,18 @@ router.post('/:id/import', (req, res) => {
     return res.status(404).json({ error: 'Utilisateur introuvable.' });
   }
 
-  const rawSites = req.body?.sites;
-  if (!Array.isArray(rawSites) || rawSites.length === 0 || rawSites.length > 1000) {
+  const rawSites = Array.isArray(req.body?.sites) ? req.body.sites : [];
+  const importLayout = Boolean(req.body?.import_layout);
+  const layout = req.body?.layout && typeof req.body.layout === 'object' ? req.body.layout : null;
+
+  if (rawSites.length === 0 && !(importLayout && layout)) {
     return res.status(400).json({
-      error: 'La liste de sites doit contenir entre 1 et 1000 entrées.'
+      error: 'La liste de sites doit contenir au moins une entrée (ou une mise en page à importer).'
+    });
+  }
+  if (rawSites.length > 1000) {
+    return res.status(400).json({
+      error: 'La liste de sites ne peut pas dépasser 1000 entrées.'
     });
   }
 
@@ -570,7 +578,9 @@ router.post('/:id/import', (req, res) => {
     defaultIsShared: false,
     duplicateMode,
     targetUserId: targetId,
-    activateForUser: true
+    activateForUser: true,
+    layout,
+    importLayout
   });
 
   if (result.error) {
@@ -581,6 +591,7 @@ router.post('/:id/import', (req, res) => {
     created_count: result.createdCount,
     updated_count: result.updatedCount,
     skipped_count: result.skippedCount,
+    layout_imported: Boolean(importLayout && layout),
     error_count: result.errors.length,
     errors: result.errors
   });
