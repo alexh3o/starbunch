@@ -4,6 +4,36 @@ import { api } from '../api/client';
 let toastTimer = null;
 const THEME_STORAGE_KEY = 'startbunch_theme';
 
+export const DEFAULT_UI_PREFERENCES = {
+  card_radius: 16,
+  tile_radius: 12,
+  control_radius: 12,
+  show_topbar_labels: true,
+  sidebar_mode: 'always'
+};
+
+function normalizeRadius(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(32, Math.max(0, Math.round(n)));
+}
+
+export function normalizeUiPreferences(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  const allowedSidebar = ['always', 'hidden', 'auto'];
+  return {
+    card_radius: normalizeRadius(src.card_radius, DEFAULT_UI_PREFERENCES.card_radius),
+    tile_radius: normalizeRadius(src.tile_radius, DEFAULT_UI_PREFERENCES.tile_radius),
+    control_radius: normalizeRadius(src.control_radius, DEFAULT_UI_PREFERENCES.control_radius),
+    show_topbar_labels:
+      src.show_topbar_labels === undefined ? DEFAULT_UI_PREFERENCES.show_topbar_labels : Boolean(src.show_topbar_labels),
+    sidebar_mode: allowedSidebar.includes(src.sidebar_mode)
+      ? src.sidebar_mode
+      : DEFAULT_UI_PREFERENCES.sidebar_mode
+  };
+}
+
 function readStoredTheme() {
   try {
     return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
@@ -18,16 +48,54 @@ export const store = reactive({
   user: null,
   users: [],
   activeProfileId: null,
+  tabs: [],
+  activeTabId: null,
   categories: [],
   searchBoxes: [],
   rssCards: [],
+  widgets: [],
   languageTags: [],
   loadingCategories: false,
   editMode: false,
   view: 'home',
   theme: readStoredTheme(),
+  uiPreferences: { ...DEFAULT_UI_PREFERENCES },
   toast: null
 });
+
+export function applyUiPreferences(prefs) {
+  const normalized = normalizeUiPreferences(prefs);
+  store.uiPreferences = normalized;
+  if (typeof document !== 'undefined') {
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--sb-card-radius', `${normalized.card_radius}px`);
+    rootStyle.setProperty('--sb-tile-radius', `${normalized.tile_radius}px`);
+    rootStyle.setProperty('--sb-control-radius', `${normalized.control_radius}px`);
+  }
+}
+
+applyUiPreferences(DEFAULT_UI_PREFERENCES);
+
+export async function saveUiPreferences(nextPrefs) {
+  const normalized = normalizeUiPreferences(nextPrefs);
+  applyUiPreferences(normalized);
+  if (!store.user) return;
+  const targetUserId = store.user.role === 'admin' && store.activeProfileId ? store.activeProfileId : store.user.id;
+  const res = await api.updateMyPreferences({
+    ui_preferences: normalized,
+    user_id: targetUserId
+  });
+  if (res?.user) {
+    if (res.user.id === store.user.id) {
+      store.user = res.user;
+    }
+    const idx = store.users.findIndex((u) => u.id === res.user.id);
+    if (idx !== -1) {
+      store.users[idx] = res.user;
+    }
+    applyUiPreferences(res.user.ui_preferences);
+  }
+}
 
 export function applyTheme(nextTheme) {
   const normalized = nextTheme === 'light' ? 'light' : 'dark';
@@ -106,11 +174,13 @@ export async function initApp() {
 
     if (store.user) {
       applyTheme(store.user.theme || 'dark');
+      applyUiPreferences(store.user.ui_preferences);
       store.activeProfileId = store.user.id;
       if (store.user.role === 'admin') {
         await loadUsers();
       }
-      await Promise.all([loadCategories(), loadSearchBoxes(), loadRssCards(), loadLanguageTags()]);
+      await loadTabs();
+      await Promise.all([loadCategories(), loadSearchBoxes(), loadRssCards(), loadWidgets(), loadLanguageTags()]);
     }
   } catch (err) {
     showToast(err.message || 'Impossible de contacter le serveur.', 'error');
@@ -128,12 +198,35 @@ export async function loadUsers() {
   }
 }
 
+export async function loadTabs() {
+  if (!store.user) return;
+  try {
+    const targetId = store.user.role === 'admin' ? store.activeProfileId : undefined;
+    const data = await api.getTabs(targetId);
+    store.tabs = data.tabs || [];
+    if (!store.tabs.some((t) => t.id === store.activeTabId)) {
+      store.activeTabId = store.tabs[0]?.id || null;
+    }
+  } catch {
+    store.tabs = [];
+    store.activeTabId = null;
+  }
+}
+
+export async function selectTab(tabId) {
+  const nextId = Number(tabId);
+  if (!nextId || nextId === store.activeTabId) return;
+  store.activeTabId = nextId;
+  store.view = 'home';
+  await Promise.all([loadCategories(), loadSearchBoxes(), loadRssCards(), loadWidgets()]);
+}
+
 export async function loadCategories() {
   if (!store.user) return;
   store.loadingCategories = true;
   try {
     const targetId = store.user.role === 'admin' ? store.activeProfileId : undefined;
-    const data = await api.getCategories(targetId);
+    const data = await api.getCategories(targetId, store.activeTabId);
     store.categories = data.categories;
   } catch (err) {
     showToast(err.message || 'Erreur lors du chargement des liens.', 'error');
@@ -156,7 +249,7 @@ export async function loadSearchBoxes() {
   if (!store.user) return;
   try {
     const targetId = store.user.role === 'admin' ? store.activeProfileId : undefined;
-    const data = await api.getSearchBoxes(targetId);
+    const data = await api.getSearchBoxes(targetId, store.activeTabId);
     store.searchBoxes = data.searchBoxes || [];
   } catch {
     store.searchBoxes = [];
@@ -167,24 +260,40 @@ export async function loadRssCards() {
   if (!store.user) return;
   try {
     const targetId = store.user.role === 'admin' ? store.activeProfileId : undefined;
-    const data = await api.getRssCards(targetId);
+    const data = await api.getRssCards(targetId, store.activeTabId);
     store.rssCards = data.rssCards || [];
   } catch {
     store.rssCards = [];
   }
 }
 
+export async function loadWidgets() {
+  if (!store.user) return;
+  try {
+    const targetId = store.user.role === 'admin' ? store.activeProfileId : undefined;
+    const data = await api.getWidgets(targetId, store.activeTabId);
+    store.widgets = data.widgets || [];
+  } catch {
+    store.widgets = [];
+  }
+}
+
 export async function selectProfile(userId) {
   if (store.user?.role !== 'admin') return;
   store.activeProfileId = Number(userId);
-  await Promise.all([loadCategories(), loadSearchBoxes(), loadRssCards()]);
+  store.activeTabId = null;
+  applyUiPreferences(activeProfile.value?.ui_preferences);
+  await loadTabs();
+  await Promise.all([loadCategories(), loadSearchBoxes(), loadRssCards(), loadWidgets()]);
 }
 
 export async function handleAuthSuccess(user) {
   store.needsSetup = false;
   store.user = user;
   applyTheme(user.theme || 'dark');
+  applyUiPreferences(user.ui_preferences);
   store.activeProfileId = user.id;
+  store.activeTabId = null;
   store.editMode = false;
   store.view = 'home';
   if (user.role === 'admin') {
@@ -192,7 +301,8 @@ export async function handleAuthSuccess(user) {
   } else {
     store.users = [];
   }
-  await Promise.all([loadCategories(), loadSearchBoxes(), loadRssCards(), loadLanguageTags()]);
+  await loadTabs();
+  await Promise.all([loadCategories(), loadSearchBoxes(), loadRssCards(), loadWidgets(), loadLanguageTags()]);
 }
 
 export async function logout() {
@@ -201,12 +311,16 @@ export async function logout() {
   } finally {
     store.user = null;
     store.users = [];
+    store.tabs = [];
+    store.activeTabId = null;
     store.categories = [];
     store.searchBoxes = [];
     store.rssCards = [];
+    store.widgets = [];
     store.languageTags = [];
     store.activeProfileId = null;
     store.editMode = false;
     store.view = 'home';
+    applyUiPreferences(DEFAULT_UI_PREFERENCES);
   }
 }

@@ -11,136 +11,17 @@ const {
 const { requireAuth, requireAdmin, canEditTargetUser } = require('../middleware/auth');
 const { fetchAndCacheFavicon } = require('../services/favicon');
 const { saveLargeIcon, saveScreenshotFromDataUrl, deleteMediaFile } = require('../services/media');
+const {
+  normalizeAndValidateUrl,
+  findOrCreateSharedCategory,
+  validateCategoryName,
+  resolveSiteCategoriesInput,
+  importSitesBatch
+} = require('../services/siteImport');
 
 const router = express.Router();
 
 router.use(requireAuth);
-
-function normalizeAndValidateUrl(rawUrl) {
-  let trimmed = String(rawUrl || '').trim();
-  if (!trimmed) return null;
-
-  if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)) {
-    trimmed = `https://${trimmed}`;
-  }
-
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      return null;
-    }
-    return parsed.toString();
-  } catch {
-    return null;
-  }
-}
-
-function normalizeUrlKey(normalizedUrl) {
-  return String(normalizedUrl || '').replace(/\/+$/, '').toLowerCase();
-}
-
-function fetchFaviconsInBackground(insertedSites) {
-  if (!Array.isArray(insertedSites) || insertedSites.length === 0) return;
-
-  const CONCURRENCY = 5;
-  let nextIndex = 0;
-  const updateStmt = db.prepare('UPDATE sites SET favicon_file = ? WHERE id = ?');
-
-  async function worker() {
-    while (nextIndex < insertedSites.length) {
-      const idx = nextIndex;
-      nextIndex += 1;
-      const item = insertedSites[idx];
-      try {
-        const faviconFile = await fetchAndCacheFavicon(item.url);
-        if (faviconFile) {
-          updateStmt.run(faviconFile, item.id);
-        }
-      } catch {
-        // Ignorer les erreurs réseau en arrière-plan
-      }
-    }
-  }
-
-  const workerCount = Math.min(CONCURRENCY, insertedSites.length);
-  for (let i = 0; i < workerCount; i += 1) {
-    worker();
-  }
-}
-
-function findOrCreateSharedCategory(rawName) {
-  const name = String(rawName || '').trim();
-  const existing = db
-    .prepare('SELECT * FROM categories WHERE is_shared = 1 AND name = ? COLLATE NOCASE')
-    .get(name);
-  if (existing) return existing;
-
-  const { maxPos } = db
-    .prepare('SELECT COALESCE(MAX(position), -1) AS maxPos FROM categories WHERE is_shared = 1')
-    .get();
-
-  const info = db.prepare(`
-    INSERT INTO categories (user_id, name, icon, is_shared, position)
-    VALUES (NULL, ?, '', 1, ?)
-  `).run(name, Number(maxPos) + 1);
-
-  return db.prepare('SELECT * FROM categories WHERE id = ?').get(info.lastInsertRowid);
-}
-
-function validateCategoryName(rawName) {
-  const name = String(rawName || '').trim();
-  return name.length >= 1 && name.length <= 60 ? name : null;
-}
-
-function resolveSiteCategoriesInput(body) {
-  let rawNames = [];
-  if (Array.isArray(body?.categories)) {
-    rawNames = body.categories;
-  } else if (typeof body?.categories === 'string') {
-    rawNames = body.categories.split(',').map((s) => s.trim()).filter(Boolean);
-  } else if (body?.category !== undefined) {
-    rawNames = [body.category];
-  }
-
-  const seen = new Set();
-  const names = [];
-  for (const raw of rawNames) {
-    const valid = validateCategoryName(raw);
-    if (!valid) {
-      return { error: 'Chaque catégorie doit contenir entre 1 et 60 caractères.' };
-    }
-    const key = valid.toLowerCase();
-    if (!seen.has(key)) {
-      seen.add(key);
-      names.push(valid);
-    }
-  }
-
-  if (names.length === 0 || names.length > 20) {
-    return { error: 'Veuillez sélectionner entre 1 et 20 catégories.' };
-  }
-
-  let primaryName = null;
-  if (body?.primary_category === null) {
-    primaryName = null;
-  } else if (body?.primary_category !== undefined && String(body.primary_category).trim() !== '') {
-    const validPrimary = validateCategoryName(body.primary_category);
-    if (!validPrimary) {
-      return { error: 'La catégorie principale est invalide.' };
-    }
-    const existingMatch = names.find((n) => n.toLowerCase() === validPrimary.toLowerCase());
-    if (existingMatch) {
-      primaryName = existingMatch;
-    } else {
-      names.unshift(validPrimary);
-      primaryName = validPrimary;
-    }
-  } else {
-    primaryName = names[0];
-  }
-
-  return { names, primaryName };
-}
 
 function loadSiteCategoriesMap(siteIds = null) {
   const map = new Map();
@@ -435,7 +316,9 @@ router.post('/', async (req, res) => {
   const minAge = parseMinAge(req.body?.min_age);
   const languages = parseLanguages(req.body?.languages);
   const description = parseDescription(req.body?.description);
-  const isShared = req.body?.is_shared === undefined ? true : Boolean(req.body.is_shared);
+  const isShared = req.user.role === 'admin'
+    ? (req.body?.is_shared === undefined ? true : Boolean(req.body.is_shared))
+    : false;
   const isRss = Boolean(req.body?.is_rss);
   const targetUserId =
     req.user.role === 'admin' && req.body?.user_id !== undefined && req.body?.user_id !== null
@@ -537,13 +420,19 @@ router.post('/', async (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
-// Routes administrateur : gestion du catalogue
 // ---------------------------------------------------------------------------
-router.use(requireAdmin);
+// Routes gestion du catalogue (admin ou membre sans contrôle parental)
+// ---------------------------------------------------------------------------
 
-// GET /api/sites - Catalogue complet + catégories partagées triées par fréquence d'utilisation
+// GET /api/sites - Catalogue (admin: tous, membre sans contrôle parental: partagés + personnels)
 router.get('/', (req, res) => {
-  const siteRows = db.prepare('SELECT * FROM sites ORDER BY name COLLATE NOCASE ASC').all();
+  if (req.user.role !== 'admin' && req.user.parental_control) {
+    return res.status(403).json({ error: 'Accès refusé.' });
+  }
+
+  const siteRows = req.user.role === 'admin'
+    ? db.prepare('SELECT * FROM sites ORDER BY name COLLATE NOCASE ASC').all()
+    : db.prepare('SELECT * FROM sites WHERE is_shared = 1 OR owner_user_id = ? ORDER BY name COLLATE NOCASE ASC').all(req.user.id);
   const metaMap = loadSiteCategoriesMap();
 
   const categoryRows = db.prepare(`
@@ -572,7 +461,7 @@ router.get('/', (req, res) => {
 });
 
 // POST /api/sites/bulk - Importer un lot de sites depuis un fichier JSON
-router.post('/bulk', (req, res) => {
+router.post('/bulk', requireAdmin, (req, res) => {
   const rawSites = req.body?.sites;
   if (!Array.isArray(rawSites) || rawSites.length === 0 || rawSites.length > 1000) {
     return res.status(400).json({
@@ -595,160 +484,41 @@ router.post('/bulk', (req, res) => {
     return res.status(400).json({ error: 'La catégorie par défaut doit contenir entre 1 et 60 caractères.' });
   }
 
-  const skipDuplicates = req.body?.skip_duplicates !== false;
+  const duplicateMode = req.body?.duplicate_mode === 'skip'
+    ? 'skip'
+    : req.body?.duplicate_mode === 'merge'
+      ? 'merge'
+      : req.body?.skip_duplicates === false
+        ? 'merge'
+        : 'merge';
 
-  const existingKeys = new Set(
-    db
-      .prepare('SELECT url FROM sites')
-      .all()
-      .map((r) => normalizeUrlKey(normalizeAndValidateUrl(r.url) || r.url))
-  );
-
-  const validItems = [];
-  const errors = [];
-  let skippedCount = 0;
-
-  rawSites.forEach((item, index) => {
-    if (!item || typeof item !== 'object') {
-      errors.push({ index, name: '', url: '', error: 'Entrée invalide.' });
-      return;
-    }
-
-    const rawUrl = item.url ?? item.href ?? item.link ?? '';
-    const normalizedUrl = normalizeAndValidateUrl(rawUrl);
-    if (!normalizedUrl) {
-      errors.push({
-        index,
-        name: String(item.name ?? item.nom ?? item.title ?? '').trim(),
-        url: String(rawUrl),
-        error: 'URL invalide (http:// ou https:// requis).'
-      });
-      return;
-    }
-
-    let name = String(item.name ?? item.nom ?? item.title ?? '').trim();
-    if (!name) {
-      name = new URL(normalizedUrl).hostname.replace(/^www\./, '');
-    }
-    if (name.length < 1 || name.length > 100) {
-      errors.push({ index, name, url: normalizedUrl, error: 'Le nom doit contenir entre 1 et 100 caractères.' });
-      return;
-    }
-
-    const catResolution = resolveSiteCategoriesInput({
-      categories: item.categories ?? item.tags,
-      category: item.categories || item.tags ? undefined : (item.category ?? item.categorie ?? defaultCategory ?? ''),
-      primary_category: item.primary_category
-    });
-    if (catResolution.error) {
-      errors.push({ index, name, url: normalizedUrl, error: catResolution.error });
-      return;
-    }
-
-    const rawMinAge = item.min_age ?? item.age_min ?? item.age;
-    const minAge =
-      rawMinAge !== undefined
-        ? parseMinAge(rawMinAge)
-        : defaultMinAge === undefined
-          ? null
-          : defaultMinAge;
-
-    if (Number.isNaN(minAge)) {
-      errors.push({ index, name, url: normalizedUrl, error: 'Âge minimum invalide (entier entre 0 et 99).' });
-      return;
-    }
-
-    const languages = parseLanguages(item.languages ?? item.langues ?? item.lang ?? []);
-    if (languages === null) {
-      errors.push({ index, name, url: normalizedUrl, error: 'Langues invalides.' });
-      return;
-    }
-
-    const description = parseDescription(item.description ?? '');
-    if (description === null) {
-      errors.push({ index, name, url: normalizedUrl, error: 'Description trop longue.' });
-      return;
-    }
-
-    const urlKey = normalizeUrlKey(normalizedUrl);
-    if (skipDuplicates && existingKeys.has(urlKey)) {
-      skippedCount += 1;
-      return;
-    }
-    existingKeys.add(urlKey);
-
-    validItems.push({
-      name,
-      url: normalizedUrl,
-      categoryNames: catResolution.names,
-      primaryName: catResolution.primaryName,
-      minAge: minAge === undefined ? null : minAge,
-      languages: languages || [],
-      description: description || ''
-    });
+  const result = importSitesBatch({
+    rawSites,
+    defaultCategory,
+    defaultMinAge,
+    defaultIsShared: true,
+    duplicateMode,
+    targetUserId: null,
+    activateForUser: false
   });
 
-  if (validItems.length === 0 && errors.length > 0 && skippedCount === 0) {
-    return res.status(400).json({ error: 'Aucun site valide à importer.', errors });
+  if (result.error) {
+    return res.status(400).json({ error: result.error, errors: result.errors });
   }
 
-  const categoryCache = new Map();
-  const insertStmt = db.prepare(`
-    INSERT INTO sites (category_id, name, url, min_age, favicon_file, languages, description)
-    VALUES (?, ?, ?, ?, NULL, ?, ?)
-  `);
-  const insertJoinStmt = db.prepare(`
-    INSERT OR IGNORE INTO site_categories (site_id, category_id, is_primary)
-    VALUES (?, ?, ?)
-  `);
-
-  const inserted = [];
-  const runInsert = db.transaction(() => {
-    for (const item of validItems) {
-      const catRecords = item.categoryNames.map((catName) => {
-        const catKey = catName.toLowerCase();
-        let category = categoryCache.get(catKey);
-        if (!category) {
-          category = findOrCreateSharedCategory(catName);
-          categoryCache.set(catKey, category);
-        }
-        return {
-          category,
-          isPrimary: item.primaryName !== null && catKey === item.primaryName.toLowerCase()
-        };
-      });
-
-      const primaryCat = catRecords.find((r) => r.isPrimary)?.category || catRecords[0].category;
-      const info = insertStmt.run(
-        primaryCat.id,
-        item.name,
-        item.url,
-        item.minAge,
-        JSON.stringify(item.languages),
-        item.description
-      );
-      const siteId = Number(info.lastInsertRowid);
-      for (const rec of catRecords) {
-        insertJoinStmt.run(siteId, rec.category.id, rec.isPrimary ? 1 : 0);
-      }
-      inserted.push({ id: siteId, url: item.url });
-    }
-  });
-  runInsert();
-
-  fetchFaviconsInBackground(inserted);
-
   return res.status(201).json({
-    created: inserted.map((i) => loadAdminSite(i.id)),
-    created_count: inserted.length,
-    skipped_count: skippedCount,
-    error_count: errors.length,
-    errors
+    created: result.insertedIds.map((id) => loadAdminSite(id)),
+    updated: result.updatedIds.map((id) => loadAdminSite(id)),
+    created_count: result.createdCount,
+    updated_count: result.updatedCount,
+    skipped_count: result.skippedCount,
+    error_count: result.errors.length,
+    errors: result.errors
   });
 });
 
 // PATCH /api/sites/bulk-age - Attribuer un âge minimum par lot à plusieurs sites
-router.patch('/bulk-age', (req, res) => {
+router.patch('/bulk-age', requireAdmin, (req, res) => {
   const siteIds = req.body?.site_ids;
   if (!Array.isArray(siteIds) || siteIds.length === 0) {
     return res.status(400).json({ error: 'Veuillez sélectionner au moins un site.' });
@@ -792,6 +562,12 @@ router.patch('/:id', async (req, res) => {
   const existing = db.prepare('SELECT * FROM sites WHERE id = ?').get(siteId);
   if (!existing) {
     return res.status(404).json({ error: 'Site introuvable.' });
+  }
+  const canEditSite =
+    req.user.role === 'admin' ||
+    (!req.user.parental_control && !existing.is_shared && Number(existing.owner_user_id) === req.user.id);
+  if (!canEditSite) {
+    return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce site.' });
   }
 
   const updates = [];
@@ -848,7 +624,7 @@ router.patch('/:id', async (req, res) => {
     params.push(description);
   }
 
-  if (req.body.is_shared !== undefined) {
+  if (req.body.is_shared !== undefined && req.user.role === 'admin') {
     const isShared = Boolean(req.body.is_shared);
     updates.push('is_shared = ?');
     params.push(isShared ? 1 : 0);
@@ -977,9 +753,15 @@ router.patch('/:id', async (req, res) => {
 // DELETE /api/sites/:id - Supprimer un site (retiré aussi des sélections des utilisateurs)
 router.delete('/:id', (req, res) => {
   const siteId = Number(req.params.id);
-  const existing = db.prepare('SELECT id, large_icon_file, screenshot_file FROM sites WHERE id = ?').get(siteId);
+  const existing = db.prepare('SELECT id, is_shared, owner_user_id, large_icon_file, screenshot_file FROM sites WHERE id = ?').get(siteId);
   if (!existing) {
     return res.status(404).json({ error: 'Site introuvable.' });
+  }
+  const canDeleteSite =
+    req.user.role === 'admin' ||
+    (!req.user.parental_control && !existing.is_shared && Number(existing.owner_user_id) === req.user.id);
+  if (!canDeleteSite) {
+    return res.status(403).json({ error: 'Vous n’avez pas la permission de supprimer ce site.' });
   }
 
   db.transaction(() => {

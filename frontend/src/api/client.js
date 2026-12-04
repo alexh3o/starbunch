@@ -41,17 +41,36 @@ export const api = {
   createUser: (payload) => request('/api/users', { method: 'POST', body: payload }),
   updateUser: (id, payload) => request(`/api/users/${id}`, { method: 'PATCH', body: payload }),
   deleteUser: (id) => request(`/api/users/${id}`, { method: 'DELETE' }),
+  exportUserSites: (id) => request(`/api/users/${id}/export`),
+  importUserSites: (id, payload) => request(`/api/users/${id}/import`, { method: 'POST', body: payload }),
   updateMyPreferences: (payload) =>
     request('/api/users/me/preferences', { method: 'PATCH', body: payload }),
   setTileSize: (payload) =>
     request('/api/users/tile-size', { method: 'PUT', body: payload }),
   setCategoryTileSize: (payload) =>
     request('/api/users/category-tile-size', { method: 'PUT', body: payload }),
+  setCardPreferences: (payload) =>
+    request('/api/users/card-preferences', { method: 'PUT', body: payload }),
+  reorderCards: (payload) =>
+    request('/api/users/cards-reorder', { method: 'PUT', body: payload }),
+
+  // Tabs
+  getTabs: (userId) => {
+    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    return request(`/api/tabs${query}`);
+  },
+  createTab: (payload) => request('/api/tabs', { method: 'POST', body: payload }),
+  updateTab: (id, payload) => request(`/api/tabs/${id}`, { method: 'PATCH', body: payload }),
+  reorderTabs: (payload) => request('/api/tabs/reorder', { method: 'PUT', body: payload }),
+  deleteTab: (id) => request(`/api/tabs/${id}`, { method: 'DELETE' }),
 
   // Categories
-  getCategories: (userId) => {
-    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
-    return request(`/api/categories${query}`);
+  getCategories: (userId, tabId) => {
+    const params = new URLSearchParams();
+    if (userId) params.set('userId', String(userId));
+    if (tabId) params.set('tabId', String(tabId));
+    const qs = params.toString();
+    return request(`/api/categories${qs ? `?${qs}` : ''}`);
   },
   createCategory: (payload) => request('/api/categories', { method: 'POST', body: payload }),
   updateCategory: (id, payload) =>
@@ -61,11 +80,14 @@ export const api = {
     request('/api/categories/reorder', { method: 'PUT', body: { orderedIds } }),
   setCategoryVisibility: (id, payload) =>
     request(`/api/categories/${id}/visibility`, { method: 'PUT', body: payload }),
-  addSharedCategoryToPage: (id, userId) =>
-    request(`/api/categories/${id}/add-to-page`, { method: 'POST', body: { user_id: userId } }),
-  removeSharedCategoryFromPage: (id, userId) => {
-    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
-    return request(`/api/categories/${id}/from-page${query}`, { method: 'DELETE' });
+  addSharedCategoryToPage: (id, userId, tabId) =>
+    request(`/api/categories/${id}/add-to-page`, { method: 'POST', body: { user_id: userId, tab_id: tabId } }),
+  removeSharedCategoryFromPage: (id, userId, tabId) => {
+    const params = new URLSearchParams();
+    if (userId) params.set('userId', String(userId));
+    if (tabId) params.set('tabId', String(tabId));
+    const qs = params.toString();
+    return request(`/api/categories/${id}/from-page${qs ? `?${qs}` : ''}`, { method: 'DELETE' });
   },
 
   // Links
@@ -115,22 +137,46 @@ export const api = {
   deleteLanguage: (code) => request(`/api/languages/${encodeURIComponent(code)}`, { method: 'DELETE' }),
 
   // Boîtes de recherche utilisateur
-  getSearchBoxes: (userId) => {
-    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
-    return request(`/api/search-boxes${query}`);
+  getSearchBoxes: (userId, tabId) => {
+    const params = new URLSearchParams();
+    if (userId) params.set('userId', String(userId));
+    if (tabId) params.set('tabId', String(tabId));
+    const qs = params.toString();
+    return request(`/api/search-boxes${qs ? `?${qs}` : ''}`);
   },
   createSearchBox: (payload) => request('/api/search-boxes', { method: 'POST', body: payload }),
   deleteSearchBox: (id) => request(`/api/search-boxes/${id}`, { method: 'DELETE' }),
 
   // Cartes RSS utilisateur
-  getRssCards: (userId) => {
-    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
-    return request(`/api/rss-cards${query}`);
+  getRssCards: (userId, tabId) => {
+    const params = new URLSearchParams();
+    if (userId) params.set('userId', String(userId));
+    if (tabId) params.set('tabId', String(tabId));
+    const qs = params.toString();
+    return request(`/api/rss-cards${qs ? `?${qs}` : ''}`);
   },
   createRssCard: (payload) => request('/api/rss-cards', { method: 'POST', body: payload }),
+  updateRssCard: (id, payload) => request(`/api/rss-cards/${id}`, { method: 'PATCH', body: payload }),
   deleteRssCard: (id) => request(`/api/rss-cards/${id}`, { method: 'DELETE' }),
   getRssCardItems: (id, { refresh = false } = {}) => {
     const query = refresh ? '?refresh=1' : '';
     return request(`/api/rss-cards/${id}/items${query}`);
+  },
+
+  // Widgets utilisateur (horloge, météo)
+  getWidgets: (userId, tabId) => {
+    const params = new URLSearchParams();
+    if (userId) params.set('userId', String(userId));
+    if (tabId) params.set('tabId', String(tabId));
+    const qs = params.toString();
+    return request(`/api/widgets${qs ? `?${qs}` : ''}`);
+  },
+  createWidget: (payload) => request('/api/widgets', { method: 'POST', body: payload }),
+  updateWidget: (id, payload) => request(`/api/widgets/${id}`, { method: 'PATCH', body: payload }),
+  deleteWidget: (id) => request(`/api/widgets/${id}`, { method: 'DELETE' }),
+  searchWeatherCities: (q) => request(`/api/widgets/weather/search?q=${encodeURIComponent(q)}`),
+  getWidgetWeather: (id, { refresh = false } = {}) => {
+    const query = refresh ? '?refresh=1' : '';
+    return request(`/api/widgets/${id}/weather${query}`);
   }
 };

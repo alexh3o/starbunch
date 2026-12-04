@@ -111,6 +111,25 @@
 
                 <button
                   type="button"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                  @click="openMemberImport(member)"
+                >
+                  <Upload class="w-3.5 h-3.5" />
+                  <span>Importer</span>
+                </button>
+
+                <button
+                  type="button"
+                  :disabled="exportingUserId === member.id"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                  @click="exportMember(member)"
+                >
+                  <Download class="w-3.5 h-3.5" />
+                  <span>{{ exportingUserId === member.id ? 'Export...' : 'Exporter' }}</span>
+                </button>
+
+                <button
+                  type="button"
                   class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-sky-600 dark:text-sky-300 transition-colors"
                   @click="previewProfile(member)"
                 >
@@ -511,14 +530,34 @@
         </template>
       </div>
     </div>
+
+    <SitesImportModal
+      v-if="importTargetUser"
+      :target-user="importTargetUser"
+      :categories="managedCategories"
+      :existing-urls="existingCatalogUrls"
+      @close="importTargetUser = null"
+      @imported="onMemberImported"
+    />
   </div>
 </template>
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue';
-import { Lock, Search, Settings, Users, X } from 'lucide-vue-next';
+import { Download, Lock, Search, Settings, Upload, Users, X } from 'lucide-vue-next';
 import { api } from '../api/client';
-import { store, loadUsers, loadLanguageTags, loadSearchBoxes, selectProfile, showToast } from '../stores/app';
+import {
+  store,
+  loadUsers,
+  loadTabs,
+  loadCategories,
+  loadRssCards,
+  loadLanguageTags,
+  loadSearchBoxes,
+  selectProfile,
+  showToast
+} from '../stores/app';
+import SitesImportModal from './SitesImportModal.vue';
 
 const emit = defineEmits(['close']);
 
@@ -585,6 +624,72 @@ async function toggleLock(member) {
 async function previewProfile(member) {
   await selectProfile(member.id);
   emit('close');
+}
+
+const exportingUserId = ref(null);
+const importTargetUser = ref(null);
+const managedCategories = ref([]);
+const existingCatalogUrls = ref([]);
+
+async function exportMember(member) {
+  exportingUserId.value = member.id;
+  try {
+    const data = await api.exportUserSites(member.id);
+    const json = JSON.stringify(data, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `startbunch-${member.username}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    const count = Array.isArray(data?.sites) ? data.sites.length : 0;
+    showToast(`Exporté ${count} élément${count > 1 ? 's' : ''} pour ${member.display_name}.`, 'success');
+  } catch (err) {
+    showToast(err.message || 'Erreur lors de l’export.', 'error');
+  } finally {
+    exportingUserId.value = null;
+  }
+}
+
+async function openMemberImport(member) {
+  try {
+    const [catsData, sitesData] = await Promise.all([
+      api.getManagedCategories(),
+      api.getSites()
+    ]);
+    managedCategories.value = catsData.categories || [];
+    existingCatalogUrls.value = (sitesData.sites || []).map((s) => s.url);
+  } catch {
+    managedCategories.value = [];
+    existingCatalogUrls.value = [];
+  }
+  importTargetUser.value = member;
+}
+
+async function onMemberImported({ createdCount, updatedCount = 0, skippedCount }) {
+  const parts = [];
+  if (createdCount > 0) {
+    parts.push(`${createdCount} créé${createdCount > 1 ? 's' : ''}`);
+  }
+  if (updatedCount > 0) {
+    parts.push(`${updatedCount} fusionné${updatedCount > 1 ? 's' : ''}`);
+  }
+  if (skippedCount > 0) {
+    parts.push(`${skippedCount} ignoré${skippedCount > 1 ? 's' : ''}`);
+  }
+  if (parts.length === 0) {
+    parts.push('Aucun changement');
+  }
+  showToast(`Import terminé : ${parts.join(' · ')}.`, 'success');
+
+  const targetId = importTargetUser.value?.id;
+  if (targetId && (store.activeProfileId === targetId || store.user?.id === targetId)) {
+    await loadTabs();
+    await Promise.all([loadCategories(), loadRssCards()]);
+  }
 }
 
 async function removeUser(member) {

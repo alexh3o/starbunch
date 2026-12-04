@@ -17,20 +17,24 @@
   <div v-else class="min-h-screen flex flex-col">
     <TopBar
       @add-card="showAddCardModal = true"
-      @add-category="openAddCategory"
-      @add-search-box="showSearchBoxModal = true"
-      @add-rss-card="showRssCardModal = true"
+      @open-display-options="showDisplayOptionsModal = true"
       @open-admin="showAdminModal = true"
     />
 
-    <SitesAdminView v-if="isAdmin && store.view === 'sites'" />
-    <CategoriesAdminView v-else-if="isAdmin && store.view === 'categories'" />
+    <div class="flex-1 flex min-w-0">
+      <TabSidebar
+        @create-tab="openCreateTab"
+        @edit-tab="openEditTab"
+      />
 
-    <main v-else class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <SitesAdminView v-if="canCreateSites && store.view === 'sites'" />
+      <CategoriesAdminView v-else-if="canCreateSites && store.view === 'categories'" />
+
+      <main v-else class="flex-1 min-w-0 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       <!-- Bannière d'aperçu / édition d'un autre profil par l'admin -->
       <div
         v-if="isAdmin && activeProfile && activeProfile.id !== store.user.id"
-        class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 text-sm"
+        class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sb-card bg-indigo-500/10 border border-indigo-500/30 text-sm"
       >
         <div class="flex items-center gap-2 text-indigo-800 dark:text-indigo-200">
           <Eye class="w-4 h-4 shrink-0" />
@@ -51,7 +55,7 @@
       <!-- Bandeau indicatif du mode édition -->
       <div
         v-if="store.editMode"
-        class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-sky-500/10 border border-sky-500/30 text-xs sm:text-sm text-sky-800 dark:text-sky-200"
+        class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 sb-card bg-sky-500/10 border border-sky-500/30 text-xs sm:text-sm text-sky-800 dark:text-sky-200"
       >
         <span class="inline-flex items-center gap-2">
           <Pencil class="w-4 h-4 shrink-0" />
@@ -75,8 +79,10 @@
         @add-link="openAddLink"
         @edit-link="openEditLink"
         @select-sites="openSiteSelection"
+        @edit-widget="openEditWidget"
       />
     </main>
+    </div>
 
     <!-- Modales -->
     <AddCardModal
@@ -117,6 +123,23 @@
       v-if="showRssCardModal"
       @close="showRssCardModal = false"
     />
+
+    <WidgetModal
+      v-if="widgetModal.open"
+      :widget="widgetModal.widget"
+      @close="widgetModal.open = false"
+    />
+
+    <DisplayOptionsModal
+      v-if="showDisplayOptionsModal"
+      @close="showDisplayOptionsModal = false"
+    />
+
+    <TabModal
+      v-if="tabModal.open"
+      :tab="tabModal.tab"
+      @close="tabModal.open = false"
+    />
   </div>
 
   <!-- Notification Toast -->
@@ -147,7 +170,7 @@
 <script setup>
 import { onMounted, reactive, ref, watch } from 'vue';
 import { Eye, Pencil } from 'lucide-vue-next';
-import { store, isAdmin, activeProfile, initApp, selectProfile, loadCategories } from './stores/app';
+import { store, isAdmin, canCreateSites, activeProfile, initApp, selectProfile, loadCategories } from './stores/app';
 import SetupView from './components/SetupView.vue';
 import LoginView from './components/LoginView.vue';
 import TopBar from './components/TopBar.vue';
@@ -161,6 +184,10 @@ import SiteSelectionModal from './components/SiteSelectionModal.vue';
 import SearchBoxModal from './components/SearchBoxModal.vue';
 import RssCardModal from './components/RssCardModal.vue';
 import AddCardModal from './components/AddCardModal.vue';
+import WidgetModal from './components/WidgetModal.vue';
+import DisplayOptionsModal from './components/DisplayOptionsModal.vue';
+import TabSidebar from './components/TabSidebar.vue';
+import TabModal from './components/TabModal.vue';
 
 const siteSelection = reactive({
   open: false,
@@ -184,6 +211,22 @@ const showAdminModal = ref(false);
 const showSearchBoxModal = ref(false);
 const showRssCardModal = ref(false);
 const showAddCardModal = ref(false);
+const showDisplayOptionsModal = ref(false);
+
+const tabModal = reactive({
+  open: false,
+  tab: null
+});
+
+function openCreateTab() {
+  tabModal.tab = null;
+  tabModal.open = true;
+}
+
+function openEditTab(tab) {
+  tabModal.tab = tab;
+  tabModal.open = true;
+}
 
 const categoryModal = reactive({
   open: false,
@@ -195,6 +238,16 @@ const linkModal = reactive({
   link: null,
   defaultCategoryId: null
 });
+
+const widgetModal = reactive({
+  open: false,
+  widget: null
+});
+
+function openEditWidget(widget) {
+  widgetModal.widget = widget;
+  widgetModal.open = true;
+}
 
 function openAddCategory() {
   categoryModal.category = null;

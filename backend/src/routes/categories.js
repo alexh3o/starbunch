@@ -1,5 +1,5 @@
 const express = require('express');
-const { db, serializeCategory, serializeLink, serializeSite, getUserAge, isAllowed, parseMinAge, parseColor } = require('../db');
+const { db, serializeCategory, serializeLink, serializeSite, getUserAge, isAllowed, parseMinAge, parseColor, ensureDefaultTab } = require('../db');
 const { requireAuth, requireAdmin, canEditTargetUser, canEditCategory } = require('../middleware/auth');
 const { deleteMediaFile } = require('../services/media');
 
@@ -23,13 +23,18 @@ router.get('/', (req, res) => {
     targetUserId = parsedId;
   }
 
+  const rawTabId = req.query.tabId !== undefined ? Number(req.query.tabId) : null;
+  const tabId = rawTabId && Number.isInteger(rawTabId) && rawTabId > 0
+    ? rawTabId
+    : ensureDefaultTab(targetUserId).id;
+
   const categoryRows = db.prepare(`
     SELECT c.*
     FROM categories c
-    LEFT JOIN user_added_categories uac ON uac.category_id = c.id AND uac.user_id = ?
-    WHERE c.user_id = ? OR (c.is_shared = 1 AND uac.user_id IS NOT NULL)
+    LEFT JOIN user_added_categories uac ON uac.category_id = c.id AND uac.user_id = ? AND uac.tab_id = ?
+    WHERE (c.user_id = ? AND c.tab_id = ?) OR (c.is_shared = 1 AND uac.user_id IS NOT NULL)
     ORDER BY c.position ASC, c.id ASC
-  `).all(targetUserId, targetUserId);
+  `).all(targetUserId, tabId, targetUserId, tabId);
 
   if (categoryRows.length === 0) {
     return res.json({ categories: [], targetUserId });
@@ -155,6 +160,13 @@ router.get('/', (req, res) => {
       .map((r) => r.category_id)
   );
 
+  const cardPrefRows = db.prepare(`
+    SELECT card_id, col_span, tile_size, position, minimal_mode
+    FROM user_card_preferences
+    WHERE user_id = ? AND card_type = 'category' AND tab_id = ?
+  `).all(targetUserId, tabId);
+  const cardPrefMap = new Map(cardPrefRows.map((p) => [p.card_id, p]));
+
   const categoryById = new Map(categoryRows.map((c) => [c.id, c]));
   const selectedSitesByCategory = new Map();
   const selectableCategoryIds = new Set();
@@ -202,9 +214,14 @@ router.get('/', (req, res) => {
     // Catégorie interdite pour cet âge et sans site accessible : on la masque complètement
     if (restricted && !selectableCategoryIds.has(cat.id)) continue;
     const links = restricted ? [] : linksByCategory.get(cat.id) || [];
+    const cardPref = cardPrefMap.get(cat.id);
     categories.push(
       serializeCategory(cat, links, selectedSitesByCategory.get(cat.id) || [], {
-        isHidden: hiddenCategoryIds.has(cat.id)
+        isHidden: hiddenCategoryIds.has(cat.id),
+        colSpan: cardPref?.col_span || 1,
+        cardTileSize: cardPref?.tile_size || null,
+        cardPosition: cardPref?.position ?? null,
+        minimalMode: Boolean(cardPref?.minimal_mode)
       })
     );
   }
@@ -212,22 +229,36 @@ router.get('/', (req, res) => {
   return res.json({ categories, targetUserId });
 });
 
-// GET /api/categories/manage - (admin) Catégories partagées avec statistiques, pour la page de gestion
-router.get('/manage', requireAdmin, (req, res) => {
-  const rows = db.prepare(`
-    SELECT c.*,
-      (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count,
-      (SELECT COUNT(DISTINCT lc.link_id) FROM link_categories lc WHERE lc.category_id = c.id) AS link_count
-    FROM categories c
-    WHERE c.is_shared = 1
-    ORDER BY c.position ASC, c.id ASC
-  `).all();
+// GET /api/categories/manage - Catégories partagées (admin) ou partagées + personnelles (membre sans contrôle parental)
+router.get('/manage', (req, res) => {
+  if (req.user.role !== 'admin' && req.user.parental_control) {
+    return res.status(403).json({ error: 'Accès refusé.' });
+  }
+
+  const rows = req.user.role === 'admin'
+    ? db.prepare(`
+        SELECT c.*,
+          (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count,
+          (SELECT COUNT(DISTINCT lc.link_id) FROM link_categories lc WHERE lc.category_id = c.id) AS link_count
+        FROM categories c
+        WHERE c.is_shared = 1
+        ORDER BY c.position ASC, c.id ASC
+      `).all()
+    : db.prepare(`
+        SELECT c.*,
+          (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count,
+          (SELECT COUNT(DISTINCT lc.link_id) FROM link_categories lc WHERE lc.category_id = c.id) AS link_count
+        FROM categories c
+        WHERE c.is_shared = 1 OR c.user_id = ?
+        ORDER BY c.is_shared ASC, c.position ASC, c.id ASC
+      `).all(req.user.id);
 
   return res.json({
     categories: rows.map((row) => ({
       ...serializeCategory(row),
       site_count: row.site_count,
-      link_count: row.link_count
+      link_count: row.link_count,
+      can_edit: canEditCategory(req.user, row)
     }))
   });
 });
@@ -285,10 +316,16 @@ router.post('/', (req, res) => {
 
   const nextPosition = Number(posRow.maxPos) + 1;
 
+  const targetTabId = isShared
+    ? null
+    : (req.body?.tab_id && Number.isInteger(Number(req.body.tab_id)) && Number(req.body.tab_id) > 0
+        ? Number(req.body.tab_id)
+        : ensureDefaultTab(ownerUserId).id);
+
   const info = db.prepare(`
-    INSERT INTO categories (user_id, name, icon, color, min_age, is_shared, position)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `).run(ownerUserId, name, icon, color || '', minAge, isShared ? 1 : 0, nextPosition);
+    INSERT INTO categories (user_id, tab_id, name, icon, color, min_age, is_shared, position)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(ownerUserId, targetTabId, name, icon, color || '', minAge, isShared ? 1 : 0, nextPosition);
 
   const created = db.prepare('SELECT * FROM categories WHERE id = ?').get(info.lastInsertRowid);
   return res.status(201).json({ category: serializeCategory(created, []) });
@@ -397,11 +434,16 @@ router.post('/:id/add-to-page', (req, res) => {
     return res.status(404).json({ error: 'Profil cible introuvable.' });
   }
 
+  const rawTabId = req.body?.tab_id !== undefined && req.body?.tab_id !== null ? Number(req.body.tab_id) : null;
+  const tabId = rawTabId && Number.isInteger(rawTabId) && rawTabId > 0
+    ? rawTabId
+    : ensureDefaultTab(targetUserId).id;
+
   db.transaction(() => {
     db.prepare(`
-      INSERT OR IGNORE INTO user_added_categories (user_id, category_id, position)
-      VALUES (?, ?, ?)
-    `).run(targetUserId, categoryId, category.position || 0);
+      INSERT OR IGNORE INTO user_added_categories (user_id, category_id, tab_id, position)
+      VALUES (?, ?, ?, ?)
+    `).run(targetUserId, categoryId, tabId, category.position || 0);
 
     db.prepare('DELETE FROM user_hidden_categories WHERE user_id = ? AND category_id = ?')
       .run(targetUserId, categoryId);
@@ -428,8 +470,23 @@ router.delete('/:id/from-page', (req, res) => {
     return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce profil.' });
   }
 
-  db.prepare('DELETE FROM user_added_categories WHERE user_id = ? AND category_id = ?')
-    .run(targetUserId, categoryId);
+  const category = db.prepare('SELECT id, is_shared FROM categories WHERE id = ?').get(categoryId);
+  if (!category) {
+    return res.status(404).json({ error: 'Catégorie introuvable.' });
+  }
+
+  const rawTabId = req.query?.tabId !== undefined && req.query?.tabId !== null ? Number(req.query.tabId) : null;
+  const tabId = rawTabId && Number.isInteger(rawTabId) && rawTabId > 0
+    ? rawTabId
+    : ensureDefaultTab(targetUserId).id;
+
+  if (category.is_shared) {
+    db.prepare('DELETE FROM user_added_categories WHERE user_id = ? AND category_id = ? AND tab_id = ?')
+      .run(targetUserId, categoryId, tabId);
+  } else {
+    db.prepare('INSERT OR IGNORE INTO user_hidden_categories (user_id, category_id) VALUES (?, ?)')
+      .run(targetUserId, categoryId);
+  }
 
   return res.json({ ok: true });
 });

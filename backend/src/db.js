@@ -310,7 +310,179 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS idx_user_rss_cards_user ON user_rss_cards(user_id);
+
+  CREATE TABLE IF NOT EXISTS user_card_preferences (
+    user_id INTEGER NOT NULL,
+    card_type TEXT NOT NULL CHECK(card_type IN ('category', 'rss', 'search_box', 'widget')),
+    card_id INTEGER NOT NULL,
+    col_span INTEGER NOT NULL CHECK(col_span BETWEEN 1 AND 3) DEFAULT 1,
+    tile_size TEXT CHECK(tile_size IS NULL OR tile_size IN ('mini', 'small', 'normal', 'large', 'xlarge')) DEFAULT NULL,
+    PRIMARY KEY (user_id, card_type, card_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+
+  CREATE TABLE IF NOT EXISTS user_widgets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    widget_type TEXT NOT NULL CHECK(widget_type IN ('clock', 'weather')),
+    title TEXT NOT NULL DEFAULT '',
+    config TEXT NOT NULL DEFAULT '{}',
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_user_widgets_user ON user_widgets(user_id);
 `);
+
+if (!columnExists('user_rss_cards', 'max_items')) {
+  db.exec('ALTER TABLE user_rss_cards ADD COLUMN max_items INTEGER NOT NULL DEFAULT 15');
+}
+if (!columnExists('user_card_preferences', 'position')) {
+  db.exec('ALTER TABLE user_card_preferences ADD COLUMN position INTEGER DEFAULT NULL');
+}
+if (!columnExists('user_card_preferences', 'minimal_mode')) {
+  db.exec('ALTER TABLE user_card_preferences ADD COLUMN minimal_mode INTEGER NOT NULL DEFAULT 0');
+}
+if (!columnExists('users', 'ui_preferences')) {
+  db.exec("ALTER TABLE users ADD COLUMN ui_preferences TEXT NOT NULL DEFAULT '{}'");
+}
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS user_tabs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    icon TEXT NOT NULL DEFAULT 'Home',
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_user_tabs_user ON user_tabs(user_id);
+`);
+
+if (!columnExists('categories', 'tab_id')) {
+  db.exec('ALTER TABLE categories ADD COLUMN tab_id INTEGER DEFAULT NULL REFERENCES user_tabs(id) ON DELETE CASCADE');
+}
+if (!columnExists('user_search_boxes', 'tab_id')) {
+  db.exec('ALTER TABLE user_search_boxes ADD COLUMN tab_id INTEGER DEFAULT NULL REFERENCES user_tabs(id) ON DELETE CASCADE');
+}
+if (!columnExists('user_rss_cards', 'tab_id')) {
+  db.exec('ALTER TABLE user_rss_cards ADD COLUMN tab_id INTEGER DEFAULT NULL REFERENCES user_tabs(id) ON DELETE CASCADE');
+}
+if (!columnExists('user_widgets', 'tab_id')) {
+  db.exec('ALTER TABLE user_widgets ADD COLUMN tab_id INTEGER DEFAULT NULL REFERENCES user_tabs(id) ON DELETE CASCADE');
+}
+
+// Migration user_added_categories : inclure tab_id dans la clé primaire
+if (!columnExists('user_added_categories', 'tab_id')) {
+  db.exec(`
+    PRAGMA foreign_keys = OFF;
+    BEGIN;
+    CREATE TABLE user_added_categories_new (
+      user_id INTEGER NOT NULL,
+      category_id INTEGER NOT NULL,
+      tab_id INTEGER NOT NULL DEFAULT 0,
+      position INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (user_id, category_id, tab_id),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+    );
+    INSERT OR IGNORE INTO user_added_categories_new (user_id, category_id, tab_id, position, created_at)
+    SELECT user_id, category_id, 0, position, created_at FROM user_added_categories;
+    DROP TABLE user_added_categories;
+    ALTER TABLE user_added_categories_new RENAME TO user_added_categories;
+    CREATE INDEX IF NOT EXISTS idx_user_added_categories_user ON user_added_categories(user_id);
+    COMMIT;
+    PRAGMA foreign_keys = ON;
+  `);
+}
+
+// Migration user_card_preferences : inclure tab_id dans la clé primaire
+if (!columnExists('user_card_preferences', 'tab_id')) {
+  db.exec(`
+    PRAGMA foreign_keys = OFF;
+    BEGIN;
+    CREATE TABLE user_card_preferences_new (
+      user_id INTEGER NOT NULL,
+      card_type TEXT NOT NULL CHECK(card_type IN ('category', 'rss', 'search_box', 'widget')),
+      card_id INTEGER NOT NULL,
+      tab_id INTEGER NOT NULL DEFAULT 0,
+      col_span INTEGER NOT NULL CHECK(col_span BETWEEN 1 AND 3) DEFAULT 1,
+      tile_size TEXT CHECK(tile_size IS NULL OR tile_size IN ('mini', 'small', 'normal', 'large', 'xlarge')) DEFAULT NULL,
+      position INTEGER DEFAULT NULL,
+      minimal_mode INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (user_id, card_type, card_id, tab_id),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+    INSERT INTO user_card_preferences_new (user_id, card_type, card_id, tab_id, col_span, tile_size, position, minimal_mode)
+    SELECT user_id, card_type, card_id, 0, col_span, tile_size, position, COALESCE(minimal_mode, 0) FROM user_card_preferences;
+    DROP TABLE user_card_preferences;
+    ALTER TABLE user_card_preferences_new RENAME TO user_card_preferences;
+    COMMIT;
+    PRAGMA foreign_keys = ON;
+  `);
+}
+
+function ensureDefaultTab(userId) {
+  let firstTab = db
+    .prepare('SELECT * FROM user_tabs WHERE user_id = ? ORDER BY position ASC, id ASC LIMIT 1')
+    .get(userId);
+  if (!firstTab) {
+    const info = db
+      .prepare("INSERT INTO user_tabs (user_id, name, icon, position) VALUES (?, 'Accueil', 'Home', 0)")
+      .run(userId);
+    firstTab = db.prepare('SELECT * FROM user_tabs WHERE id = ?').get(info.lastInsertRowid);
+  }
+  return firstTab;
+}
+
+// Backfill des onglets par défaut et des tab_id manquants pour les utilisateurs existants
+const existingUsers = db.prepare('SELECT id FROM users').all();
+if (existingUsers.length > 0) {
+  const backfillTabs = db.transaction(() => {
+    for (const u of existingUsers) {
+      const defaultTab = ensureDefaultTab(u.id);
+      const tabId = defaultTab.id;
+      db.prepare('UPDATE categories SET tab_id = ? WHERE user_id = ? AND is_shared = 0 AND tab_id IS NULL').run(tabId, u.id);
+      db.prepare('UPDATE user_search_boxes SET tab_id = ? WHERE user_id = ? AND tab_id IS NULL').run(tabId, u.id);
+      db.prepare('UPDATE user_rss_cards SET tab_id = ? WHERE user_id = ? AND tab_id IS NULL').run(tabId, u.id);
+      db.prepare('UPDATE user_widgets SET tab_id = ? WHERE user_id = ? AND tab_id IS NULL').run(tabId, u.id);
+      db.prepare('UPDATE OR IGNORE user_added_categories SET tab_id = ? WHERE user_id = ? AND tab_id = 0').run(tabId, u.id);
+      db.prepare('UPDATE OR IGNORE user_card_preferences SET tab_id = ? WHERE user_id = ? AND tab_id = 0').run(tabId, u.id);
+    }
+  });
+  backfillTabs();
+}
+
+// Migration pour autoriser card_type = 'widget' dans user_card_preferences
+const ucpSchema = db
+  .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'user_card_preferences'")
+  .get();
+if (ucpSchema && ucpSchema.sql && !ucpSchema.sql.includes("'widget'")) {
+  db.exec(`
+    PRAGMA foreign_keys = OFF;
+    BEGIN;
+    CREATE TABLE user_card_preferences_new (
+      user_id INTEGER NOT NULL,
+      card_type TEXT NOT NULL CHECK(card_type IN ('category', 'rss', 'search_box', 'widget')),
+      card_id INTEGER NOT NULL,
+      col_span INTEGER NOT NULL CHECK(col_span BETWEEN 1 AND 3) DEFAULT 1,
+      tile_size TEXT CHECK(tile_size IS NULL OR tile_size IN ('mini', 'small', 'normal', 'large', 'xlarge')) DEFAULT NULL,
+      position INTEGER DEFAULT NULL,
+      PRIMARY KEY (user_id, card_type, card_id),
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    );
+    INSERT INTO user_card_preferences_new (user_id, card_type, card_id, col_span, tile_size, position)
+    SELECT user_id, card_type, card_id, col_span, tile_size, position FROM user_card_preferences;
+    DROP TABLE user_card_preferences;
+    ALTER TABLE user_card_preferences_new RENAME TO user_card_preferences;
+    COMMIT;
+    PRAGMA foreign_keys = ON;
+  `);
+}
 
 // Initialisation des étiquettes de langues par défaut si la table est vide
 const langCount = db.prepare('SELECT COUNT(*) AS count FROM language_tags').get().count;
@@ -383,6 +555,47 @@ function parseMinAge(value) {
 
 const ALLOWED_THEMES = ['dark', 'light'];
 const ALLOWED_TILE_SIZES = ['mini', 'small', 'normal', 'large', 'xlarge'];
+const ALLOWED_SIDEBAR_MODES = ['always', 'hidden', 'auto'];
+const DEFAULT_UI_PREFERENCES = {
+  card_radius: 16,
+  tile_radius: 12,
+  control_radius: 12,
+  show_topbar_labels: true,
+  sidebar_mode: 'always'
+};
+
+function normalizeRadius(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(32, Math.max(0, Math.round(n)));
+}
+
+function normalizeUiPreferences(raw) {
+  let obj = {};
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    obj = raw;
+  } else if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        obj = parsed;
+      }
+    } catch {
+      obj = {};
+    }
+  }
+  return {
+    card_radius: normalizeRadius(obj.card_radius, DEFAULT_UI_PREFERENCES.card_radius),
+    tile_radius: normalizeRadius(obj.tile_radius, DEFAULT_UI_PREFERENCES.tile_radius),
+    control_radius: normalizeRadius(obj.control_radius, DEFAULT_UI_PREFERENCES.control_radius),
+    show_topbar_labels:
+      obj.show_topbar_labels === undefined ? DEFAULT_UI_PREFERENCES.show_topbar_labels : Boolean(obj.show_topbar_labels),
+    sidebar_mode: ALLOWED_SIDEBAR_MODES.includes(obj.sidebar_mode)
+      ? obj.sidebar_mode
+      : DEFAULT_UI_PREFERENCES.sidebar_mode
+  };
+}
 
 function safeJsonParseArray(raw) {
   if (Array.isArray(raw)) return raw;
@@ -449,6 +662,7 @@ function serializeUser(row) {
     search_engine: row.search_engine,
     birth_date: row.birth_date || null,
     theme: row.theme === 'light' ? 'light' : 'dark',
+    ui_preferences: normalizeUiPreferences(row.ui_preferences),
     created_at: row.created_at
   };
 }
@@ -463,6 +677,10 @@ function serializeCategory(row, links = [], sites = [], extra = {}) {
     min_age: row.min_age === undefined ? null : row.min_age,
     is_shared: Boolean(row.is_shared),
     is_hidden: Boolean(extra.isHidden),
+    col_span: extra.colSpan || 1,
+    card_tile_size: extra.cardTileSize || null,
+    card_position: extra.cardPosition ?? null,
+    minimal_mode: Boolean(extra.minimalMode),
     position: row.position,
     created_at: row.created_at,
     links,
@@ -536,6 +754,10 @@ module.exports = {
   DB_PATH,
   ALLOWED_THEMES,
   ALLOWED_TILE_SIZES,
+  ALLOWED_SIDEBAR_MODES,
+  DEFAULT_UI_PREFERENCES,
+  normalizeUiPreferences,
+  ensureDefaultTab,
   serializeUser,
   serializeCategory,
   serializeLink,

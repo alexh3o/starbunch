@@ -17,6 +17,34 @@
   }
 }
 
+:root {
+  --sb-card-radius: 16px;
+  --sb-tile-radius: 12px;
+  --sb-control-radius: 12px;
+}
+
+.sb-card {
+  border-radius: var(--sb-card-radius);
+}
+
+.sb-card-header {
+  border-top-left-radius: var(--sb-card-radius);
+  border-top-right-radius: var(--sb-card-radius);
+}
+
+.sb-card-body {
+  border-bottom-left-radius: var(--sb-card-radius);
+  border-bottom-right-radius: var(--sb-card-radius);
+}
+
+.sb-tile {
+  border-radius: var(--sb-tile-radius);
+}
+
+.sb-control {
+  border-radius: var(--sb-control-radius);
+}
+
 .markdown-body {
   line-height: 1.45;
   word-break: break-word;

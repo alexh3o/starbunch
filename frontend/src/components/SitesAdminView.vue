@@ -8,6 +8,7 @@
         </p>
       </div>
       <button
+        v-if="isAdmin"
         type="button"
         class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 text-sm font-semibold transition-colors shrink-0"
         @click="showImportModal = true"
@@ -27,7 +28,7 @@
       <SiteForm
         :editing-site="editingSite"
         :categories="categories"
-        :default-shared="true"
+        :default-shared="isAdmin"
         @saved="onSiteSaved"
         @cancel="editingSite = null"
       />
@@ -71,6 +72,87 @@
           >
             Sans âge ({{ unassignedCount }})
           </button>
+
+          <!-- Filtre Type : Tous / Liens / RSS -->
+          <div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 p-0.5">
+            <button
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
+              :class="
+                typeFilter === 'all'
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              "
+              @click="typeFilter = 'all'"
+            >
+              Tous
+            </button>
+            <button
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
+              :class="
+                typeFilter === 'links'
+                  ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              "
+              @click="typeFilter = 'links'"
+            >
+              Liens ({{ linksCount }})
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
+              :class="
+                typeFilter === 'rss'
+                  ? 'bg-orange-500/15 text-orange-700 dark:text-orange-300 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-300'
+              "
+              @click="typeFilter = 'rss'"
+            >
+              <Rss class="w-3 h-3" />
+              <span>RSS ({{ rssCount }})</span>
+            </button>
+          </div>
+
+          <!-- Filtre Visibilité : Tous / Partagés / Privés -->
+          <div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 p-0.5">
+            <button
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
+              :class="
+                visibilityFilter === 'all'
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              "
+              @click="visibilityFilter = 'all'"
+            >
+              Tous
+            </button>
+            <button
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
+              :class="
+                visibilityFilter === 'shared'
+                  ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              "
+              @click="visibilityFilter = 'shared'"
+            >
+              Partagés ({{ sharedCount }})
+            </button>
+            <button
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
+              :class="
+                visibilityFilter === 'private'
+                  ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-300'
+              "
+              @click="visibilityFilter = 'private'"
+            >
+              Privés ({{ privateCount }})
+            </button>
+          </div>
 
           <select
             v-if="categories.length > 1"
@@ -198,6 +280,7 @@
         <header class="px-4 py-3 bg-slate-50 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
             <input
+              v-if="isAdmin"
               type="checkbox"
               :checked="isGroupAllSelected(group)"
               :indeterminate.prop="isGroupPartiallySelected(group)"
@@ -221,10 +304,19 @@
             v-for="site in group.sites"
             :key="site.id"
             class="px-4 py-3 flex flex-wrap items-center justify-between gap-3 transition-colors"
-            :class="selectedIds.has(site.id) ? 'bg-sky-500/5' : ''"
+            :class="
+              site.is_rss
+                ? selectedIds.has(site.id)
+                  ? 'bg-orange-500/15 border-l-4 border-l-orange-500'
+                  : 'bg-orange-50/70 dark:bg-orange-950/25 border-l-4 border-l-orange-500'
+                : selectedIds.has(site.id)
+                  ? 'bg-sky-500/5'
+                  : ''
+            "
           >
             <div class="flex items-center gap-3 min-w-0 flex-1">
               <input
+                v-if="isAdmin"
                 type="checkbox"
                 :checked="selectedIds.has(site.id)"
                 class="rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-950 text-sky-500 focus:ring-sky-500 shrink-0"
@@ -243,6 +335,20 @@
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ site.name }}</span>
+                  <span
+                    v-if="site.is_rss"
+                    class="shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30"
+                    title="Flux RSS"
+                  >
+                    <Rss class="w-2.5 h-2.5" />
+                    <span>RSS</span>
+                  </span>
+                  <span
+                    v-else
+                    class="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                  >
+                    Lien
+                  </span>
                   <span
                     v-if="site.is_shared === false"
                     class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
@@ -296,7 +402,11 @@
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
-              <div class="flex items-center gap-1" title="Âge minimum du site (laisser vide pour hériter de la catégorie)">
+              <div
+                v-if="isAdmin"
+                class="flex items-center gap-1"
+                title="Âge minimum du site (laisser vide pour hériter de la catégorie)"
+              >
                 <input
                   type="number"
                   min="0"
@@ -309,20 +419,28 @@
                   @keydown.enter="$event.target.blur()"
                 />
               </div>
-              <button
-                type="button"
-                class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 transition-colors"
-                @click="startEdit(site)"
+              <template v-if="canEditSite(site)">
+                <button
+                  type="button"
+                  class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                  @click="startEdit(site)"
+                >
+                  Modifier
+                </button>
+                <button
+                  type="button"
+                  class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-slate-300 dark:border-slate-700 hover:border-rose-500/40 text-xs text-rose-600 dark:text-rose-300 transition-colors"
+                  @click="removeSite(site)"
+                >
+                  Supprimer
+                </button>
+              </template>
+              <span
+                v-else
+                class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
               >
-                Modifier
-              </button>
-              <button
-                type="button"
-                class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-slate-300 dark:border-slate-700 hover:border-rose-500/40 text-xs text-rose-600 dark:text-rose-300 transition-colors"
-                @click="removeSite(site)"
-              >
-                Supprimer
-              </button>
+                Partagé
+              </span>
             </div>
           </li>
         </ul>
@@ -341,9 +459,14 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { FileText, Image as ImageIcon, Star } from 'lucide-vue-next';
+import { FileText, Image as ImageIcon, Rss, Star } from 'lucide-vue-next';
 import { api } from '../api/client';
-import { showToast } from '../stores/app';
+import { store, isAdmin, showToast } from '../stores/app';
+
+function canEditSite(site) {
+  if (isAdmin.value) return true;
+  return !site.is_shared && Number(site.owner_user_id) === Number(store.user?.id);
+}
 import SitesImportModal from './SitesImportModal.vue';
 import SiteForm from './SiteForm.vue';
 
@@ -356,6 +479,8 @@ const editingSite = ref(null);
 const showImportModal = ref(false);
 
 const ageFilter = ref('all');
+const typeFilter = ref('all');
+const visibilityFilter = ref('all');
 const categoryFilter = ref('');
 const languageFilter = ref('');
 const searchQuery = ref('');
@@ -393,6 +518,11 @@ const unassignedCount = computed(
   () => sites.value.filter((s) => s.effective_min_age === null || s.effective_min_age === undefined).length
 );
 
+const rssCount = computed(() => sites.value.filter((s) => Boolean(s.is_rss)).length);
+const linksCount = computed(() => sites.value.filter((s) => !s.is_rss).length);
+const sharedCount = computed(() => sites.value.filter((s) => s.is_shared !== false).length);
+const privateCount = computed(() => sites.value.filter((s) => s.is_shared === false).length);
+
 const availableLanguages = computed(() => {
   const set = new Set();
   for (const s of sites.value) {
@@ -410,6 +540,10 @@ const visibleSites = computed(() => {
     if (ageFilter.value === 'unassigned') {
       if (site.effective_min_age !== null && site.effective_min_age !== undefined) return false;
     }
+    if (typeFilter.value === 'links' && site.is_rss) return false;
+    if (typeFilter.value === 'rss' && !site.is_rss) return false;
+    if (visibilityFilter.value === 'shared' && site.is_shared === false) return false;
+    if (visibilityFilter.value === 'private' && site.is_shared !== false) return false;
     if (catId) {
       const catIds = (site.categories || []).map((c) => c.id);
       if (site.category_id !== catId && !catIds.includes(catId)) return false;
@@ -578,10 +712,19 @@ async function onInlineAgeChange(site, event) {
   }
 }
 
-async function onImported({ createdCount, skippedCount, defaultMinAge }) {
-  const parts = [`${createdCount} site${createdCount > 1 ? 's' : ''} importé${createdCount > 1 ? 's' : ''}`];
+async function onImported({ createdCount, updatedCount = 0, skippedCount, defaultMinAge }) {
+  const parts = [];
+  if (createdCount > 0) {
+    parts.push(`${createdCount} site${createdCount > 1 ? 's' : ''} créé${createdCount > 1 ? 's' : ''}`);
+  }
+  if (updatedCount > 0) {
+    parts.push(`${updatedCount} site${updatedCount > 1 ? 's' : ''} fusionné${updatedCount > 1 ? 's' : ''}`);
+  }
   if (skippedCount > 0) {
     parts.push(`${skippedCount} doublon${skippedCount > 1 ? 's' : ''} ignoré${skippedCount > 1 ? 's' : ''}`);
+  }
+  if (parts.length === 0) {
+    parts.push('Aucun changement');
   }
   showToast(`${parts.join(' · ')}.`, 'success');
 

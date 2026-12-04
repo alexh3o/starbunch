@@ -7,9 +7,15 @@
       <!-- Header -->
       <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
         <div>
-          <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Importer des sites (JSON)</h3>
+          <h3 class="text-lg font-semibold text-slate-900 dark:text-white">
+            {{ targetUser ? `Importer pour ${targetUser.display_name} (JSON)` : 'Importer des sites (JSON)' }}
+          </h3>
           <p class="text-xs text-slate-500 dark:text-slate-400">
-            Chargez un fichier JSON contenant une liste de sites (ex : <code class="text-sky-600 dark:text-sky-300">familylink-sites.json</code>).
+            {{
+              targetUser
+                ? 'Importez des sites et flux RSS au format JSON sur la page de ce membre (dédoublonnage et fusion par URL).'
+                : 'Chargez un fichier JSON contenant une liste de sites (ex : familylink-sites.json).'
+            }}
           </p>
         </div>
         <button
@@ -79,9 +85,14 @@
               </span>
               <span
                 v-if="duplicateCount > 0"
-                class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                class="px-2 py-0.5 rounded-md border"
+                :class="
+                  duplicateMode === 'merge'
+                    ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30'
+                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                "
               >
-                {{ duplicateCount }} doublon{{ duplicateCount > 1 ? 's' : '' }}
+                {{ duplicateCount }} {{ duplicateMode === 'merge' ? `à fusionner` : `doublon${duplicateCount > 1 ? 's' : ''}` }}
               </span>
               <span
                 v-if="invalidCount > 0"
@@ -186,16 +197,26 @@
               </div>
             </div>
 
-            <div class="sm:col-span-2 flex items-center gap-2.5 pt-1">
-              <input
-                id="skip-duplicates"
-                v-model="skipDuplicates"
-                type="checkbox"
-                class="rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500"
-                @change="onSkipDuplicatesToggle"
-              />
-              <label for="skip-duplicates" class="text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
-                Ignorer les doublons déjà présents dans le catalogue ou dans le fichier
+            <div class="sm:col-span-2 flex flex-wrap items-center gap-4 pt-1">
+              <label class="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  v-model="duplicateMode"
+                  type="radio"
+                  value="merge"
+                  class="border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500"
+                  @change="onDuplicateModeChange"
+                />
+                <span>Fusionner les doublons par URL (Partagé, âge max, toutes catégories/langues, champs remplis)</span>
+              </label>
+              <label class="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                <input
+                  v-model="duplicateMode"
+                  type="radio"
+                  value="skip"
+                  class="border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500"
+                  @change="onDuplicateModeChange"
+                />
+                <span>Ignorer les doublons déjà présents</span>
               </label>
             </div>
           </div>
@@ -269,9 +290,14 @@
                       </span>
                       <span
                         v-else-if="row.duplicateReason"
-                        class="inline-block px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                        class="inline-block px-2 py-0.5 rounded-md border"
+                        :class="
+                          duplicateMode === 'merge'
+                            ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30'
+                            : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
+                        "
                       >
-                        {{ row.duplicateReason }}
+                        {{ duplicateMode === 'merge' ? 'À fusionner' : row.duplicateReason }}
                       </span>
                       <span
                         v-else
@@ -334,6 +360,10 @@ const props = defineProps({
   existingUrls: {
     type: Array,
     default: () => []
+  },
+  targetUser: {
+    type: Object,
+    default: null
   }
 });
 
@@ -348,7 +378,7 @@ const importing = ref(false);
 
 const defaultCategory = ref(props.categories[0]?.name || 'Importés');
 const defaultMinAge = ref('');
-const skipDuplicates = ref(true);
+const duplicateMode = ref('merge');
 
 const catSuggestionsOpen = ref(false);
 const catHighlighted = ref(-1);
@@ -483,6 +513,17 @@ async function parseFile(file) {
       const rawAge = item?.min_age ?? item?.age_min ?? item?.age;
       const minAgeStr =
         rawAge !== undefined && rawAge !== null && rawAge !== '' ? String(rawAge) : '';
+      const primaryCategory = item?.primary_category ? String(item.primary_category).trim() : '';
+      const description = typeof item?.description === 'string' ? item.description : '';
+      const isShared = item?.is_shared;
+      const isRss = Boolean(item?.is_rss) || item?.type === 'rss';
+      const maxItems = item?.max_items;
+      const rawTabs = item?.tabs ?? item?.tab;
+      const tabs = Array.isArray(rawTabs)
+        ? rawTabs.map((t) => String(t || '').trim()).filter(Boolean)
+        : typeof rawTabs === 'string'
+          ? rawTabs.split(',').map((t) => t.trim()).filter(Boolean)
+          : [];
 
       let invalidReason = '';
       if (!item || typeof item !== 'object') {
@@ -512,11 +553,17 @@ async function parseFile(file) {
         url: normalizedUrl || String(rawUrl),
         category,
         categories,
+        primary_category: primaryCategory,
         languages,
         min_age: minAgeStr,
+        description,
+        is_shared: isShared,
+        is_rss: isRss,
+        max_items: maxItems,
+        tabs,
         invalidReason,
         duplicateReason,
-        selected: !invalidReason && (!skipDuplicates.value || !isDup)
+        selected: !invalidReason && (duplicateMode.value === 'merge' || !isDup)
       };
     });
 
@@ -529,17 +576,17 @@ async function parseFile(file) {
 
 function isRowSelectable(row) {
   if (row.invalidReason) return false;
-  if (skipDuplicates.value && row.duplicateReason) return false;
+  if (duplicateMode.value === 'skip' && row.duplicateReason) return false;
   return true;
 }
 
-function onSkipDuplicatesToggle() {
+function onDuplicateModeChange() {
   for (const row of rows.value) {
     if (row.invalidReason) {
       row.selected = false;
-    } else if (skipDuplicates.value && row.duplicateReason) {
+    } else if (duplicateMode.value === 'skip' && row.duplicateReason) {
       row.selected = false;
-    } else if (!row.duplicateReason) {
+    } else {
       row.selected = true;
     }
   }
@@ -594,25 +641,35 @@ async function submitImport() {
     };
     if (r.categories && r.categories.length > 0) item.categories = r.categories;
     else if (r.category) item.category = r.category;
+    if (r.primary_category) item.primary_category = r.primary_category;
     if (r.languages && r.languages.length > 0) item.languages = r.languages;
     if (r.min_age !== '' && r.min_age !== null) {
       item.min_age = Number(r.min_age);
     }
+    if (r.description) item.description = r.description;
+    if (r.is_shared !== undefined) item.is_shared = r.is_shared;
+    if (r.is_rss) item.is_rss = true;
+    if (r.max_items !== undefined && r.max_items !== null) item.max_items = r.max_items;
+    if (r.tabs && r.tabs.length > 0) item.tabs = r.tabs;
     return item;
   });
 
   importing.value = true;
   try {
-    const res = await api.bulkImportSites({
+    const requestPayload = {
       sites: payloadSites,
       default_category: catName,
       default_min_age: parsedDefaultAge,
-      skip_duplicates: skipDuplicates.value
-    });
+      duplicate_mode: duplicateMode.value
+    };
+    const res = props.targetUser
+      ? await api.importUserSites(props.targetUser.id, requestPayload)
+      : await api.bulkImportSites(requestPayload);
 
     emit('imported', {
-      createdCount: res.created_count,
-      skippedCount: res.skipped_count,
+      createdCount: res.created_count || 0,
+      updatedCount: res.updated_count || 0,
+      skippedCount: res.skipped_count || 0,
       defaultMinAge: parsedDefaultAge
     });
     emit('close');

@@ -5,14 +5,14 @@
       <div
         v-for="n in 3"
         :key="n"
-        class="h-48 rounded-2xl bg-white/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 animate-pulse"
+        class="h-48 sb-card bg-white/70 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 animate-pulse"
       />
     </div>
 
-    <!-- Aucune catégorie, boîte de recherche ni carte RSS -->
+    <!-- Aucune catégorie, boîte de recherche, carte RSS ni widget -->
     <div
-      v-else-if="store.categories.length === 0 && store.searchBoxes.length === 0 && store.rssCards.length === 0"
-      class="text-center py-20 px-6 rounded-2xl bg-white/80 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-800"
+      v-else-if="visibleCategories.length === 0 && store.searchBoxes.length === 0 && store.rssCards.length === 0 && store.widgets.length === 0"
+      class="text-center py-20 px-6 sb-card bg-white/80 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-800"
     >
       <div class="flex justify-center mb-3 text-slate-400 dark:text-slate-500">
         <FolderOpen class="w-10 h-10" />
@@ -38,66 +38,51 @@
     </div>
 
     <div v-else class="space-y-5">
-      <!-- Barre des catégories masquées (en mode édition) -->
+      <!-- Grille Masonry avec prise en charge de la largeur 1 à 3 colonnes -->
       <div
-        v-if="store.editMode && canEditCurrentProfile && hiddenCategories.length > 0"
-        class="flex flex-wrap items-center gap-2 px-4 py-3 rounded-2xl bg-slate-100/90 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 text-xs"
+        ref="boardContainerRef"
+        class="relative w-full"
+        :style="{ height: `${boardLayout.totalHeight}px` }"
       >
-        <span class="inline-flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300 mr-1">
-          <EyeOff class="w-3.5 h-3.5 text-slate-400" />
-          <span>Catégories masquées ({{ hiddenCategories.length }}) :</span>
-        </span>
-        <button
-          v-for="hiddenCat in hiddenCategories"
-          :key="hiddenCat.id"
-          type="button"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white dark:bg-slate-950 hover:bg-sky-500/10 border border-slate-300 dark:border-slate-700 hover:border-sky-500/40 text-slate-700 dark:text-slate-200 transition-colors"
-          title="Réafficher cette catégorie"
-          @click="toggleCategoryVisibility(hiddenCat, false)"
-        >
-          <span v-if="hiddenCat.icon">{{ hiddenCat.icon }}</span>
-          <span>{{ hiddenCat.name }}</span>
-          <Eye class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
-        </button>
-      </div>
-
-      <!-- Toutes les catégories sont masquées -->
-      <div
-        v-if="visibleCategories.length === 0 && store.searchBoxes.length === 0 && store.rssCards.length === 0"
-        class="text-center py-16 px-6 rounded-2xl bg-white/80 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-800"
-      >
-        <div class="flex justify-center mb-3 text-slate-400 dark:text-slate-500">
-          <EyeOff class="w-9 h-9" />
-        </div>
-        <h2 class="text-base font-semibold text-slate-900 dark:text-white">Toutes les catégories sont masquées</h2>
-        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          {{
-            store.editMode
-              ? 'Cliquez sur une catégorie ci-dessus pour la réafficher.'
-              : 'Activez le mode édition pour réafficher vos catégories.'
-          }}
-        </p>
-      </div>
-
-      <!-- Grille Masonry (colonnes indépendantes façon Home Assistant) -->
-      <div
-        v-else
-        class="grid gap-6 items-start"
-        :class="columnCount === 3 ? 'grid-cols-3' : columnCount === 2 ? 'grid-cols-2' : 'grid-cols-1'"
-      >
-        <div
-          v-for="(colItems, colIdx) in masonryColumns"
-          :key="colIdx"
-          class="flex flex-col gap-6 min-w-0"
-        >
-          <template v-for="boardItem in colItems" :key="boardItem.key">
+          <template v-for="(boardItem, boardIdx) in boardItems" :key="boardItem.key">
             <!-- Boîte de recherche simplifiée -->
             <section
               v-if="boardItem.kind === 'searchBox'"
-              class="rounded-2xl bg-white/90 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800/90 transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
+              :ref="(el) => observeCard(el, boardItem.key)"
+              class="group/card absolute min-w-0 sb-card bg-white/90 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800/90 transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
+              :style="cardPositionStyle(boardItem.key)"
             >
-              <div class="px-4 py-3.5 rounded-t-2xl border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2 bg-slate-50/90 dark:bg-slate-900/90">
-                <div class="flex items-center gap-2.5 min-w-0">
+              <div
+                v-if="!boardItem.data.minimal_mode"
+                class="px-4 py-3.5 sb-card-header border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2 bg-slate-50/90 dark:bg-slate-900/90"
+              >
+                <div class="flex items-center gap-2 min-w-0">
+                  <div
+                    v-if="store.editMode && canEditCurrentProfile"
+                    class="inline-flex items-center gap-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800/80 px-1 py-0.5 shrink-0"
+                  >
+                    <button
+                      type="button"
+                      :disabled="boardIdx === 0"
+                      class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                      title="Monter la carte"
+                      @click.stop="moveCard(boardIdx, -1)"
+                    >
+                      <ChevronUp class="w-3.5 h-3.5" />
+                    </button>
+                    <span class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 px-1 select-none">
+                      {{ boardIdx + 1 }}
+                    </span>
+                    <button
+                      type="button"
+                      :disabled="boardIdx === boardItems.length - 1"
+                      class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                      title="Descendre la carte"
+                      @click.stop="moveCard(boardIdx, 1)"
+                    >
+                      <ChevronDown class="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                   <div class="w-6 h-6 rounded-lg flex items-center justify-center overflow-hidden shrink-0 border border-slate-300/80 dark:border-slate-700/70">
                     <img
                       v-if="boardItem.data.favicon_url && !failedIcons[`sb-${boardItem.data.id}`]"
@@ -113,26 +98,82 @@
                 </div>
 
                 <button
-                  v-if="store.editMode && canEditCurrentProfile"
+                  v-if="canEditCurrentProfile"
                   type="button"
-                  class="p-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800/80 hover:bg-rose-500/20 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-300 transition-colors"
-                  title="Supprimer cette boîte de recherche"
-                  @click="removeSearchBox(boardItem.data)"
+                  class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+                  title="Modifier cette carte"
+                  @click.stop="openCardMenu($event, 'search_box', boardItem.data)"
                 >
-                  <Trash2 class="w-3.5 h-3.5" />
+                  <Pencil class="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div
+                v-if="boardItem.data.minimal_mode && canEditCurrentProfile"
+                class="absolute top-1.5 right-1.5 z-20 flex items-center gap-1 transition-opacity"
+                :class="store.editMode ? 'opacity-100' : 'opacity-0 group-hover/card:opacity-100 focus-within:opacity-100'"
+              >
+                <div
+                  v-if="store.editMode"
+                  class="inline-flex items-center gap-0.5 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700 px-1 py-0.5 shadow-sm"
+                >
+                  <button
+                    type="button"
+                    :disabled="boardIdx === 0"
+                    class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                    title="Monter la carte"
+                    @click.stop="moveCard(boardIdx, -1)"
+                  >
+                    <ChevronUp class="w-3.5 h-3.5" />
+                  </button>
+                  <span class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 px-1 select-none">
+                    {{ boardIdx + 1 }}
+                  </span>
+                  <button
+                    type="button"
+                    :disabled="boardIdx === boardItems.length - 1"
+                    class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                    title="Descendre la carte"
+                    @click.stop="moveCard(boardIdx, 1)"
+                  >
+                    <ChevronDown class="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  class="p-1.5 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white shadow-sm transition-colors"
+                  title="Modifier cette carte"
+                  @click.stop="openCardMenu($event, 'search_box', boardItem.data)"
+                >
+                  <Pencil class="w-3.5 h-3.5" />
                 </button>
               </div>
 
               <form class="p-3 flex items-center gap-2" @submit.prevent="submitSearchBox(boardItem.data)">
+                <div
+                  v-if="boardItem.data.minimal_mode"
+                  class="w-9 h-9 sb-control flex items-center justify-center overflow-hidden shrink-0 border border-slate-300/80 dark:border-slate-700/70 bg-slate-50 dark:bg-slate-950/70"
+                  :title="boardItem.data.name"
+                >
+                  <img
+                    v-if="boardItem.data.favicon_url && !failedIcons[`sb-${boardItem.data.id}`]"
+                    :src="boardItem.data.favicon_url"
+                    :alt="boardItem.data.name"
+                    class="w-full h-full object-cover"
+                    loading="lazy"
+                    @error="markIconFailed(`sb-${boardItem.data.id}`)"
+                  />
+                  <Search v-else class="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                </div>
                 <input
                   v-model="searchQueries[boardItem.data.id]"
                   type="text"
                   placeholder="Rechercher..."
-                  class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                  class="flex-1 min-w-0 px-3 py-2 sb-control bg-slate-50 dark:bg-slate-950/70 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
                 />
                 <button
                   type="submit"
-                  class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 text-sm font-semibold shrink-0 transition-colors"
+                  class="px-3.5 py-2 sb-control bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 text-sm font-semibold shrink-0 transition-colors"
                 >
                   Rechercher
                 </button>
@@ -142,10 +183,38 @@
             <!-- Carte RSS spéciale -->
             <section
               v-else-if="boardItem.kind === 'rssCard'"
-              class="rounded-2xl bg-white/90 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800/90 transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
+              :ref="(el) => observeCard(el, boardItem.key)"
+              class="absolute min-w-0 sb-card bg-white/90 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800/90 transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
+              :style="cardPositionStyle(boardItem.key)"
             >
-              <div class="px-4 py-3.5 rounded-t-2xl border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2 bg-slate-50/90 dark:bg-slate-900/90">
-                <div class="flex items-center gap-2.5 min-w-0">
+              <div class="px-4 py-3.5 sb-card-header border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2 bg-slate-50/90 dark:bg-slate-900/90">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div
+                    v-if="store.editMode && canEditCurrentProfile"
+                    class="inline-flex items-center gap-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800/80 px-1 py-0.5 shrink-0"
+                  >
+                    <button
+                      type="button"
+                      :disabled="boardIdx === 0"
+                      class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                      title="Monter la carte"
+                      @click.stop="moveCard(boardIdx, -1)"
+                    >
+                      <ChevronUp class="w-3.5 h-3.5" />
+                    </button>
+                    <span class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 px-1 select-none">
+                      {{ boardIdx + 1 }}
+                    </span>
+                    <button
+                      type="button"
+                      :disabled="boardIdx === boardItems.length - 1"
+                      class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                      title="Descendre la carte"
+                      @click.stop="moveCard(boardIdx, 1)"
+                    >
+                      <ChevronDown class="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                   <div class="w-6 h-6 rounded-lg flex items-center justify-center overflow-hidden shrink-0 border border-slate-300/80 dark:border-slate-700/70 bg-white dark:bg-slate-950">
                     <img
                       v-if="boardItem.data.favicon_url && !failedIcons[`rss-${boardItem.data.id}`]"
@@ -174,13 +243,13 @@
                     />
                   </button>
                   <button
-                    v-if="store.editMode && canEditCurrentProfile"
+                    v-if="canEditCurrentProfile"
                     type="button"
-                    class="p-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800/80 hover:bg-rose-500/20 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-300 transition-colors"
-                    title="Supprimer cette carte RSS"
-                    @click="removeRssCard(boardItem.data)"
+                    class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+                    title="Modifier cette carte"
+                    @click.stop="openCardMenu($event, 'rss', boardItem.data)"
                   >
-                    <Trash2 class="w-3.5 h-3.5" />
+                    <Pencil class="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
@@ -228,24 +297,129 @@
               </div>
             </section>
 
+            <!-- Carte Widget (Horloge / Météo) -->
+            <section
+              v-else-if="boardItem.kind === 'widget'"
+              :ref="(el) => observeCard(el, boardItem.key)"
+              class="group/card absolute min-w-0 sb-card bg-white/90 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800/90 transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
+              :style="cardPositionStyle(boardItem.key)"
+            >
+              <div
+                v-if="!boardItem.data.minimal_mode"
+                class="px-4 py-3.5 sb-card-header border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2 bg-slate-50/90 dark:bg-slate-900/90"
+              >
+                <div class="flex items-center gap-2 min-w-0">
+                  <div
+                    v-if="store.editMode && canEditCurrentProfile"
+                    class="inline-flex items-center gap-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800/80 px-1 py-0.5 shrink-0"
+                  >
+                    <button
+                      type="button"
+                      :disabled="boardIdx === 0"
+                      class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                      title="Monter la carte"
+                      @click.stop="moveCard(boardIdx, -1)"
+                    >
+                      <ChevronUp class="w-3.5 h-3.5" />
+                    </button>
+                    <span class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 px-1 select-none">
+                      {{ boardIdx + 1 }}
+                    </span>
+                    <button
+                      type="button"
+                      :disabled="boardIdx === boardItems.length - 1"
+                      class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                      title="Descendre la carte"
+                      @click.stop="moveCard(boardIdx, 1)"
+                    >
+                      <ChevronDown class="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border border-slate-300/80 dark:border-slate-700/70 bg-white dark:bg-slate-950">
+                    <Clock v-if="boardItem.data.widget_type === 'clock'" class="w-3.5 h-3.5 text-violet-500" />
+                    <CloudSun v-else class="w-3.5 h-3.5 text-amber-500" />
+                  </div>
+                  <h2 class="text-base font-semibold text-slate-900 dark:text-white truncate">
+                    {{ boardItem.data.title || (boardItem.data.widget_type === 'clock' ? 'Horloge' : boardItem.data.config?.city || 'Météo') }}
+                  </h2>
+                </div>
+
+                <button
+                  v-if="canEditCurrentProfile"
+                  type="button"
+                  class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+                  title="Modifier ce widget"
+                  @click.stop="openCardMenu($event, 'widget', boardItem.data)"
+                >
+                  <Pencil class="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div
+                v-if="boardItem.data.minimal_mode && canEditCurrentProfile"
+                class="absolute top-1.5 right-1.5 z-20 flex items-center gap-1 transition-opacity"
+                :class="store.editMode ? 'opacity-100' : 'opacity-0 group-hover/card:opacity-100 focus-within:opacity-100'"
+              >
+                <div
+                  v-if="store.editMode"
+                  class="inline-flex items-center gap-0.5 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700 px-1 py-0.5 shadow-sm"
+                >
+                  <button
+                    type="button"
+                    :disabled="boardIdx === 0"
+                    class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                    title="Monter la carte"
+                    @click.stop="moveCard(boardIdx, -1)"
+                  >
+                    <ChevronUp class="w-3.5 h-3.5" />
+                  </button>
+                  <span class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 px-1 select-none">
+                    {{ boardIdx + 1 }}
+                  </span>
+                  <button
+                    type="button"
+                    :disabled="boardIdx === boardItems.length - 1"
+                    class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                    title="Descendre la carte"
+                    @click.stop="moveCard(boardIdx, 1)"
+                  >
+                    <ChevronDown class="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  class="p-1.5 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white shadow-sm transition-colors"
+                  title="Modifier ce widget"
+                  @click.stop="openCardMenu($event, 'widget', boardItem.data)"
+                >
+                  <Pencil class="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <ClockWidgetCard
+                v-if="boardItem.data.widget_type === 'clock'"
+                :widget="boardItem.data"
+              />
+              <WeatherWidgetCard
+                v-else-if="boardItem.data.widget_type === 'weather'"
+                :widget="boardItem.data"
+                @loaded="scheduleBoardMeasure"
+              />
+            </section>
+
             <!-- Boîte de catégorie -->
             <section
               v-else
               v-for="category in [boardItem.data]"
               :key="category.id"
-            :ref="(el) => observeCard(el, category.id)"
-            :draggable="store.editMode && canEditCategory(category)"
-            class="rounded-2xl bg-white/90 dark:bg-slate-900/75 border transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
-            :style="categoryStyle(category)"
+            :ref="(el) => observeCard(el, boardItem.key)"
+            class="group/card absolute min-w-0 sb-card bg-white/90 dark:bg-slate-900/75 border transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
+            :style="[categoryStyle(category), cardPositionStyle(boardItem.key)]"
             :class="[
-              dragOverCategoryId === category.id && dragState.type === 'category'
-                ? 'border-sky-400 ring-2 ring-sky-500/40 scale-[1.01]'
-                : dragOverCategoryId === category.id && (dragState.type === 'link' || dragState.type === 'site')
-                  ? 'border-emerald-400 ring-2 ring-emerald-500/30'
-                  : 'border-slate-200 dark:border-slate-800/90',
-              dragState.type === 'category' && dragState.id === category.id ? 'opacity-50' : ''
+              dragOverCategoryId === category.id && (dragState.type === 'link' || dragState.type === 'site')
+                ? 'border-emerald-400 ring-2 ring-emerald-500/30'
+                : 'border-slate-200 dark:border-slate-800/90'
             ]"
-            @dragstart="onCategoryDragStart($event, category)"
             @dragover.prevent="onCategoryDragOver($event, category)"
             @dragleave="onCategoryDragLeave($event, category)"
             @drop.prevent="onCategoryDrop($event, category)"
@@ -253,17 +427,36 @@
           >
             <!-- En-tête de catégorie -->
             <div
-              class="px-4 py-3.5 rounded-t-2xl border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2 bg-slate-50/90 dark:bg-slate-900/90"
-              :class="store.editMode && canEditCategory(category) ? 'cursor-grab active:cursor-grabbing' : ''"
+              v-if="!category.minimal_mode"
+              class="px-4 py-3.5 sb-card-header border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2 bg-slate-50/90 dark:bg-slate-900/90"
             >
               <div class="flex items-center gap-2 min-w-0">
-                <span
-                  v-if="store.editMode && canEditCategory(category)"
-                  class="text-slate-400 dark:text-slate-500 select-none shrink-0"
-                  title="Glisser pour réordonner la catégorie"
+                <div
+                  v-if="store.editMode && canEditCurrentProfile"
+                  class="inline-flex items-center gap-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800/80 px-1 py-0.5 shrink-0"
                 >
-                  <GripVertical class="w-4 h-4" />
-                </span>
+                  <button
+                    type="button"
+                    :disabled="boardIdx === 0"
+                    class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                    title="Monter la carte"
+                    @click.stop="moveCard(boardIdx, -1)"
+                  >
+                    <ChevronUp class="w-3.5 h-3.5" />
+                  </button>
+                  <span class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 px-1 select-none">
+                    {{ boardIdx + 1 }}
+                  </span>
+                  <button
+                    type="button"
+                    :disabled="boardIdx === boardItems.length - 1"
+                    class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                    title="Descendre la carte"
+                    @click.stop="moveCard(boardIdx, 1)"
+                  >
+                    <ChevronDown class="w-3.5 h-3.5" />
+                  </button>
+                </div>
                 <span v-if="category.icon" class="text-lg leading-none shrink-0">{{ category.icon }}</span>
                 <h2 class="text-base font-semibold text-slate-900 dark:text-white truncate">{{ category.name }}</h2>
                 <span
@@ -275,75 +468,65 @@
               </div>
 
               <div class="flex items-center gap-1 shrink-0">
-                <!-- Taille globale des tuiles de la catégorie -->
                 <button
-                  v-if="categoryItems(category).length > 0"
-                  type="button"
-                  class="p-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800/80 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-colors"
-                  title="Taille d'affichage de toute la catégorie"
-                  @click.stop="openSizeMenu($event, { kind: 'category', category })"
-                >
-                  <LayoutGrid class="w-3.5 h-3.5" />
-                </button>
-
-                <!-- Choix des sites du catalogue visibles (icône + Lucide) -->
-                <button
-                  v-if="canEditCurrentProfile && (category.is_shared || canEditCategory(category))"
-                  type="button"
-                  class="p-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800/80 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white transition-colors"
-                  title="Choisir les sites affichés"
-                  @click.stop="$emit('select-sites', category)"
-                >
-                  <Plus class="w-3.5 h-3.5" />
-                </button>
-
-                <!-- Masquer la catégorie (en mode édition pour tout utilisateur) -->
-                <button
-                  v-if="store.editMode && canEditCurrentProfile"
+                  v-if="canEditCurrentProfile"
                   type="button"
                   class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-                  title="Masquer cette catégorie"
-                  @click.stop="toggleCategoryVisibility(category, true)"
+                  title="Modifier cette carte"
+                  @click.stop="openCardMenu($event, 'category', category)"
                 >
-                  <EyeOff class="w-3.5 h-3.5" />
+                  <Pencil class="w-3.5 h-3.5" />
                 </button>
-
-                <!-- Boutons d'édition catégorie -->
-                <template v-if="store.editMode && canEditCategory(category)">
-                  <button
-                    type="button"
-                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-700 dark:text-sky-300 text-xs font-medium transition-colors"
-                    title="Ajouter un lien"
-                    @click.stop="$emit('add-link', category)"
-                  >
-                    <Plus class="w-3.5 h-3.5" />
-                    <span>Lien</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-                    title="Modifier la catégorie"
-                    @click.stop="$emit('edit-category', category)"
-                  >
-                    <Pencil class="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    class="p-1.5 rounded-lg hover:bg-rose-500/20 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 transition-colors"
-                    title="Supprimer la catégorie"
-                    @click.stop="confirmDeleteCategory(category)"
-                  >
-                    <Trash2 class="w-3.5 h-3.5" />
-                  </button>
-                </template>
               </div>
             </div>
 
+            <!-- Barre d'actions flottante en mode minimal -->
+            <div
+              v-if="category.minimal_mode && canEditCurrentProfile"
+              class="absolute top-1.5 right-1.5 z-20 flex items-center gap-1 transition-opacity"
+              :class="store.editMode ? 'opacity-100' : 'opacity-0 group-hover/card:opacity-100 focus-within:opacity-100'"
+            >
+              <div
+                v-if="store.editMode"
+                class="inline-flex items-center gap-0.5 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700 px-1 py-0.5 shadow-sm"
+              >
+                <button
+                  type="button"
+                  :disabled="boardIdx === 0"
+                  class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                  title="Monter la carte"
+                  @click.stop="moveCard(boardIdx, -1)"
+                >
+                  <ChevronUp class="w-3.5 h-3.5" />
+                </button>
+                <span class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 px-1 select-none">
+                  {{ boardIdx + 1 }}
+                </span>
+                <button
+                  type="button"
+                  :disabled="boardIdx === boardItems.length - 1"
+                  class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                  title="Descendre la carte"
+                  @click.stop="moveCard(boardIdx, 1)"
+                >
+                  <ChevronDown class="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <button
+                type="button"
+                class="p-1.5 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white shadow-sm transition-colors"
+                title="Modifier cette carte"
+                @click.stop="openCardMenu($event, 'category', category)"
+              >
+                <Pencil class="w-3.5 h-3.5" />
+              </button>
+            </div>
+
             <!-- Grille responsive des tuiles -->
-            <div class="p-3 rounded-b-2xl flex flex-wrap gap-2 content-start min-h-[76px]">
+            <div class="p-3 sb-card-body flex flex-wrap gap-2 content-start min-h-[76px]">
               <div
                 v-if="categoryItems(category).length === 0"
-                class="w-full py-5 px-3 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-800 text-xs text-slate-500"
+                class="w-full py-5 px-3 text-center sb-tile border border-dashed border-slate-300 dark:border-slate-800 text-xs text-slate-500"
               >
                 {{
                   store.editMode && canEditCategory(category)
@@ -358,9 +541,9 @@
                 v-for="entry in categoryItems(category)"
                 :key="`${entry.type}-${entry.item.id}`"
                 :draggable="isEntryDraggable(entry, category)"
-                class="group relative rounded-xl border transition-all duration-150 overflow-hidden"
+                class="group relative sb-tile border transition-all duration-150 overflow-hidden"
                 :class="[
-                  tileSizeClass(entry.item.tile_size),
+                  tileSizeClass(entry.item.tile_size, category),
                   isEntryDraggable(entry, category)
                     ? 'bg-slate-50 dark:bg-slate-950/60 border-slate-300 dark:border-slate-800 cursor-grab active:cursor-grabbing hover:border-slate-400 dark:hover:border-slate-600'
                     : 'bg-slate-50/80 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:border-sky-500/50',
@@ -372,6 +555,7 @@
                     ? 'opacity-40'
                     : ''
                 ]"
+                :style="tileSizeStyle(entry.item.tile_size, category)"
                 :title="tileTooltip(entry)"
                 @dragstart.stop="onEntryDragStart($event, entry, category)"
                 @dragover.prevent.stop="onEntryDragOver($event, entry, category)"
@@ -692,9 +876,200 @@
         </div>
           </section>
           </template>
-        </div>
       </div>
     </div>
+
+    <!-- Menu contextuel unifié "Modifier" pour les cartes -->
+    <Teleport to="body">
+      <div
+        v-if="cardMenu.open"
+        class="fixed inset-0 z-40"
+        @click="closeCardMenu"
+        @contextmenu.prevent="closeCardMenu"
+      />
+      <div
+        v-if="cardMenu.open"
+        class="fixed z-50 w-60 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl py-1.5 text-xs"
+        :style="{ top: `${cardMenu.top}px`, left: `${cardMenu.left}px` }"
+      >
+        <div class="px-3 py-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 mb-1 truncate">
+          Modifier : {{ cardMenu.data?.title || cardMenu.data?.name }}
+        </div>
+
+        <!-- Entrée spécifique aux widgets -->
+        <button
+          v-if="cardMenu.cardType === 'widget' && cardMenu.data"
+          type="button"
+          class="w-full px-3 py-2 text-left flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          @click="onCardMenuEditWidget"
+        >
+          <Pencil class="w-3.5 h-3.5 text-sky-500" />
+          <span>Configurer le widget</span>
+        </button>
+
+        <!-- Entrées spécifiques aux cartes Catégorie -->
+        <template v-if="cardMenu.cardType === 'category' && cardMenu.data">
+          <button
+            v-if="cardMenu.data.is_shared || canEditCategory(cardMenu.data)"
+            type="button"
+            class="w-full px-3 py-2 text-left flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            @click="onCardMenuSelectSites"
+          >
+            <Plus class="w-3.5 h-3.5 text-slate-400" />
+            <span>Choisir les sites affichés</span>
+          </button>
+
+          <button
+            v-if="canEditCategory(cardMenu.data)"
+            type="button"
+            class="w-full px-3 py-2 text-left flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            @click="onCardMenuAddLink"
+          >
+            <Plus class="w-3.5 h-3.5 text-sky-500" />
+            <span>Ajouter un lien</span>
+          </button>
+
+          <button
+            v-if="canEditCategory(cardMenu.data)"
+            type="button"
+            class="w-full px-3 py-2 text-left flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            @click="onCardMenuRename"
+          >
+            <Pencil class="w-3.5 h-3.5 text-slate-400" />
+            <span>Modifier la catégorie</span>
+          </button>
+
+          <!-- Sous-menu Taille pour la carte -->
+          <div class="relative">
+            <button
+              type="button"
+              class="w-full px-3 py-2 text-left flex items-center justify-between gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              @click="cardMenu.subMenu = cardMenu.subMenu === 'tileSize' ? null : 'tileSize'"
+            >
+              <span class="flex items-center gap-2">
+                <LayoutGrid class="w-3.5 h-3.5 text-slate-400" />
+                <span>Taille pour la carte</span>
+              </span>
+              <ChevronRight class="w-3.5 h-3.5 text-slate-400" />
+            </button>
+            <div
+              v-if="cardMenu.subMenu === 'tileSize'"
+              class="mx-2 my-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 py-1"
+            >
+              <button
+                v-for="opt in TILE_SIZE_OPTIONS"
+                :key="opt.value"
+                type="button"
+                class="w-full px-3 py-1.5 text-left flex items-center justify-between gap-2 transition-colors"
+                :class="
+                  cardMenu.data.card_tile_size === opt.value
+                    ? 'bg-sky-500/15 text-sky-700 dark:text-sky-200 font-semibold'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                "
+                @click="applyCardTileSize(cardMenu.data, opt.value)"
+              >
+                <span>{{ opt.label }}</span>
+                <span class="text-[10px] text-slate-400 dark:text-slate-500">{{ opt.hint }}</span>
+              </button>
+            </div>
+          </div>
+        </template>
+
+        <!-- Entrée spécifique aux cartes RSS -->
+        <div v-if="cardMenu.cardType === 'rss' && cardMenu.data" class="relative">
+          <button
+            type="button"
+            class="w-full px-3 py-2 text-left flex items-center justify-between gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            @click="cardMenu.subMenu = cardMenu.subMenu === 'rssLimit' ? null : 'rssLimit'"
+          >
+            <span class="flex items-center gap-2">
+              <Rss class="w-3.5 h-3.5 text-orange-500" />
+              <span>Nombre d'articles ({{ cardMenu.data.max_items || 15 }})</span>
+            </span>
+            <ChevronRight class="w-3.5 h-3.5 text-slate-400" />
+          </button>
+          <div
+            v-if="cardMenu.subMenu === 'rssLimit'"
+            class="mx-2 my-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 py-1"
+          >
+            <button
+              v-for="n in [5, 10, 15, 20, 30]"
+              :key="n"
+              type="button"
+              class="w-full px-3 py-1.5 text-left flex items-center justify-between gap-2 transition-colors"
+              :class="
+                (cardMenu.data.max_items || 15) === n
+                  ? 'bg-orange-500/15 text-orange-700 dark:text-orange-200 font-semibold'
+                  : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+              "
+              @click="applyRssMaxItems(cardMenu.data, n)"
+            >
+              <span>{{ n }} articles</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mode Minimal (Recherche, Météo, Horloge, Liens) -->
+        <button
+          v-if="['search_box', 'widget', 'category'].includes(cardMenu.cardType) && cardMenu.data"
+          type="button"
+          class="w-full px-3 py-2 text-left flex items-center justify-between gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          @click="toggleCardMinimalMode(cardMenu.cardType, cardMenu.data)"
+        >
+          <span class="flex items-center gap-2">
+            <Minimize2 class="w-3.5 h-3.5 text-slate-400" />
+            <span>Mode Minimal</span>
+          </span>
+          <Check v-if="cardMenu.data.minimal_mode" class="w-3.5 h-3.5 text-sky-500" />
+        </button>
+
+        <!-- Sous-menu Largeur (1 à 3 colonnes) pour tous les types de cartes -->
+        <div class="relative">
+          <button
+            type="button"
+            class="w-full px-3 py-2 text-left flex items-center justify-between gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            @click="cardMenu.subMenu = cardMenu.subMenu === 'width' ? null : 'width'"
+          >
+            <span class="flex items-center gap-2">
+              <Columns3 class="w-3.5 h-3.5 text-slate-400" />
+              <span>Largeur ({{ cardMenu.data?.col_span || 1 }} col.)</span>
+            </span>
+            <ChevronRight class="w-3.5 h-3.5 text-slate-400" />
+          </button>
+          <div
+            v-if="cardMenu.subMenu === 'width'"
+            class="mx-2 my-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 py-1"
+          >
+            <button
+              v-for="w in [1, 2, 3]"
+              :key="w"
+              type="button"
+              class="w-full px-3 py-1.5 text-left flex items-center justify-between gap-2 transition-colors"
+              :class="
+                (cardMenu.data?.col_span || 1) === w
+                  ? 'bg-sky-500/15 text-sky-700 dark:text-sky-200 font-semibold'
+                  : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+              "
+              @click="applyCardWidth(cardMenu.cardType, cardMenu.data, w)"
+            >
+              <span>{{ w }} {{ w === 1 ? 'colonne' : 'colonnes' }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="my-1 border-t border-slate-100 dark:border-slate-800" />
+
+        <!-- Supprimer cette carte (sans jamais supprimer les liens) -->
+        <button
+          type="button"
+          class="w-full px-3 py-2 text-left flex items-center gap-2 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors"
+          @click="onCardMenuDelete"
+        >
+          <Trash2 class="w-3.5 h-3.5" />
+          <span>Supprimer cette carte</span>
+        </button>
+      </div>
+    </Teleport>
 
     <!-- Menu flottant de sélection de taille -->
     <Teleport to="body">
@@ -763,12 +1138,15 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Columns3,
   ExternalLink,
-  Eye,
-  EyeOff,
   FolderOpen,
-  GripVertical,
   LayoutGrid,
+  Minimize2,
   Pencil,
   Plus,
   RefreshCw,
@@ -776,7 +1154,9 @@ import {
   Search,
   Trash2,
   X,
-  ZoomIn
+  ZoomIn,
+  Clock,
+  CloudSun
 } from 'lucide-vue-next';
 import { api } from '../api/client';
 import {
@@ -787,11 +1167,14 @@ import {
   loadCategories,
   loadSearchBoxes,
   loadRssCards,
+  loadWidgets,
   showToast
 } from '../stores/app';
 import { renderMarkdown } from '../utils/markdown';
+import ClockWidgetCard from './ClockWidgetCard.vue';
+import WeatherWidgetCard from './WeatherWidgetCard.vue';
 
-defineEmits(['add-card', 'add-category', 'add-search-box', 'edit-category', 'add-link', 'edit-link', 'select-sites']);
+const emit = defineEmits(['add-card', 'add-category', 'add-search-box', 'edit-category', 'add-link', 'edit-link', 'select-sites', 'edit-widget']);
 
 const TILE_SIZE_OPTIONS = [
   { value: 'mini', label: 'Mini', hint: 'Icône seule' },
@@ -839,7 +1222,13 @@ const dragOverSiteId = ref(null);
 // VISIBILITÉ & AGENCEMENT MASONRY (COLONNES INDÉPENDANTES)
 // ============================================================================
 const visibleCategories = computed(() => store.categories.filter((c) => !c.is_hidden));
-const hiddenCategories = computed(() => store.categories.filter((c) => c.is_hidden));
+
+function colSpanClass(colSpan) {
+  const effective = Math.min(Math.max(1, Number(colSpan) || 1), columnCount.value);
+  if (effective === 3) return 'col-span-3';
+  if (effective === 2) return 'col-span-2';
+  return 'col-span-1';
+}
 
 function getColumnCount() {
   if (typeof window === 'undefined') return 3;
@@ -849,6 +1238,8 @@ function getColumnCount() {
 }
 
 const columnCount = ref(getColumnCount());
+const boardContainerRef = ref(null);
+const boardWidth = ref(0);
 const cardHeights = reactive({});
 const observedElements = new Map();
 let resizeObserver = null;
@@ -858,22 +1249,37 @@ function handleWindowResize() {
   if (next !== columnCount.value) {
     columnCount.value = next;
   }
+  if (boardContainerRef.value) {
+    boardWidth.value = boardContainerRef.value.clientWidth;
+  }
 }
 
-function observeCard(el, categoryId) {
-  const prevEl = observedElements.get(categoryId);
+function observeCard(el, cardKey) {
+  const prevEl = observedElements.get(cardKey);
   if (prevEl && prevEl !== el && resizeObserver) {
     resizeObserver.unobserve(prevEl);
-    observedElements.delete(categoryId);
+    observedElements.delete(cardKey);
   }
   if (el) {
-    el.dataset.categoryId = String(categoryId);
-    observedElements.set(categoryId, el);
+    el.dataset.cardKey = String(cardKey);
+    observedElements.set(cardKey, el);
     if (resizeObserver) {
       resizeObserver.observe(el);
     }
   }
 }
+
+watch(boardContainerRef, (el, prevEl) => {
+  if (prevEl && resizeObserver) {
+    resizeObserver.unobserve(prevEl);
+  }
+  if (el) {
+    boardWidth.value = el.clientWidth;
+    if (resizeObserver) {
+      resizeObserver.observe(el);
+    }
+  }
+});
 
 function estimateCardHeight(category) {
   const items = categoryItems(category);
@@ -908,46 +1314,121 @@ function estimateCardHeight(category) {
   return total;
 }
 
-const masonryColumns = computed(() => {
-  const count = columnCount.value;
-  const cols = Array.from({ length: count }, () => []);
-  const heights = new Array(count).fill(0);
-
+const boardItems = computed(() => {
+  const items = [];
+  let idx = 0;
   for (const sb of store.searchBoxes) {
-    let minIdx = 0;
-    for (let i = 1; i < count; i += 1) {
-      if (heights[i] < heights[minIdx]) {
-        minIdx = i;
-      }
-    }
-    cols[minIdx].push({ kind: 'searchBox', key: `sb-${sb.id}`, data: sb });
-    heights[minIdx] += 130 + 24;
+    items.push({ kind: 'searchBox', cardType: 'search_box', key: `sb-${sb.id}`, data: sb, defaultOrder: idx++ });
   }
-
   for (const rss of store.rssCards) {
-    let minIdx = 0;
-    for (let i = 1; i < count; i += 1) {
-      if (heights[i] < heights[minIdx]) {
-        minIdx = i;
-      }
-    }
-    cols[minIdx].push({ kind: 'rssCard', key: `rss-${rss.id}`, data: rss });
-    heights[minIdx] += 320 + 24;
+    items.push({ kind: 'rssCard', cardType: 'rss', key: `rss-${rss.id}`, data: rss, defaultOrder: idx++ });
   }
-
+  for (const widget of store.widgets) {
+    items.push({ kind: 'widget', cardType: 'widget', key: `widget-${widget.id}`, data: widget, defaultOrder: idx++ });
+  }
   for (const cat of visibleCategories.value) {
-    let minIdx = 0;
-    for (let i = 1; i < count; i += 1) {
-      if (heights[i] < heights[minIdx]) {
-        minIdx = i;
+    items.push({ kind: 'category', cardType: 'category', key: `cat-${cat.id}`, data: cat, defaultOrder: idx++ });
+  }
+  items.sort((a, b) => {
+    const posA = a.data.card_position !== null && a.data.card_position !== undefined ? Number(a.data.card_position) : 100000 + a.defaultOrder;
+    const posB = b.data.card_position !== null && b.data.card_position !== undefined ? Number(b.data.card_position) : 100000 + b.defaultOrder;
+    return posA - posB || a.defaultOrder - b.defaultOrder;
+  });
+  return items;
+});
+
+async function moveCard(index, delta) {
+  const targetIndex = index + delta;
+  const list = [...boardItems.value];
+  if (targetIndex < 0 || targetIndex >= list.length) return;
+
+  const [moved] = list.splice(index, 1);
+  list.splice(targetIndex, 0, moved);
+
+  const prevPositions = list.map((item) => item.data.card_position);
+  list.forEach((item, pos) => {
+    item.data.card_position = pos;
+  });
+
+  const targetUserId = isAdmin.value ? store.activeProfileId : undefined;
+  try {
+    await api.reorderCards({
+      user_id: targetUserId,
+      tab_id: store.activeTabId,
+      items: list.map((item, pos) => ({
+        card_type: item.cardType,
+        card_id: item.data.id,
+        position: pos
+      }))
+    });
+  } catch (err) {
+    list.forEach((item, i) => {
+      item.data.card_position = prevPositions[i];
+    });
+    showToast(err.message || 'Impossible de réorganiser les cartes.', 'error');
+  }
+}
+
+function estimateBoardItemHeight(boardItem) {
+  if (boardItem.kind === 'searchBox') return 130;
+  if (boardItem.kind === 'rssCard') return 320;
+  if (boardItem.kind === 'widget') {
+    return boardItem.data?.widget_type === 'weather' ? 240 : 200;
+  }
+  return estimateCardHeight(boardItem.data);
+}
+
+const boardLayout = computed(() => {
+  const count = columnCount.value;
+  const gap = 24;
+  const totalWidth = boardWidth.value || 1200;
+  const colWidth = Math.max(200, (totalWidth - gap * (count - 1)) / count);
+  const colHeights = new Array(count).fill(0);
+  const positions = {};
+
+  for (const boardItem of boardItems.value) {
+    const span = Math.min(Math.max(1, Number(boardItem.data?.col_span) || 1), count);
+    let bestCol = 0;
+    let bestTop = Infinity;
+
+    for (let c = 0; c <= count - span; c += 1) {
+      let windowMax = 0;
+      for (let k = c; k < c + span; k += 1) {
+        if (colHeights[k] > windowMax) windowMax = colHeights[k];
+      }
+      if (windowMax < bestTop) {
+        bestTop = windowMax;
+        bestCol = c;
       }
     }
-    cols[minIdx].push({ kind: 'category', key: `cat-${cat.id}`, data: cat });
-    heights[minIdx] += (cardHeights[cat.id] || estimateCardHeight(cat)) + 24;
+
+    const left = bestCol * (colWidth + gap);
+    const width = span * colWidth + (span - 1) * gap;
+    const h = cardHeights[boardItem.key] || estimateBoardItemHeight(boardItem);
+
+    positions[boardItem.key] = {
+      top: `${bestTop}px`,
+      left: `${left}px`,
+      width: `${width}px`
+    };
+
+    const nextBottom = bestTop + h + gap;
+    for (let k = bestCol; k < bestCol + span; k += 1) {
+      colHeights[k] = nextBottom;
+    }
   }
 
-  return cols;
+  const maxH = Math.max(0, ...colHeights);
+  return {
+    positions,
+    colWidth,
+    totalHeight: maxH > gap ? maxH - gap : maxH
+  };
 });
+
+function cardPositionStyle(key) {
+  return boardLayout.value.positions[key] || { top: '0px', left: '0px', width: '100%' };
+}
 
 const searchQueries = reactive({});
 
@@ -990,6 +1471,16 @@ async function fetchRssCardItems(rssCard, forceRefresh = false) {
   }
 }
 
+async function removeWidget(widget) {
+  try {
+    await api.deleteWidget(widget.id);
+    await loadWidgets();
+    showToast('Widget supprimé.', 'success');
+  } catch (err) {
+    showToast(err.message || 'Impossible de supprimer le widget.', 'error');
+  }
+}
+
 async function removeRssCard(rssCard) {
   try {
     await api.deleteRssCard(rssCard.id);
@@ -1015,18 +1506,31 @@ watch(
 
 onMounted(() => {
   window.addEventListener('resize', handleWindowResize);
+  if (boardContainerRef.value) {
+    boardWidth.value = boardContainerRef.value.clientWidth;
+  }
   if (typeof ResizeObserver !== 'undefined') {
     resizeObserver = new ResizeObserver((entries) => {
       if (dragState.type) return;
       for (const entry of entries) {
-        const catId = Number(entry.target.dataset.categoryId);
-        if (!catId) continue;
-        const height = Math.round(entry.contentRect.height);
-        if (height > 0 && Math.abs((cardHeights[catId] || 0) - height) > 4) {
-          cardHeights[catId] = height;
+        if (entry.target === boardContainerRef.value) {
+          const nextW = Math.round(entry.contentRect.width);
+          if (nextW > 0 && nextW !== boardWidth.value) {
+            boardWidth.value = nextW;
+          }
+          continue;
+        }
+        const key = entry.target.dataset.cardKey;
+        if (!key) continue;
+        const height = Math.round(entry.target.offsetHeight || entry.contentRect.height);
+        if (height > 0 && Math.abs((cardHeights[key] || 0) - height) > 2) {
+          cardHeights[key] = height;
         }
       }
     });
+    if (boardContainerRef.value) {
+      resizeObserver.observe(boardContainerRef.value);
+    }
     for (const el of observedElements.values()) {
       resizeObserver.observe(el);
     }
@@ -1041,17 +1545,176 @@ onBeforeUnmount(() => {
   }
 });
 
-async function toggleCategoryVisibility(category, hidden) {
-  const prev = Boolean(category.is_hidden);
-  category.is_hidden = hidden;
+const cardMenu = reactive({
+  open: false,
+  top: 0,
+  left: 0,
+  cardType: null,
+  data: null,
+  subMenu: null
+});
+
+function openCardMenu(event, cardType, data) {
+  const rect = event.currentTarget.getBoundingClientRect();
+  const menuWidth = 240;
+  const menuHeight = 280;
+  cardMenu.left = Math.min(Math.max(8, rect.right - menuWidth), window.innerWidth - menuWidth - 8);
+  cardMenu.top =
+    rect.bottom + 6 + menuHeight > window.innerHeight
+      ? Math.max(8, rect.top - menuHeight - 6)
+      : rect.bottom + 6;
+  cardMenu.cardType = cardType;
+  cardMenu.data = data;
+  cardMenu.subMenu = null;
+  cardMenu.open = true;
+}
+
+function closeCardMenu() {
+  cardMenu.open = false;
+  cardMenu.subMenu = null;
+}
+
+function onCardMenuSelectSites() {
+  const cat = cardMenu.data;
+  closeCardMenu();
+  if (cat) emit('select-sites', cat);
+}
+
+function onCardMenuAddLink() {
+  const cat = cardMenu.data;
+  closeCardMenu();
+  if (cat) emit('add-link', cat);
+}
+
+function onCardMenuRename() {
+  const cat = cardMenu.data;
+  closeCardMenu();
+  if (cat) emit('edit-category', cat);
+}
+
+function onCardMenuEditWidget() {
+  const widget = cardMenu.data;
+  closeCardMenu();
+  if (widget) emit('edit-widget', widget);
+}
+
+async function applyCardTileSize(category, nextSize) {
+  closeCardMenu();
+  if (!category) return;
+  const targetUserId = isAdmin.value ? store.activeProfileId : undefined;
+  const prevCardSize = category.card_tile_size;
+  const prevLinks = (category.links || []).map((l) => l.tile_size);
+  const prevSites = (category.sites || []).map((s) => s.tile_size);
+
+  category.card_tile_size = nextSize;
+  for (const l of category.links || []) l.tile_size = nextSize;
+  for (const s of category.sites || []) s.tile_size = nextSize;
+
   try {
-    await api.setCategoryVisibility(category.id, {
-      hidden,
-      user_id: isAdmin.value ? store.activeProfileId : undefined
+    await Promise.all([
+      api.setCardPreferences({
+        card_type: 'category',
+        card_id: category.id,
+        tile_size: nextSize,
+        user_id: targetUserId,
+        tab_id: store.activeTabId
+      }),
+      api.setCategoryTileSize({
+        category_id: category.id,
+        tile_size: nextSize,
+        user_id: targetUserId
+      })
+    ]);
+  } catch (err) {
+    category.card_tile_size = prevCardSize;
+    (category.links || []).forEach((l, i) => { l.tile_size = prevLinks[i]; });
+    (category.sites || []).forEach((s, i) => { s.tile_size = prevSites[i]; });
+    showToast(err.message || 'Impossible de modifier la taille.', 'error');
+  }
+}
+
+async function toggleCardMinimalMode(cardType, data) {
+  closeCardMenu();
+  if (!data) return;
+  const prev = Boolean(data.minimal_mode);
+  const next = !prev;
+  data.minimal_mode = next;
+  const targetUserId = isAdmin.value ? store.activeProfileId : undefined;
+  try {
+    await api.setCardPreferences({
+      card_type: cardType,
+      card_id: data.id,
+      minimal_mode: next,
+      user_id: targetUserId,
+      tab_id: store.activeTabId
+    });
+    if (typeof scheduleBoardMeasure === 'function') {
+      scheduleBoardMeasure();
+    }
+  } catch (err) {
+    data.minimal_mode = prev;
+    showToast(err.message || 'Impossible de modifier le mode minimal.', 'error');
+  }
+}
+
+async function applyCardWidth(cardType, data, colSpan) {
+  closeCardMenu();
+  if (!data) return;
+  const prev = data.col_span;
+  data.col_span = colSpan;
+  const targetUserId = isAdmin.value ? store.activeProfileId : undefined;
+  try {
+    await api.setCardPreferences({
+      card_type: cardType,
+      card_id: data.id,
+      col_span: colSpan,
+      user_id: targetUserId,
+      tab_id: store.activeTabId
     });
   } catch (err) {
-    category.is_hidden = prev;
-    showToast(err.message || 'Impossible de modifier la visibilité de la catégorie.', 'error');
+    data.col_span = prev;
+    showToast(err.message || 'Impossible de modifier la largeur.', 'error');
+  }
+}
+
+async function applyRssMaxItems(rssCard, maxItems) {
+  closeCardMenu();
+  if (!rssCard) return;
+  const prev = rssCard.max_items;
+  rssCard.max_items = maxItems;
+  try {
+    await api.updateRssCard(rssCard.id, { max_items: maxItems });
+    await fetchRssCardItems(rssCard, false);
+  } catch (err) {
+    rssCard.max_items = prev;
+    showToast(err.message || 'Impossible de modifier le nombre d’articles.', 'error');
+  }
+}
+
+async function detachCategoryCard(category) {
+  if (!category) return;
+  const targetUserId = isAdmin.value ? store.activeProfileId : undefined;
+  try {
+    await api.removeSharedCategoryFromPage(category.id, targetUserId, store.activeTabId);
+    await loadCategories();
+    showToast(`Carte "${category.name}" retirée de la page.`, 'success');
+  } catch (err) {
+    showToast(err.message || 'Impossible de retirer cette carte.', 'error');
+  }
+}
+
+function onCardMenuDelete() {
+  const { cardType, data } = cardMenu;
+  closeCardMenu();
+  if (!data) return;
+  if (cardType === 'category') {
+    detachCategoryCard(data);
+  } else if (cardType === 'rss') {
+    removeRssCard(data);
+  } else if (cardType === 'search_box') {
+    removeSearchBox(data);
+  } else if (cardType === 'widget') {
+    removeWidget(data);
   }
 }
 
@@ -1076,19 +1739,33 @@ function categoryItems(category) {
   return [...linkEntries, ...siteEntries];
 }
 
-function tileSizeClass(size) {
+function effectiveCardSpan(category) {
+  return Math.min(Math.max(1, Number(category?.col_span) || 1), columnCount.value);
+}
+
+function tileSizeClass(size, category) {
+  const isWide = effectiveCardSpan(category) > 1;
   switch (size) {
     case 'mini':
       return 'w-[60px] h-[60px] shrink-0';
     case 'small':
-      return 'w-[calc(50%-0.25rem)] h-[60px] shrink-0';
+      return isWide ? 'h-[60px] shrink-0' : 'w-[calc(50%-0.25rem)] h-[60px] shrink-0';
     case 'large':
-      return 'w-full h-[128px]';
+      return isWide ? 'h-[128px] shrink-0' : 'w-full h-[128px]';
     case 'xlarge':
-      return 'w-full h-[264px]';
+      return isWide ? 'h-[264px] shrink-0' : 'w-full h-[264px]';
     default:
-      return 'w-full h-[60px]';
+      return isWide ? 'h-[60px] shrink-0' : 'w-full h-[60px]';
   }
+}
+
+function tileSizeStyle(size, category) {
+  if (effectiveCardSpan(category) <= 1 || size === 'mini') return {};
+  const singleColInnerWidth = Math.max(160, (boardLayout.value.colWidth || 360) - 26);
+  if (size === 'small') {
+    return { width: `${Math.floor((singleColInnerWidth - 8) / 2)}px` };
+  }
+  return { width: `${Math.floor(singleColInnerWidth)}px` };
 }
 
 function tileTooltip(entry) {

@@ -51,7 +51,7 @@
           </div>
         </div>
 
-        <div>
+        <div v-if="isAdmin">
           <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Âge minimum par défaut</label>
           <input
             v-model="form.min_age"
@@ -168,20 +168,28 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 transition-colors"
-            @click="startEdit(cat)"
+          <template v-if="canEditCat(cat)">
+            <button
+              type="button"
+              class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 transition-colors"
+              @click="startEdit(cat)"
+            >
+              Modifier
+            </button>
+            <button
+              type="button"
+              class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-slate-300 dark:border-slate-700 hover:border-rose-500/40 text-xs text-rose-600 dark:text-rose-300 transition-colors"
+              @click="removeCategory(cat)"
+            >
+              Supprimer
+            </button>
+          </template>
+          <span
+            v-else
+            class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
           >
-            Modifier
-          </button>
-          <button
-            type="button"
-            class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-slate-300 dark:border-slate-700 hover:border-rose-500/40 text-xs text-rose-600 dark:text-rose-300 transition-colors"
-            @click="removeCategory(cat)"
-          >
-            Supprimer
-          </button>
+            Partagée
+          </span>
         </div>
       </div>
     </div>
@@ -191,7 +199,13 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
 import { api } from '../api/client';
-import { showToast } from '../stores/app';
+import { store, isAdmin, showToast } from '../stores/app';
+
+function canEditCat(cat) {
+  if (isAdmin.value) return true;
+  if (cat.can_edit !== undefined) return Boolean(cat.can_edit);
+  return !cat.is_shared && Number(cat.user_id) === Number(store.user?.id);
+}
 
 const quickEmojis = ['🏠', '🖥️', '🎬', '🎮', '📚', '🛠️', '🎵', '🛒', '⚡', '⭐'];
 
@@ -251,16 +265,22 @@ async function submit() {
   const payload = {
     name: form.name.trim(),
     icon: form.icon.trim(),
-    color: form.color,
-    min_age: form.min_age === '' || form.min_age === null ? null : Number(form.min_age)
+    color: form.color
   };
+  if (isAdmin.value) {
+    payload.min_age = form.min_age === '' || form.min_age === null ? null : Number(form.min_age);
+  }
 
   try {
     if (editing.value) {
       await api.updateCategory(editing.value.id, payload);
       showToast('Catégorie mise à jour.', 'success');
     } else {
-      await api.createCategory({ ...payload, is_shared: true });
+      await api.createCategory({
+        ...payload,
+        is_shared: isAdmin.value,
+        tab_id: isAdmin.value ? undefined : store.activeTabId
+      });
       showToast('Catégorie créée.', 'success');
     }
     resetForm();

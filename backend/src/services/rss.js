@@ -1,7 +1,8 @@
 const FETCH_TIMEOUT_MS = 8000;
 const MAX_FEED_BYTES = 2 * 1024 * 1024; // 2 Mo max
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
-const MAX_ITEMS = 15;
+const MAX_ITEMS_LIMIT = 50;
+const DEFAULT_MAX_ITEMS = 15;
 const USER_AGENT = 'Mozilla/5.0 (compatible; StartBunch/1.0)';
 
 const feedCache = new Map();
@@ -72,7 +73,7 @@ function parseFeedXml(xml, feedUrl) {
   // RSS 2.0 / RDF <item>
   const rssItems = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
   for (const block of rssItems) {
-    if (items.length >= MAX_ITEMS) break;
+    if (items.length >= MAX_ITEMS_LIMIT) break;
     const title = stripTags(extractTagContent(block, 'title'));
     const link =
       sanitizeHttpUrl(extractTagContent(block, 'link'), feedUrl) ||
@@ -89,7 +90,7 @@ function parseFeedXml(xml, feedUrl) {
   if (items.length === 0) {
     const atomEntries = xml.match(/<entry\b[\s\S]*?<\/entry>/gi) || [];
     for (const block of atomEntries) {
-      if (items.length >= MAX_ITEMS) break;
+      if (items.length >= MAX_ITEMS_LIMIT) break;
       const title = stripTags(extractTagContent(block, 'title'));
       const link = extractAtomLink(block, feedUrl);
       const pubDate = stripTags(
@@ -107,10 +108,14 @@ function parseFeedXml(xml, feedUrl) {
   return { feedTitle, items };
 }
 
-async function fetchRssFeed(feedUrl, { forceRefresh = false } = {}) {
+async function fetchRssFeed(feedUrl, { forceRefresh = false, maxItems = DEFAULT_MAX_ITEMS } = {}) {
+  const limit = Math.min(MAX_ITEMS_LIMIT, Math.max(1, Number(maxItems) || DEFAULT_MAX_ITEMS));
   const cached = feedCache.get(feedUrl);
   if (!forceRefresh && cached && Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
-    return cached.data;
+    return {
+      feedTitle: cached.data.feedTitle,
+      items: cached.data.items.slice(0, limit)
+    };
   }
 
   const response = await fetch(feedUrl, {
@@ -135,7 +140,10 @@ async function fetchRssFeed(feedUrl, { forceRefresh = false } = {}) {
   const data = parseFeedXml(xml, feedUrl);
 
   feedCache.set(feedUrl, { fetchedAt: Date.now(), data });
-  return data;
+  return {
+    feedTitle: data.feedTitle,
+    items: data.items.slice(0, limit)
+  };
 }
 
 module.exports = {
