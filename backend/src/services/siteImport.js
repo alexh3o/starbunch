@@ -360,6 +360,7 @@ function replaceMemberLayout(targetUserId, layout, { urlToSiteId, urlToEngineId 
   db.prepare('DELETE FROM user_tile_preferences WHERE user_id = ?').run(targetUserId);
   db.prepare('DELETE FROM user_hidden_categories WHERE user_id = ?').run(targetUserId);
   db.prepare('DELETE FROM user_added_categories WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM user_category_tabs WHERE user_id = ?').run(targetUserId);
   db.prepare('DELETE FROM user_sites WHERE user_id = ?').run(targetUserId);
   db.prepare('DELETE FROM user_rss_cards WHERE user_id = ?').run(targetUserId);
   db.prepare('DELETE FROM user_search_boxes WHERE user_id = ?').run(targetUserId);
@@ -384,6 +385,10 @@ function replaceMemberLayout(targetUserId, layout, { urlToSiteId, urlToEngineId 
     INSERT OR IGNORE INTO user_added_categories (user_id, category_id, tab_id, position)
     VALUES (?, ?, ?, ?)
   `);
+  const insertCategoryTabStmt = db.prepare(`
+    INSERT OR IGNORE INTO user_category_tabs (user_id, tab_id, category_id, position)
+    VALUES (?, ?, ?, ?)
+  `);
   const insertUserSiteStmt = db.prepare(`
     INSERT OR IGNORE INTO user_sites (user_id, site_id, category_id, position)
     VALUES (?, ?, ?, ?)
@@ -403,12 +408,27 @@ function replaceMemberLayout(targetUserId, layout, { urlToSiteId, urlToEngineId 
 
   const categoryNameToId = new Map();
 
+  // Passe 1 : créer tous les onglets pour pouvoir résoudre les liens inter-onglets
+  const createdTabs = [];
+  const tabIdByIndex = [];
+  const tabNameByIndex = [];
+  const tabIdByName = new Map();
+
   rawTabs.forEach((tabObj, tabIdx) => {
     const tabName = String(tabObj?.name || `Onglet ${tabIdx + 1}`).trim().slice(0, 40) || 'Accueil';
     const tabIcon = String(tabObj?.icon || 'Home').trim().slice(0, 60) || 'Home';
     const tabPos = Number.isInteger(Number(tabObj?.position)) ? Number(tabObj.position) : tabIdx;
     const tabId = Number(insertTabStmt.run(targetUserId, tabName, tabIcon, tabPos).lastInsertRowid);
+    createdTabs.push({ tabId, tabObj });
+    tabIdByIndex[tabIdx] = tabId;
+    tabNameByIndex[tabIdx] = tabName.toLowerCase();
+    if (!tabIdByName.has(tabName.toLowerCase())) {
+      tabIdByName.set(tabName.toLowerCase(), tabId);
+    }
+  });
 
+  // Passe 2 : peupler les cartes et éléments de chaque onglet
+  createdTabs.forEach(({ tabId, tabObj }) => {
     const cards = Array.isArray(tabObj?.cards) ? tabObj.cards : [];
     let catPos = 0;
     let rssPos = 0;
@@ -455,6 +475,30 @@ function replaceMemberLayout(targetUserId, layout, { urlToSiteId, urlToEngineId 
 
         const items = Array.isArray(card?.items) ? card.items : [];
         items.forEach((item, itemIdx) => {
+          if (item?.item_type === 'tab') {
+            const rawName = String(item?.tab_name || '').trim().toLowerCase();
+            const rawIdx = item?.tab_index !== undefined && item?.tab_index !== null ? Number(item.tab_index) : NaN;
+            let linkedTabId = null;
+
+            if (Number.isInteger(rawIdx) && tabIdByIndex[rawIdx] && (!rawName || tabNameByIndex[rawIdx] === rawName)) {
+              linkedTabId = tabIdByIndex[rawIdx];
+            } else if (rawName && tabIdByName.has(rawName)) {
+              linkedTabId = tabIdByName.get(rawName);
+            } else if (Number.isInteger(rawIdx) && tabIdByIndex[rawIdx]) {
+              linkedTabId = tabIdByIndex[rawIdx];
+            }
+            if (!linkedTabId) return;
+
+            const itemPos = Number.isInteger(Number(item?.position)) ? Number(item.position) : itemIdx;
+            insertCategoryTabStmt.run(targetUserId, linkedTabId, categoryId, itemPos);
+
+            const tileSize = ALLOWED_TILE_SIZES.includes(item?.tile_size) ? item.tile_size : null;
+            if (tileSize && tileSize !== 'normal') {
+              insertTilePrefStmt.run(targetUserId, 'tab', linkedTabId, categoryId, tileSize);
+            }
+            return;
+          }
+
           const normUrl = normalizeAndValidateUrl(item?.url) || item?.url;
           if (!normUrl) return;
           const siteId = urlToSiteId.get(normalizeUrlKey(normUrl));
@@ -994,9 +1038,11 @@ function importSitesBatch({
  */
 function exportMemberSitesJson(userRow) {
   const userId = userRow.id;
+  const isAdminUser = userRow.role === 'admin';
   const defaultTab = ensureDefaultTab(userId);
   const tabRows = db.prepare('SELECT id, name FROM user_tabs WHERE user_id = ? ORDER BY position ASC, id ASC').all(userId);
   const tabNameById = new Map(tabRows.map((t) => [t.id, t.name]));
+  const tabIndexById = new Map(tabRows.map((t, idx) => [t.id, idx]));
 
   // Onglets associés à chaque catégorie partagée pour ce membre
   const uacRows = db.prepare('SELECT category_id, tab_id FROM user_added_categories WHERE user_id = ?').all(userId);
@@ -1083,12 +1129,16 @@ function exportMemberSitesJson(userRow) {
     });
   }
 
-  // 2. Sites & flux RSS privés appartenant au membre (même non sélectionnés dans user_sites)
-  const ownedPrivateSites = db.prepare(`
-    SELECT * FROM sites WHERE owner_user_id = ? AND is_shared = 0
-  `).all(userId);
+  // 2. Sites & flux RSS créés par le membre (+ partagés et non rattachés si admin)
+  const ownedOrAdminSites = isAdminUser
+    ? db.prepare(`
+        SELECT * FROM sites WHERE owner_user_id = ? OR is_shared = 1 OR owner_user_id IS NULL
+      `).all(userId)
+    : db.prepare(`
+        SELECT * FROM sites WHERE owner_user_id = ?
+      `).all(userId);
 
-  for (const row of ownedPrivateSites) {
+  for (const row of ownedOrAdminSites) {
     const meta = siteCatsMap.get(row.id) || { names: [], primaryName: null };
     addEntry({
       name: row.name,
@@ -1098,7 +1148,7 @@ function exportMemberSitesJson(userRow) {
       min_age: row.min_age === undefined ? null : row.min_age,
       languages: safeJsonParseArray(row.languages),
       description: row.description || '',
-      is_shared: false,
+      is_shared: Boolean(row.is_shared),
       is_rss: Boolean(row.is_rss),
       tabs: [],
       type: row.is_rss ? 'rss' : 'site'
@@ -1134,28 +1184,44 @@ function exportMemberSitesJson(userRow) {
     });
   }
 
-  // 4. Liens personnels (table links dans les catégories privées du membre)
-  const linkRows = db.prepare(`
-    SELECT l.*, c.name AS cat_name, c.tab_id AS cat_tab_id, lc.is_primary
-    FROM links l
-    JOIN link_categories lc ON lc.link_id = l.id
-    JOIN categories c ON c.id = lc.category_id
-    WHERE c.user_id = ? AND c.is_shared = 0
-    ORDER BY c.position ASC, l.position ASC, l.id ASC
-  `).all(userId);
+  // 4. Liens personnels (et liens partagés / non rattachés si admin, ou dans les catégories partagées épinglées)
+  const linkRows = isAdminUser
+    ? db.prepare(`
+        SELECT l.*, c.id AS cat_id, c.name AS cat_name, c.tab_id AS cat_tab_id, c.is_shared AS cat_is_shared, lc.is_primary
+        FROM links l
+        JOIN link_categories lc ON lc.link_id = l.id
+        JOIN categories c ON c.id = lc.category_id
+        WHERE c.user_id = ? OR c.is_shared = 1 OR c.user_id IS NULL
+        ORDER BY c.position ASC, l.position ASC, l.id ASC
+      `).all(userId)
+    : db.prepare(`
+        SELECT DISTINCT l.*, c.id AS cat_id, c.name AS cat_name, c.tab_id AS cat_tab_id, c.is_shared AS cat_is_shared, lc.is_primary
+        FROM links l
+        JOIN link_categories lc ON lc.link_id = l.id
+        JOIN categories c ON c.id = lc.category_id
+        LEFT JOIN user_added_categories uac ON uac.category_id = c.id AND uac.user_id = ?
+        WHERE c.user_id = ? OR (c.is_shared = 1 AND uac.user_id IS NOT NULL)
+        ORDER BY c.position ASC, l.position ASC, l.id ASC
+      `).all(userId, userId);
 
   const linkMeta = new Map();
   for (const row of linkRows) {
     if (!linkMeta.has(row.id)) {
-      linkMeta.set(row.id, { row, categories: [], primary: null, tabs: [] });
+      linkMeta.set(row.id, { row, categories: [], primary: null, tabs: [], isShared: false });
     }
     const entry = linkMeta.get(row.id);
     entry.categories.push(row.cat_name);
     if (row.is_primary && !entry.primary) entry.primary = row.cat_name;
-    entry.tabs.push(tabNameById.get(row.cat_tab_id) || defaultTab.name);
+    if (row.cat_is_shared) {
+      entry.isShared = true;
+      const sharedTabs = tabsBySharedCatId.get(row.cat_id) || [];
+      entry.tabs.push(...sharedTabs);
+    } else if (row.cat_tab_id) {
+      entry.tabs.push(tabNameById.get(row.cat_tab_id) || defaultTab.name);
+    }
   }
 
-  for (const { row, categories, primary, tabs } of linkMeta.values()) {
+  for (const { row, categories, primary, tabs, isShared } of linkMeta.values()) {
     addEntry({
       name: row.title,
       url: row.url,
@@ -1164,7 +1230,7 @@ function exportMemberSitesJson(userRow) {
       min_age: null,
       languages: safeJsonParseArray(row.languages),
       description: row.description || '',
-      is_shared: false,
+      is_shared: isShared,
       is_rss: false,
       tabs: mergeUniqueStrings([], tabs),
       type: 'link'
@@ -1194,15 +1260,19 @@ function exportMemberSitesJson(userRow) {
     });
   }
 
-  const ownedPrivateEngines = db.prepare(`
-    SELECT * FROM search_engines WHERE owner_user_id = ? AND is_shared = 0
-  `).all(userId);
-  for (const row of ownedPrivateEngines) {
+  const ownedOrAdminEngines = isAdminUser
+    ? db.prepare(`
+        SELECT * FROM search_engines WHERE owner_user_id = ? OR is_shared = 1 OR owner_user_id IS NULL
+      `).all(userId)
+    : db.prepare(`
+        SELECT * FROM search_engines WHERE owner_user_id = ?
+      `).all(userId);
+  for (const row of ownedOrAdminEngines) {
     addEntry({
       name: row.name,
       url: row.url_template,
       min_age: row.min_age === undefined ? null : row.min_age,
-      is_shared: false,
+      is_shared: row.is_shared === undefined ? true : Boolean(row.is_shared),
       is_search: true,
       tabs: [],
       type: 'search'
@@ -1269,6 +1339,25 @@ function exportMemberSitesJson(userRow) {
           position: Number(l.position) || 0
         });
       }
+
+      const catTabs = db.prepare(`
+        SELECT uct.tab_id, uct.position, t.name AS tab_name
+        FROM user_category_tabs uct
+        JOIN user_tabs t ON t.id = uct.tab_id
+        WHERE uct.user_id = ? AND uct.category_id = ?
+        ORDER BY uct.position ASC, t.position ASC, t.id ASC
+      `).all(userId, cat.id);
+      for (const t of catTabs) {
+        items.push({
+          item_type: 'tab',
+          tab_name: t.tab_name,
+          tab_index: tabIndexById.has(t.tab_id) ? tabIndexById.get(t.tab_id) : null,
+          tile_size: tilePrefByKey.get(`tab:${cat.id}:${t.tab_id}`) || 'normal',
+          position: Number(t.position) || 0
+        });
+      }
+
+      items.sort((a, b) => (Number(a.position) || 0) - (Number(b.position) || 0));
 
       cards.push({
         card_type: 'category',
