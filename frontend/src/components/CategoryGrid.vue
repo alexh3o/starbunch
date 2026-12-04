@@ -77,7 +77,7 @@
                       type="number"
                       min="1"
                       :max="boardItems.length"
-                      class="w-9 px-1 py-0 text-center text-[11px] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      class="w-9 px-1 py-0 text-center text-[0.6875rem] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       @click.stop
                       @keydown.enter.prevent="commitEditOrder(boardIdx)"
                       @keydown.esc.prevent="cancelEditOrder"
@@ -86,7 +86,7 @@
                     <button
                       v-else
                       type="button"
-                      class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
+                      class="text-[0.6875rem] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
                       title="Cliquer pour saisir l'ordre"
                       @click.stop="startEditOrder(boardItem, boardIdx)"
                     >
@@ -151,7 +151,7 @@
                     type="number"
                     min="1"
                     :max="boardItems.length"
-                    class="w-9 px-1 py-0 text-center text-[11px] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    class="w-9 px-1 py-0 text-center text-[0.6875rem] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     @click.stop
                     @keydown.enter.prevent="commitEditOrder(boardIdx)"
                     @keydown.esc.prevent="cancelEditOrder"
@@ -160,7 +160,7 @@
                   <button
                     v-else
                     type="button"
-                    class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
+                    class="text-[0.6875rem] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
                     title="Cliquer pour saisir l'ordre"
                     @click.stop="startEditOrder(boardItem, boardIdx)"
                   >
@@ -246,7 +246,7 @@
                       type="number"
                       min="1"
                       :max="boardItems.length"
-                      class="w-9 px-1 py-0 text-center text-[11px] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      class="w-9 px-1 py-0 text-center text-[0.6875rem] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       @click.stop
                       @keydown.enter.prevent="commitEditOrder(boardIdx)"
                       @keydown.esc.prevent="cancelEditOrder"
@@ -255,7 +255,7 @@
                     <button
                       v-else
                       type="button"
-                      class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
+                      class="text-[0.6875rem] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
                       title="Cliquer pour saisir l'ordre"
                       @click.stop="startEditOrder(boardItem, boardIdx)"
                     >
@@ -313,21 +313,21 @@
               <div class="p-3">
                 <div
                   v-if="rssFeedStates[boardItem.data.id]?.loading && !(rssFeedStates[boardItem.data.id]?.items?.length)"
-                  class="py-6 text-center text-xs text-slate-500 dark:text-slate-400"
+                  class="py-6 text-center text-sm text-slate-500 dark:text-slate-400"
                 >
                   Chargement des articles...
                 </div>
 
                 <div
                   v-else-if="rssFeedStates[boardItem.data.id]?.error"
-                  class="py-4 px-3 text-center text-xs text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl"
+                  class="py-4 px-3 text-center text-sm text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl"
                 >
                   {{ rssFeedStates[boardItem.data.id].error }}
                 </div>
 
                 <div
                   v-else-if="!(rssFeedStates[boardItem.data.id]?.items?.length)"
-                  class="py-6 text-center text-xs text-slate-500 dark:text-slate-400"
+                  class="py-6 text-center text-sm text-slate-500 dark:text-slate-400"
                 >
                   Aucun article disponible dans ce flux.
                 </div>
@@ -343,10 +343,10 @@
                       rel="noopener noreferrer"
                       class="group flex items-start justify-between gap-2 py-2 px-1.5 rounded-lg hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors"
                     >
-                      <span class="text-xs font-medium text-slate-800 dark:text-slate-200 group-hover:text-orange-600 dark:group-hover:text-orange-400 leading-snug line-clamp-2">
+                      <span class="text-sm font-normal text-slate-800 dark:text-slate-200 group-hover:text-orange-600 dark:group-hover:text-orange-400 leading-snug line-clamp-2">
                         {{ article.title }}
                       </span>
-                      <ExternalLink class="w-3 h-3 text-slate-400 group-hover:text-orange-500 shrink-0 mt-0.5" />
+                      <ExternalLink class="w-3.5 h-3.5 text-slate-400 group-hover:text-orange-500 shrink-0 mt-1" />
                     </a>
                   </li>
                 </ul>
@@ -385,7 +385,7 @@
                       type="number"
                       min="1"
                       :max="boardItems.length"
-                      class="w-9 px-1 py-0 text-center text-[11px] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      class="w-9 px-1 py-0 text-center text-[0.6875rem] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       @click.stop
                       @keydown.enter.prevent="commitEditOrder(boardIdx)"
                       @keydown.esc.prevent="cancelEditOrder"
@@ -394,7 +394,7 @@
                     <button
                       v-else
                       type="button"
-                      class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
+                      class="text-[0.6875rem] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
                       title="Cliquer pour saisir l'ordre"
                       @click.stop="startEditOrder(boardItem, boardIdx)"
                     >
@@ -454,7 +454,7 @@
                     type="number"
                     min="1"
                     :max="boardItems.length"
-                    class="w-9 px-1 py-0 text-center text-[11px] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    class="w-9 px-1 py-0 text-center text-[0.6875rem] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     @click.stop
                     @keydown.enter.prevent="commitEditOrder(boardIdx)"
                     @keydown.esc.prevent="cancelEditOrder"
@@ -463,7 +463,7 @@
                   <button
                     v-else
                     type="button"
-                    class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
+                    class="text-[0.6875rem] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
                     title="Cliquer pour saisir l'ordre"
                     @click.stop="startEditOrder(boardItem, boardIdx)"
                   >
@@ -544,7 +544,7 @@
                     type="number"
                     min="1"
                     :max="boardItems.length"
-                    class="w-9 px-1 py-0 text-center text-[11px] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    class="w-9 px-1 py-0 text-center text-[0.6875rem] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     @click.stop
                     @keydown.enter.prevent="commitEditOrder(boardIdx)"
                     @keydown.esc.prevent="cancelEditOrder"
@@ -553,7 +553,7 @@
                   <button
                     v-else
                     type="button"
-                    class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
+                    class="text-[0.6875rem] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
                     title="Cliquer pour saisir l'ordre"
                     @click.stop="startEditOrder(boardItem, boardIdx)"
                   >
@@ -573,7 +573,7 @@
                 <h2 class="text-base font-semibold text-slate-900 dark:text-white truncate">{{ category.name }}</h2>
                 <span
                   v-if="category.is_shared && store.editMode"
-                  class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30"
+                  class="shrink-0 text-[0.6875rem] font-medium px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30"
                 >
                   Partagée
                 </span>
@@ -617,7 +617,7 @@
                   type="number"
                   min="1"
                   :max="boardItems.length"
-                  class="w-9 px-1 py-0 text-center text-[11px] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  class="w-9 px-1 py-0 text-center text-[0.6875rem] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   @click.stop
                   @keydown.enter.prevent="commitEditOrder(boardIdx)"
                   @keydown.esc.prevent="cancelEditOrder"
@@ -626,7 +626,7 @@
                 <button
                   v-else
                   type="button"
-                  class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
+                  class="text-[0.6875rem] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
                   title="Cliquer pour saisir l'ordre"
                   @click.stop="startEditOrder(boardItem, boardIdx)"
                 >
@@ -760,14 +760,14 @@
                   <template v-if="store.editMode">
                     <span
                       v-if="entry.item.effective_min_age"
-                      class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+                      class="shrink-0 text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
                     >
                       {{ entry.item.effective_min_age }}+
                     </span>
                     <span
                       v-for="lang in (entry.item.languages || []).slice(0, 2)"
                       :key="lang"
-                      class="shrink-0 text-[9px] font-semibold uppercase px-1 py-[1px] rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                      class="shrink-0 text-[0.5625rem] font-semibold uppercase px-1 py-[1px] rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                     >
                       {{ lang }}
                     </span>
@@ -1005,7 +1005,7 @@
                       <span
                         v-for="lang in (entry.item.languages || []).slice(0, 2)"
                         :key="lang"
-                        class="shrink-0 text-[9px] font-semibold uppercase px-1 py-[1px] rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                        class="shrink-0 text-[0.5625rem] font-semibold uppercase px-1 py-[1px] rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                       >
                         {{ lang }}
                       </span>
@@ -1019,7 +1019,7 @@
 
               <span
                 v-if="entry.item.effective_min_age && store.editMode"
-                class="shrink-0 text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 mr-4"
+                class="shrink-0 text-[0.6875rem] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 mr-4"
                 :title="`Âge minimum : ${entry.item.effective_min_age} ans`"
               >
                 {{ entry.item.effective_min_age }}+
@@ -1089,14 +1089,14 @@
                         <template v-if="store.editMode">
                           <span
                             v-if="entry.item.effective_min_age"
-                            class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+                            class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
                           >
                             {{ entry.item.effective_min_age }}+
                           </span>
                           <span
                             v-for="lang in (entry.item.languages || [])"
                             :key="lang"
-                            class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20"
+                            class="text-[0.625rem] font-semibold uppercase px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20"
                           >
                             {{ lang }}
                           </span>
@@ -1136,7 +1136,7 @@
                     class="mt-1 flex-1 min-h-0 overflow-y-auto text-xs text-slate-600 dark:text-slate-300 markdown-body pr-1"
                     v-html="renderMarkdown(entry.item.description)"
                   />
-                  <div v-else class="mt-1 text-[11px] italic text-slate-400 dark:text-slate-600">
+                  <div v-else class="mt-1 text-[0.6875rem] italic text-slate-400 dark:text-slate-600">
                     Aucune description
                   </div>
                 </div>
@@ -1172,7 +1172,7 @@
                 <button
                   v-if="entry.item.screenshot_url"
                   type="button"
-                  class="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/65 hover:bg-black/85 text-white text-[11px] opacity-0 group-hover:opacity-100 transition-opacity"
+                  class="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/65 hover:bg-black/85 text-white text-[0.6875rem] opacity-0 group-hover:opacity-100 transition-opacity"
                   title="Agrandir le screenshot"
                   @click.stop.prevent="lightboxImage = { src: entry.item.screenshot_url, title: entry.label }"
                 >
@@ -1201,7 +1201,7 @@
         class="fixed z-50 w-60 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl py-1.5 text-xs"
         :style="{ top: `${cardMenu.top}px`, left: `${cardMenu.left}px` }"
       >
-        <div class="px-3 py-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 mb-1 truncate">
+        <div class="px-3 py-1 text-[0.6875rem] font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 mb-1 truncate">
           Modifier : {{ cardMenu.data?.title || cardMenu.data?.name }}
         </div>
 
@@ -1278,7 +1278,7 @@
                 @click="applyCardTileSize(cardMenu.data, opt.value)"
               >
                 <span>{{ opt.label }}</span>
-                <span class="text-[10px] text-slate-400 dark:text-slate-500">{{ opt.hint }}</span>
+                <span class="text-[0.625rem] text-slate-400 dark:text-slate-500">{{ opt.hint }}</span>
               </button>
             </div>
           </div>
@@ -1435,7 +1435,7 @@
         class="fixed z-50 w-56 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl py-1.5 text-xs"
         :style="{ top: `${sizeMenu.top}px`, left: `${sizeMenu.left}px` }"
       >
-        <div class="px-3 py-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 mb-1">
+        <div class="px-3 py-1 text-[0.6875rem] font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 mb-1">
           {{ sizeMenu.kind === 'category' ? 'Taille pour toute la catégorie' : 'Taille de la tuile' }}
         </div>
         <button
@@ -1451,7 +1451,7 @@
           @click="applyTileSize(opt.value)"
         >
           <span>{{ opt.label }}</span>
-          <span class="text-[10px] text-slate-400 dark:text-slate-500">{{ opt.hint }}</span>
+          <span class="text-[0.625rem] text-slate-400 dark:text-slate-500">{{ opt.hint }}</span>
         </button>
       </div>
     </Teleport>

@@ -53,7 +53,7 @@
               class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
             />
           </div>
-          <p class="text-[11px] text-slate-500 mt-1">
+          <p class="text-[0.6875rem] text-slate-500 mt-1">
             Saisissez un nom d'icône Lucide (ex: <code class="font-mono">Home</code>, <code class="font-mono">Code2</code>) ou choisissez ci-dessous :
           </p>
 

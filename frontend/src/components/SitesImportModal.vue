@@ -127,7 +127,7 @@
           >
             Choisir un fichier JSON
           </button>
-          <p class="text-[11px] text-slate-500 mt-4">
+          <p class="text-[0.6875rem] text-slate-500 mt-4">
             Format attendu : <code class="text-slate-700 dark:text-slate-300">[{ "nom": "...", "url": "..." }]</code>
             (supporte aussi <code class="text-slate-700 dark:text-slate-300">name</code>, <code class="text-slate-700 dark:text-slate-300">categorie</code>/<code class="text-slate-700 dark:text-slate-300">categories</code>, <code class="text-slate-700 dark:text-slate-300">languages</code>, <code class="text-slate-700 dark:text-slate-300">min_age</code>)
           </p>
@@ -208,7 +208,7 @@
                 </li>
               </ul>
 
-              <p v-if="isNewDefaultCategory" class="text-[11px] text-emerald-600 dark:text-emerald-400 mt-1">
+              <p v-if="isNewDefaultCategory" class="text-[0.6875rem] text-emerald-600 dark:text-emerald-400 mt-1">
                 Nouvelle catégorie : « {{ defaultCategory.trim() }} » sera créée.
               </p>
             </div>
@@ -228,7 +228,7 @@
               <div class="flex flex-wrap items-center gap-1.5 mt-2">
                 <button
                   type="button"
-                  class="px-2 py-0.5 rounded-md text-[11px] font-medium border transition-colors"
+                  class="px-2 py-0.5 rounded-md text-[0.6875rem] font-medium border transition-colors"
                   :class="
                     defaultMinAge === ''
                       ? 'bg-sky-500/20 border-sky-400 text-sky-700 dark:text-sky-200'
@@ -242,7 +242,7 @@
                   v-for="age in AGE_PRESETS"
                   :key="age"
                   type="button"
-                  class="px-2 py-0.5 rounded-md text-[11px] font-medium border transition-colors"
+                  class="px-2 py-0.5 rounded-md text-[0.6875rem] font-medium border transition-colors"
                   :class="
                     String(defaultMinAge) === String(age)
                       ? 'bg-sky-500/20 border-sky-400 text-sky-700 dark:text-sky-200'
@@ -523,7 +523,7 @@ const catSuggestions = computed(() => {
   return props.categories
     .filter((c) => !q || c.name.toLowerCase().includes(q))
     .slice()
-    .sort((a, b) => b.site_count - a.site_count || a.name.localeCompare(b.name, 'fr'));
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 });
 
 const isNewDefaultCategory = computed(() => {

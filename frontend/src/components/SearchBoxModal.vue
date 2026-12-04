@@ -60,7 +60,7 @@
                 <span class="text-sm font-medium text-slate-900 dark:text-white truncate">{{ engine.name }}</span>
                 <span
                   v-if="engine.min_age !== null && engine.min_age !== undefined"
-                  class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+                  class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
                 >
                   {{ engine.min_age }}+
                 </span>

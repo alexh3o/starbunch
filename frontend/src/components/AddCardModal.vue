@@ -186,14 +186,14 @@
                     <span class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ site.name }}</span>
                     <span
                       v-if="site.is_shared === false"
-                      class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                      class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
                     >
                       Privé
                     </span>
                     <span
                       v-for="lang in (site.languages || [])"
                       :key="lang"
-                      class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                      class="text-[0.625rem] font-semibold uppercase px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                     >
                       {{ lang }}
                     </span>
@@ -202,7 +202,7 @@
                 </div>
                 <span
                   v-if="site.effective_min_age !== null && site.effective_min_age !== undefined"
-                  class="shrink-0 text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+                  class="shrink-0 text-[0.6875rem] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
                 >
                   {{ site.effective_min_age }}+
                 </span>
@@ -330,7 +330,7 @@
                   <span class="text-sm font-medium text-slate-900 dark:text-white truncate">{{ engine.name }}</span>
                   <span
                     v-if="engine.min_age !== null && engine.min_age !== undefined"
-                    class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+                    class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
                   >
                     {{ engine.min_age }}+
                   </span>
@@ -407,13 +407,13 @@
                   <span class="text-sm font-medium text-slate-900 dark:text-white truncate">{{ feed.name }}</span>
                   <span
                     v-if="feed.is_shared === false"
-                    class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                    class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
                   >
                     Privé
                   </span>
                   <span
                     v-if="feed.effective_min_age !== null && feed.effective_min_age !== undefined"
-                    class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+                    class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
                   >
                     {{ feed.effective_min_age }}+
                   </span>

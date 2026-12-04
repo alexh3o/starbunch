@@ -79,7 +79,7 @@
           <template v-if="filteredTabs.length > 0">
             <div
               v-if="filteredSites.length > 0"
-              class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 pt-1"
+              class="text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 pt-1"
             >
               Onglets
             </div>
@@ -105,7 +105,7 @@
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ tab.name }}</span>
-                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">
+                  <span class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">
                     Onglet
                   </span>
                 </div>
@@ -116,7 +116,7 @@
 
           <div
             v-if="filteredTabs.length > 0 && filteredSites.length > 0"
-            class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 pt-2"
+            class="text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 pt-2"
           >
             Sites & flux RSS
           </div>
@@ -142,20 +142,20 @@
                 <span class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ site.name }}</span>
                 <span
                   v-if="site.is_rss"
-                  class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30"
+                  class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30"
                 >
                   RSS
                 </span>
                 <span
                   v-if="site.is_shared === false"
-                  class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                  class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
                 >
                   Privé
                 </span>
                 <span
                   v-for="lang in (site.languages || [])"
                   :key="lang"
-                  class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                  class="text-[0.625rem] font-semibold uppercase px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                 >
                   {{ lang }}
                 </span>
@@ -164,7 +164,7 @@
             </div>
             <span
               v-if="site.effective_min_age !== null && site.effective_min_age !== undefined"
-              class="shrink-0 text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+              class="shrink-0 text-[0.6875rem] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
             >
               {{ site.effective_min_age }}+
             </span>

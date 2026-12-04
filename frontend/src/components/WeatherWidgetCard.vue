@@ -85,7 +85,7 @@
           :key="day.date"
           class="flex flex-col items-center gap-1 py-2 px-1 sb-tile bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800/80"
         >
-          <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 capitalize">
+          <span class="text-[0.6875rem] font-medium text-slate-500 dark:text-slate-400 capitalize">
             {{ formatDay(day.date, idx) }}
           </span>
           <component
@@ -93,7 +93,7 @@
             class="w-4 h-4"
             :class="weatherMeta(day.weather_code, true).color"
           />
-          <div class="text-[11px] tabular-nums">
+          <div class="text-[0.6875rem] tabular-nums">
             <span class="font-semibold text-slate-800 dark:text-slate-100">{{ Math.round(day.temp_max) }}°</span>
             <span class="text-slate-400 dark:text-slate-500 ml-1">{{ Math.round(day.temp_min) }}°</span>
           </div>

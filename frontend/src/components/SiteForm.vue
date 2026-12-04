@@ -69,7 +69,7 @@
           :placeholder="itemType === 'search' ? 'https://www.qwant.com/?q=%s' : 'https://www.youtube.com'"
           class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
         />
-        <p v-if="itemType === 'search'" class="text-[11px] text-slate-500 mt-1">
+        <p v-if="itemType === 'search'" class="text-[0.6875rem] text-slate-500 mt-1">
           Utilisez <code class="text-sky-600 dark:text-sky-300">%s</code> à l’endroit où le texte cherché doit être inséré.
         </p>
       </div>
@@ -94,7 +94,7 @@
           :placeholder="itemType === 'search' ? 'Aucun' : categoryDefaultHint"
           class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
         />
-        <p v-if="itemType !== 'search'" class="text-[11px] text-slate-500 mt-1">
+        <p v-if="itemType !== 'search'" class="text-[0.6875rem] text-slate-500 mt-1">
           Laissez vide pour utiliser l’âge minimum de la catégorie principale.
         </p>
       </div>

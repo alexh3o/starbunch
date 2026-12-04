@@ -147,7 +147,7 @@
                 — {{ [city.admin1, city.country].filter(Boolean).join(', ') }}
               </span>
             </span>
-            <span class="text-[11px] text-slate-400 shrink-0 tabular-nums">
+            <span class="text-[0.6875rem] text-slate-400 shrink-0 tabular-nums">
               {{ city.latitude.toFixed(2) }}, {{ city.longitude.toFixed(2) }}
             </span>
           </button>

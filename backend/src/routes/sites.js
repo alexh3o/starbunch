@@ -130,7 +130,7 @@ router.get('/available', (req, res) => {
     JOIN sites s ON s.id = sc.site_id
     JOIN categories c ON c.id = sc.category_id
     WHERE c.is_shared = 1 AND (s.is_shared = 1 OR s.owner_user_id = ?) ${rssClause}
-    ORDER BY c.position ASC, c.id ASC, s.name COLLATE NOCASE ASC
+    ORDER BY c.name COLLATE NOCASE ASC, c.id ASC, s.name COLLATE NOCASE ASC
   `).all(...queryParams);
 
   const metaMap = loadSiteCategoriesMap();
@@ -206,7 +206,12 @@ router.get('/available', (req, res) => {
       created_at: t.created_at
     }));
 
-  return res.json({ categories: [...byCategory.values()], sites: allSites, tabs, targetUserId });
+  return res.json({
+    categories: [...byCategory.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+    sites: allSites,
+    tabs,
+    targetUserId
+  });
 });
 
 // PUT /api/sites/selection - Définit les sites visibles d'une catégorie pour un profil
@@ -557,8 +562,9 @@ router.get('/', (req, res) => {
            (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count
     FROM categories c
     WHERE c.is_shared = 1
-    ORDER BY site_count DESC, c.name COLLATE NOCASE ASC
+    ORDER BY c.name COLLATE NOCASE ASC
   `).all();
+  categoryRows.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 
   const serializedSites = siteRows
     .map((row) => serializeAdminSiteRow(row, metaMap.get(row.id)))

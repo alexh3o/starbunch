@@ -69,7 +69,7 @@
                   <span class="font-medium text-slate-900 dark:text-white">{{ member.display_name }}</span>
                   <span class="text-xs text-slate-500 dark:text-slate-400">@{{ member.username }}</span>
                   <span
-                    class="text-[11px] font-medium px-2 py-0.5 rounded-full border"
+                    class="text-[0.6875rem] font-medium px-2 py-0.5 rounded-full border"
                     :class="
                       member.role === 'admin'
                         ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/30'
@@ -80,14 +80,14 @@
                   </span>
                   <span
                     v-if="member.is_locked"
-                    class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                    class="inline-flex items-center gap-1 text-[0.6875rem] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
                   >
                     <Lock class="w-3 h-3" />
                     <span>Verrouillé</span>
                   </span>
                   <span
                     v-if="member.parental_control"
-                    class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30"
+                    class="inline-flex items-center gap-1 text-[0.6875rem] font-medium px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30"
                   >
                     <span>Contrôle parental</span>
                   </span>
@@ -213,7 +213,7 @@
               :max="today"
               class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
             />
-            <p class="text-[11px] text-slate-500 mt-1">
+            <p class="text-[0.6875rem] text-slate-500 mt-1">
               Sert à appliquer l’âge minimum des sites et catégories. Sans date, aucune restriction n’est appliquée.
             </p>
           </div>

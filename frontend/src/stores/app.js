@@ -8,6 +8,7 @@ export const DEFAULT_UI_PREFERENCES = {
   card_radius: 16,
   tile_radius: 12,
   control_radius: 12,
+  text_scale: 100,
   show_topbar_labels: true,
   sidebar_mode: 'always'
 };
@@ -19,6 +20,13 @@ function normalizeRadius(value, fallback) {
   return Math.min(32, Math.max(0, Math.round(n)));
 }
 
+function normalizeTextScale(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(135, Math.max(75, Math.round(n)));
+}
+
 export function normalizeUiPreferences(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
   const allowedSidebar = ['always', 'hidden', 'auto'];
@@ -26,6 +34,7 @@ export function normalizeUiPreferences(raw) {
     card_radius: normalizeRadius(src.card_radius, DEFAULT_UI_PREFERENCES.card_radius),
     tile_radius: normalizeRadius(src.tile_radius, DEFAULT_UI_PREFERENCES.tile_radius),
     control_radius: normalizeRadius(src.control_radius, DEFAULT_UI_PREFERENCES.control_radius),
+    text_scale: normalizeTextScale(src.text_scale, DEFAULT_UI_PREFERENCES.text_scale),
     show_topbar_labels:
       src.show_topbar_labels === undefined ? DEFAULT_UI_PREFERENCES.show_topbar_labels : Boolean(src.show_topbar_labels),
     sidebar_mode: allowedSidebar.includes(src.sidebar_mode)
@@ -71,6 +80,7 @@ export function applyUiPreferences(prefs) {
     rootStyle.setProperty('--sb-card-radius', `${normalized.card_radius}px`);
     rootStyle.setProperty('--sb-tile-radius', `${normalized.tile_radius}px`);
     rootStyle.setProperty('--sb-control-radius', `${normalized.control_radius}px`);
+    rootStyle.fontSize = `${normalized.text_scale}%`;
   }
 }
 

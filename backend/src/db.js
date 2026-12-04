@@ -650,6 +650,7 @@ const DEFAULT_UI_PREFERENCES = {
   card_radius: 16,
   tile_radius: 12,
   control_radius: 12,
+  text_scale: 100,
   show_topbar_labels: true,
   sidebar_mode: 'always'
 };
@@ -659,6 +660,13 @@ function normalizeRadius(value, fallback) {
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(32, Math.max(0, Math.round(n)));
+}
+
+function normalizeTextScale(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(135, Math.max(75, Math.round(n)));
 }
 
 function normalizeUiPreferences(raw) {
@@ -679,6 +687,7 @@ function normalizeUiPreferences(raw) {
     card_radius: normalizeRadius(obj.card_radius, DEFAULT_UI_PREFERENCES.card_radius),
     tile_radius: normalizeRadius(obj.tile_radius, DEFAULT_UI_PREFERENCES.tile_radius),
     control_radius: normalizeRadius(obj.control_radius, DEFAULT_UI_PREFERENCES.control_radius),
+    text_scale: normalizeTextScale(obj.text_scale, DEFAULT_UI_PREFERENCES.text_scale),
     show_topbar_labels:
       obj.show_topbar_labels === undefined ? DEFAULT_UI_PREFERENCES.show_topbar_labels : Boolean(obj.show_topbar_labels),
     sidebar_mode: ALLOWED_SIDEBAR_MODES.includes(obj.sidebar_mode)

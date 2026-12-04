@@ -267,7 +267,7 @@ router.get('/manage', (req, res) => {
           (SELECT COUNT(DISTINCT lc.link_id) FROM link_categories lc WHERE lc.category_id = c.id) AS link_count
         FROM categories c
         WHERE c.is_shared = 1
-        ORDER BY c.position ASC, c.id ASC
+        ORDER BY c.name COLLATE NOCASE ASC, c.id ASC
       `).all()
     : db.prepare(`
         SELECT c.*,
@@ -275,8 +275,10 @@ router.get('/manage', (req, res) => {
           (SELECT COUNT(DISTINCT lc.link_id) FROM link_categories lc WHERE lc.category_id = c.id) AS link_count
         FROM categories c
         WHERE c.is_shared = 1 OR c.user_id = ?
-        ORDER BY c.is_shared ASC, c.position ASC, c.id ASC
+        ORDER BY c.is_shared ASC, c.name COLLATE NOCASE ASC, c.id ASC
       `).all(req.user.id);
+
+  rows.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 
   return res.json({
     categories: rows.map((row) => ({

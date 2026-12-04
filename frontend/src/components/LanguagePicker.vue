@@ -15,7 +15,7 @@
         @click="toggle(lang.code)"
       >
         {{ lang.code.toUpperCase() }}
-        <span class="hidden sm:inline text-[11px] opacity-75 ml-0.5">{{ lang.label !== lang.code.toUpperCase() ? `· ${lang.label}` : '' }}</span>
+        <span class="hidden sm:inline text-[0.6875rem] opacity-75 ml-0.5">{{ lang.label !== lang.code.toUpperCase() ? `· ${lang.label}` : '' }}</span>
       </button>
     </div>
 

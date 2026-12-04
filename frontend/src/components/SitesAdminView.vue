@@ -126,7 +126,7 @@
                 placeholder="Aucune restriction"
                 class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
               />
-              <p class="text-[11px] text-slate-500 mt-1">
+              <p class="text-[0.6875rem] text-slate-500 mt-1">
                 S’applique aux sites de la catégorie dont l’âge minimum n’est pas renseigné.
               </p>
             </div>
@@ -166,7 +166,7 @@
                 <span class="text-base font-semibold text-slate-900 dark:text-white truncate">{{ catForm.name || 'Nom de la catégorie' }}</span>
                 <span
                   v-if="catForm.min_age !== '' && catForm.min_age !== null"
-                  class="shrink-0 text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+                  class="shrink-0 text-[0.6875rem] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
                 >
                   {{ catForm.min_age }}+
                 </span>
@@ -492,13 +492,13 @@
               <span>Catégorie</span>
               <span
                 v-if="batchAddCatIds.size > 0"
-                class="px-1 py-0.2 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-semibold"
+                class="px-1 py-0.2 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[0.625rem] font-semibold"
               >
                 +{{ batchAddCatIds.size }}
               </span>
               <span
                 v-if="batchRemoveCatIds.size > 0"
-                class="px-1 py-0.2 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[10px] font-semibold"
+                class="px-1 py-0.2 rounded bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[0.625rem] font-semibold"
               >
                 -{{ batchRemoveCatIds.size }}
               </span>
@@ -535,7 +535,7 @@
                 >
                   <CategoryIcon :icon="cat.icon" icon-class="w-3.5 h-3.5 shrink-0" emoji-class="text-sm leading-none shrink-0" />
                   <span class="truncate">{{ cat.name }}</span>
-                  <span v-if="batchAddCatIds.has(cat.id)" class="ml-auto text-[10px] font-bold">+</span>
+                  <span v-if="batchAddCatIds.has(cat.id)" class="ml-auto text-[0.625rem] font-bold">+</span>
                 </button>
                 <button
                   type="button"
@@ -655,7 +655,7 @@
           <div class="flex items-center gap-2 shrink-0">
             <span
               v-if="group.min_age !== null && group.min_age !== undefined"
-              class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+              class="shrink-0 text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
             >
               {{ group.min_age }}+ par défaut
             </span>
@@ -679,7 +679,7 @@
               </template>
               <span
                 v-else
-                class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                class="text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
               >
                 Partagée
               </span>
@@ -728,7 +728,7 @@
                   <span class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ site.name }}</span>
                   <span
                     v-if="site.is_search"
-                    class="shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30"
+                    class="shrink-0 inline-flex items-center gap-1 text-[0.625rem] font-semibold px-1.5 py-0.5 rounded-full bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30"
                     title="Moteur de recherche"
                   >
                     <Search class="w-2.5 h-2.5" />
@@ -736,7 +736,7 @@
                   </span>
                   <span
                     v-else-if="site.is_rss"
-                    class="shrink-0 inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30"
+                    class="shrink-0 inline-flex items-center gap-1 text-[0.625rem] font-semibold px-1.5 py-0.5 rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30"
                     title="Flux RSS"
                   >
                     <Rss class="w-2.5 h-2.5" />
@@ -744,20 +744,20 @@
                   </span>
                   <span
                     v-else
-                    class="shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                    class="shrink-0 text-[0.625rem] font-medium px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
                   >
                     Lien
                   </span>
                   <span
                     v-if="site.is_shared === false"
-                    class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                    class="shrink-0 text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
                     title="Site privé (non partagé)"
                   >
                     Privé
                   </span>
                   <span
                     v-if="site.effective_min_age !== null && site.effective_min_age !== undefined"
-                    class="shrink-0 text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+                    class="shrink-0 text-[0.6875rem] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
                     :title="site.min_age !== null ? 'Âge minimum du site' : 'Âge minimum hérité de la catégorie'"
                   >
                     {{ site.effective_min_age }}+{{ site.min_age === null ? ' (cat.)' : '' }}
@@ -765,14 +765,14 @@
                   <span
                     v-for="lang in (site.languages || [])"
                     :key="lang"
-                    class="shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20"
+                    class="shrink-0 text-[0.625rem] font-semibold uppercase px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20"
                   >
                     {{ lang }}
                   </span>
                   <span
                     v-for="cat in (site.categories || [])"
                     :key="cat.id"
-                    class="shrink-0 inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded border"
+                    class="shrink-0 inline-flex items-center gap-1 text-[0.625rem] px-1.5 py-0.5 rounded border"
                     :class="
                       cat.is_primary
                         ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300 font-medium'
@@ -836,7 +836,7 @@
               </template>
               <span
                 v-else
-                class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                class="text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
               >
                 Partagé
               </span>
@@ -881,7 +881,7 @@
             <div class="flex items-center gap-2 shrink-0">
               <span
                 v-if="cat.min_age !== null && cat.min_age !== undefined"
-                class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+                class="shrink-0 text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
               >
                 {{ cat.min_age }}+ par défaut
               </span>
@@ -904,7 +904,7 @@
               </template>
               <span
                 v-else
-                class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                class="text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
               >
                 Partagée
               </span>
@@ -1180,16 +1180,19 @@ const groupedSites = computed(() => {
   const managedMap = new Map(managedCategories.value.map((c) => [c.id, c]));
 
   if (typeFilter.value === 'categories') {
-    return visibleCategories.value.map((cat) => ({
-      key: `cat-${cat.id}`,
-      id: cat.id,
-      name: cat.name,
-      icon: cat.icon || '',
-      color: cat.color || '',
-      min_age: cat.min_age ?? null,
-      categoryObj: cat,
-      sites: []
-    }));
+    return visibleCategories.value
+      .slice()
+      .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+      .map((cat) => ({
+        key: `cat-${cat.id}`,
+        id: cat.id,
+        name: cat.name,
+        icon: cat.icon || '',
+        color: cat.color || '',
+        min_age: cat.min_age ?? null,
+        categoryObj: cat,
+        sites: []
+      }));
   }
 
   const groups = new Map();

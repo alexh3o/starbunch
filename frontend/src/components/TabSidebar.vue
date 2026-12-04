@@ -1,58 +1,88 @@
 <template>
-  <!-- Zone de détection souris sur le bord gauche en mode Automatique -->
+  <!-- Zone de détection souris sur le bord gauche en mode Automatique (écran étroit uniquement) -->
   <div
-    v-if="sidebarMode === 'auto' && !autoHovered"
+    v-if="!isWideScreen && sidebarMode === 'auto' && !autoHovered"
     class="fixed left-0 top-16 bottom-0 w-4 z-30"
     @mouseenter="autoHovered = true"
   />
 
-  <!-- Bouton chevron visible quand la barre est en mode Masqué et repliée -->
+  <!-- Bouton chevron visible quand la barre est complètement repliée (écran étroit en mode Masqué) -->
   <button
-    v-if="sidebarMode === 'hidden' && !hiddenOpen"
+    v-if="!isWideScreen && sidebarMode === 'hidden' && !hiddenOpen"
     type="button"
-    class="fixed left-0 top-24 z-30 p-2 rounded-r-xl bg-white/95 dark:bg-slate-900/95 border border-l-0 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 shadow-lg transition-colors"
+    class="fixed left-0 top-24 z-30 w-8 h-24 flex items-center justify-center rounded-r-xl bg-white/95 dark:bg-slate-900/95 border border-l-0 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 shadow-lg transition-colors"
     title="Afficher la barre des onglets"
     @click="hiddenOpen = true"
   >
     <ChevronRight class="w-4 h-4" />
   </button>
 
-  <!-- Fond cliquable en mode Masqué déplié -->
+  <!-- Fond cliquable en mode Masqué déplié sur écran étroit -->
   <div
-    v-if="sidebarMode === 'hidden' && hiddenOpen"
-    class="fixed inset-0 z-20 bg-black/20 dark:bg-black/30 lg:bg-transparent"
+    v-if="!isWideScreen && sidebarMode === 'hidden' && hiddenOpen"
+    class="fixed inset-0 z-20 bg-black/20 dark:bg-black/30"
     @click="hiddenOpen = false"
+  />
+
+  <!-- Espace réservé en mode Auto déplié sur grand écran pour éviter le décalage du contenu -->
+  <div
+    v-if="isWideScreen && sidebarMode === 'auto' && autoHovered"
+    class="w-14 shrink-0"
   />
 
   <!-- Barre latérale des onglets -->
   <aside
     :class="asideClasses"
+    @mouseenter="onSidebarMouseEnter"
     @mouseleave="onSidebarMouseLeave"
   >
-    <!-- Actions d'en-tête de la barre (en mode édition ou mode masqué) -->
+    <!-- Actions d'en-tête de la barre -->
     <div
-      v-if="(store.editMode && canEditCurrentProfile) || (sidebarMode === 'hidden' && hiddenOpen)"
-      class="px-3 py-2 border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-end gap-1 shrink-0"
+      v-if="(store.editMode && canEditCurrentProfile) || sidebarMode === 'hidden'"
+      class="py-2 border-b border-slate-200 dark:border-slate-800/80 flex items-center gap-1 shrink-0"
+      :class="isRail ? 'px-2 justify-center' : 'px-3 justify-end'"
     >
-      <button
-        v-if="store.editMode && canEditCurrentProfile"
-        type="button"
-        class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 dark:text-sky-300 text-xs font-medium transition-colors"
-        title="Nouvel onglet"
-        @click="$emit('create-tab')"
-      >
-        <Plus class="w-3.5 h-3.5" />
-        <span>Nouvel onglet</span>
-      </button>
-      <button
-        v-if="sidebarMode === 'hidden' && hiddenOpen"
-        type="button"
-        class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors"
-        title="Replier la barre"
-        @click="hiddenOpen = false"
-      >
-        <ChevronLeft class="w-4 h-4" />
-      </button>
+      <template v-if="isRail">
+        <button
+          v-if="sidebarMode === 'hidden'"
+          type="button"
+          class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 transition-colors"
+          title="Déplier la barre"
+          @click="hiddenOpen = true"
+        >
+          <ChevronRight class="w-4 h-4" />
+        </button>
+        <button
+          v-else-if="store.editMode && canEditCurrentProfile"
+          type="button"
+          class="p-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 dark:text-sky-300 transition-colors"
+          title="Nouvel onglet"
+          @click="$emit('create-tab')"
+        >
+          <Plus class="w-4 h-4" />
+        </button>
+      </template>
+      <template v-else>
+        <button
+          v-if="store.editMode && canEditCurrentProfile"
+          type="button"
+          class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 dark:text-sky-300 text-xs font-medium transition-colors"
+          title="Nouvel onglet"
+          @click="$emit('create-tab')"
+        >
+          <Plus class="w-3.5 h-3.5" />
+          <span>Nouvel onglet</span>
+        </button>
+        <button
+          v-if="sidebarMode === 'hidden' && hiddenOpen"
+          type="button"
+          class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors"
+          title="Replier la barre"
+          @click="hiddenOpen = false"
+        >
+          <ChevronLeft class="w-4 h-4" />
+        </button>
+      </template>
     </div>
 
     <!-- Liste des onglets -->
@@ -69,16 +99,18 @@
       >
         <button
           type="button"
-          class="flex-1 min-w-0 flex items-center gap-2.5 px-2.5 py-2 text-left text-sm font-medium"
+          class="flex-1 min-w-0 flex items-center text-left text-sm font-medium"
+          :class="isRail ? 'justify-center px-0 py-2.5' : 'gap-2.5 px-2.5 py-2'"
+          :title="isRail ? tab.name : undefined"
           @click="onSelectTab(tab.id)"
         >
           <component :is="resolveLucideIcon(tab.icon)" class="w-4 h-4 shrink-0" />
-          <span class="truncate">{{ tab.name }}</span>
+          <span v-if="!isRail" class="truncate">{{ tab.name }}</span>
         </button>
 
         <!-- Actions d'édition d'onglet -->
         <div
-          v-if="store.editMode && canEditCurrentProfile"
+          v-if="!isRail && store.editMode && canEditCurrentProfile"
           class="flex items-center gap-0.5 pr-1 shrink-0"
         >
           <button
@@ -119,34 +151,38 @@
       <template v-if="canCreateSites">
         <button
           type="button"
-          class="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-sm font-medium sb-control border transition-colors"
-          :class="
+          class="w-full flex items-center text-left text-sm font-medium sb-control border transition-colors"
+          :class="[
+            isRail ? 'justify-center px-0 py-2.5' : 'gap-2.5 px-2.5 py-2',
             store.view === 'sites'
               ? 'bg-sky-500/15 border-sky-500/35 text-sky-700 dark:text-sky-200'
               : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
-          "
+          ]"
+          :title="isRail ? 'Contenus' : undefined"
           @click="goTo('sites')"
         >
           <Layers class="w-4 h-4 shrink-0" />
-          <span class="truncate">Contenus</span>
+          <span v-if="!isRail" class="truncate">Contenus</span>
         </button>
       </template>
 
       <button
         v-if="isAdmin"
         type="button"
-        class="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-sm font-medium sb-control border border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors"
+        class="w-full flex items-center text-left text-sm font-medium sb-control border border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors"
+        :class="isRail ? 'justify-center px-0 py-2.5' : 'gap-2.5 px-2.5 py-2'"
+        :title="isRail ? 'Administration' : undefined"
         @click="openAdmin"
       >
         <Settings class="w-4 h-4 shrink-0" />
-        <span class="truncate">Administration</span>
+        <span v-if="!isRail" class="truncate">Administration</span>
       </button>
     </div>
   </aside>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import * as LucideIcons from 'lucide-vue-next';
 import {
   ChevronDown,
@@ -173,19 +209,47 @@ const emit = defineEmits(['create-tab', 'edit-tab', 'open-admin']);
 
 const autoHovered = ref(false);
 const hiddenOpen = ref(false);
+const isWideScreen = ref(typeof window !== 'undefined' ? window.innerWidth >= 768 : true);
+
+function handleResize() {
+  isWideScreen.value = window.innerWidth >= 768;
+}
+
+onMounted(() => {
+  window.addEventListener('resize', handleResize);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleResize);
+});
 
 const sidebarMode = computed(() => store.uiPreferences?.sidebar_mode || 'always');
 
+const isExpanded = computed(
+  () =>
+    sidebarMode.value === 'always' ||
+    (sidebarMode.value === 'auto' && autoHovered.value) ||
+    (sidebarMode.value === 'hidden' && hiddenOpen.value)
+);
+
+const isRail = computed(() => isWideScreen.value && !isExpanded.value);
+
 const asideClasses = computed(() => {
   const base =
-    'w-56 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-r border-slate-200 dark:border-slate-800/80 flex flex-col transition-transform duration-200';
+    'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-r border-slate-200 dark:border-slate-800/80 flex flex-col transition-all duration-200';
   if (sidebarMode.value === 'always') {
-    return `${base} shrink-0 sticky top-[61px] h-[calc(100vh-61px)] z-20`;
+    return `${base} w-56 shrink-0 sticky top-[61px] h-[calc(100vh-61px)] z-20`;
+  }
+  if (isWideScreen.value) {
+    if (sidebarMode.value === 'auto' && autoHovered.value) {
+      return `${base} w-56 fixed left-0 top-[61px] bottom-0 z-30 shadow-2xl`;
+    }
+    return `${base} ${isRail.value ? 'w-14' : 'w-56'} shrink-0 sticky top-[61px] h-[calc(100vh-61px)] z-20`;
   }
   const isVisible =
     (sidebarMode.value === 'auto' && autoHovered.value) ||
     (sidebarMode.value === 'hidden' && hiddenOpen.value);
-  return `${base} fixed left-0 top-[61px] bottom-0 z-30 shadow-2xl ${
+  return `${base} w-56 fixed left-0 top-[61px] bottom-0 z-30 shadow-2xl ${
     isVisible ? 'translate-x-0' : '-translate-x-full'
   }`;
 });
@@ -203,6 +267,12 @@ function resolveLucideIcon(name) {
   const lower = raw.toLowerCase();
   const match = Object.keys(LucideIcons).find((k) => k.toLowerCase() === lower);
   return match ? LucideIcons[match] : LucideIcons.Folder;
+}
+
+function onSidebarMouseEnter() {
+  if (sidebarMode.value === 'auto' && isWideScreen.value) {
+    autoHovered.value = true;
+  }
 }
 
 function onSidebarMouseLeave() {

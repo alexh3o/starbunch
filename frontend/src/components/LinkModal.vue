@@ -130,7 +130,10 @@ const props = defineProps({
 const emit = defineEmits(['close']);
 
 const editableCategories = computed(() =>
-  store.categories.filter((cat) => canEditCategory(cat))
+  store.categories
+    .filter((cat) => canEditCategory(cat))
+    .slice()
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
 );
 
 function buildInitialCategoryTags() {

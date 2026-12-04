@@ -6,7 +6,7 @@
         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300">
           Description (Markdown)
         </label>
-        <div class="inline-flex rounded-lg border border-slate-300 dark:border-slate-700 overflow-hidden text-[11px]">
+        <div class="inline-flex rounded-lg border border-slate-300 dark:border-slate-700 overflow-hidden text-[0.6875rem]">
           <button
             type="button"
             class="px-2.5 py-0.5 transition-colors"
@@ -48,7 +48,7 @@
         class="min-h-[84px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-200 markdown-body"
         v-html="descriptionHtml || '<span class=&quot;opacity-50&quot;>Aucune description</span>'"
       />
-      <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-1 text-right">
+      <p class="text-[0.6875rem] text-slate-400 dark:text-slate-500 mt-1 text-right">
         {{ (description || '').length }} / 4000
       </p>
     </div>
@@ -61,7 +61,7 @@
           <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
             Icône grande taille (128–512 px, recadrage carré auto)
           </span>
-          <div class="inline-flex rounded-lg border border-slate-300 dark:border-slate-700 overflow-hidden text-[11px]">
+          <div class="inline-flex rounded-lg border border-slate-300 dark:border-slate-700 overflow-hidden text-[0.6875rem]">
             <button
               type="button"
               class="px-2 py-0.5 transition-colors"
@@ -97,7 +97,7 @@
               alt="Grande icône"
               class="w-full h-full object-contain"
             />
-            <span v-else class="text-[11px] text-slate-400 text-center px-1">Aucune</span>
+            <span v-else class="text-[0.6875rem] text-slate-400 text-center px-1">Aucune</span>
           </div>
 
           <div class="flex-1 min-w-0 space-y-1.5">
@@ -127,7 +127,7 @@
               />
             </template>
 
-            <div class="flex items-center gap-2 text-[11px]">
+            <div class="flex items-center gap-2 text-[0.6875rem]">
               <span v-if="iconDimsLabel" class="text-emerald-600 dark:text-emerald-400">{{ iconDimsLabel }}</span>
               <button
                 v-if="iconPreviewSrc"
@@ -141,7 +141,7 @@
           </div>
         </div>
 
-        <p v-if="iconError" class="text-[11px] text-rose-600 dark:text-rose-400">
+        <p v-if="iconError" class="text-[0.6875rem] text-rose-600 dark:text-rose-400">
           {{ iconError }}
         </p>
       </div>
@@ -160,7 +160,7 @@
               alt="Screenshot"
               class="w-full h-full object-cover"
             />
-            <span v-else class="text-[11px] text-slate-400 text-center px-1">Aucun</span>
+            <span v-else class="text-[0.6875rem] text-slate-400 text-center px-1">Aucun</span>
           </div>
 
           <div class="flex-1 min-w-0 space-y-1.5">
@@ -179,7 +179,7 @@
               Importer une image
             </button>
 
-            <div class="flex items-center gap-2 text-[11px]">
+            <div class="flex items-center gap-2 text-[0.6875rem]">
               <span v-if="screenshotDimsLabel" class="text-slate-500 dark:text-slate-400">{{ screenshotDimsLabel }}</span>
               <button
                 v-if="screenshotPreviewSrc"
@@ -193,7 +193,7 @@
           </div>
         </div>
 
-        <p v-if="screenshotError" class="text-[11px] text-rose-600 dark:text-rose-400">
+        <p v-if="screenshotError" class="text-[0.6875rem] text-rose-600 dark:text-rose-400">
           {{ screenshotError }}
         </p>
       </div>

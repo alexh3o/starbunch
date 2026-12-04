@@ -61,7 +61,7 @@
             placeholder="Aucune restriction"
             class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
           />
-          <p class="text-[11px] text-slate-500 mt-1">
+          <p class="text-[0.6875rem] text-slate-500 mt-1">
             S’applique aux sites de la catégorie dont l’âge minimum n’est pas renseigné.
           </p>
         </div>
@@ -101,7 +101,7 @@
             <span class="text-base font-semibold text-slate-900 dark:text-white truncate">{{ form.name || 'Nom de la catégorie' }}</span>
             <span
               v-if="form.min_age !== '' && form.min_age !== null"
-              class="shrink-0 text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+              class="shrink-0 text-[0.6875rem] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
             >
               {{ form.min_age }}+
             </span>
@@ -156,7 +156,7 @@
             <span class="text-sm font-semibold text-slate-900 dark:text-white truncate">{{ cat.name }}</span>
             <span
               v-if="cat.min_age !== null"
-              class="shrink-0 text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+              class="shrink-0 text-[0.6875rem] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
             >
               {{ cat.min_age }}+
             </span>
@@ -186,7 +186,7 @@
           </template>
           <span
             v-else
-            class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+            class="text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
           >
             Partagée
           </span>

@@ -81,7 +81,7 @@
     <!-- Indication fuseau horaire si personnalisé -->
     <div
       v-if="config.timezone"
-      class="text-[11px] text-slate-400 dark:text-slate-500"
+      class="text-[0.6875rem] text-slate-400 dark:text-slate-500"
     >
       {{ config.timezone }}
     </div>

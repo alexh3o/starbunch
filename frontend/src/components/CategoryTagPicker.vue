@@ -91,7 +91,7 @@
       </ul>
     </div>
 
-    <p class="text-[11px] text-slate-500 dark:text-slate-500 inline-flex items-center gap-1 flex-wrap">
+    <p class="text-[0.6875rem] text-slate-500 dark:text-slate-500 inline-flex items-center gap-1 flex-wrap">
       <span>Cliquez sur</span>
       <Star class="w-3 h-3 inline text-amber-500 fill-current" />
       <span>pour définir la catégorie principale. Vous pouvez associer plusieurs catégories.</span>
@@ -142,7 +142,7 @@ const suggestions = computed(() => {
       return !q || nameLower.includes(q);
     })
     .slice()
-    .sort((a, b) => (b.site_count || 0) - (a.site_count || 0) || a.name.localeCompare(b.name, 'fr'));
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 });
 
 const canCreateFromQuery = computed(() => {

@@ -77,13 +77,13 @@
                 <span class="text-sm font-medium text-slate-900 dark:text-white truncate">{{ feed.name }}</span>
                 <span
                   v-if="feed.is_shared === false"
-                  class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                  class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
                 >
                   Privé
                 </span>
                 <span
                   v-if="feed.effective_min_age !== null && feed.effective_min_age !== undefined"
-                  class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+                  class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
                 >
                   {{ feed.effective_min_age }}+
                 </span>

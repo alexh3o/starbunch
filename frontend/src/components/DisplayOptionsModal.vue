@@ -73,6 +73,29 @@
           </div>
         </div>
 
+        <!-- Taille du texte -->
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800/80 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-medium text-slate-900 dark:text-white">Taille du texte</div>
+              <div class="text-xs text-slate-500 dark:text-slate-400">
+                Ajuste la taille globale des textes de l'interface
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
+              {{ draft.text_scale }} %
+            </span>
+          </div>
+          <input
+            v-model.number="draft.text_scale"
+            type="range"
+            min="75"
+            max="135"
+            step="5"
+            class="w-full accent-sky-500 cursor-pointer"
+          />
+        </div>
+
         <!-- Règle d'affichage de la barre latérale gauche -->
         <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800/80 space-y-2.5">
           <div>
@@ -125,7 +148,7 @@
           >
             <div class="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-200 px-1">
               <span>Exemple de carte</span>
-              <span class="text-[11px] text-slate-400">{{ draft.card_radius }}px</span>
+              <span class="text-[0.6875rem] text-slate-400">{{ draft.card_radius }}px</span>
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div
@@ -259,6 +282,7 @@ function applyPreset(preset) {
 
 function resetToDefaults() {
   applyPreset(DEFAULT_UI_PREFERENCES);
+  draft.text_scale = DEFAULT_UI_PREFERENCES.text_scale;
   draft.show_topbar_labels = DEFAULT_UI_PREFERENCES.show_topbar_labels;
   draft.sidebar_mode = DEFAULT_UI_PREFERENCES.sidebar_mode;
 }
