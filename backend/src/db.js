@@ -146,6 +146,9 @@ if (!columnExists('sites', 'is_shared')) {
 if (!columnExists('sites', 'owner_user_id')) {
   db.exec('ALTER TABLE sites ADD COLUMN owner_user_id INTEGER DEFAULT NULL REFERENCES users(id) ON DELETE CASCADE');
 }
+if (!columnExists('sites', 'is_rss')) {
+  db.exec('ALTER TABLE sites ADD COLUMN is_rss INTEGER NOT NULL DEFAULT 0');
+}
 
 for (const table of ['sites', 'links']) {
   if (!columnExists(table, 'languages')) {
@@ -295,6 +298,18 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS idx_user_search_boxes_user ON user_search_boxes(user_id);
+
+  CREATE TABLE IF NOT EXISTS user_rss_cards (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    site_id INTEGER NOT NULL,
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_user_rss_cards_user ON user_rss_cards(user_id);
 `);
 
 // Initialisation des étiquettes de langues par défaut si la table est vide
@@ -474,6 +489,7 @@ function serializeSite(row, categoryMinAge = null, extra = {}) {
     min_age: ownMin,
     effective_min_age: ownMin !== null ? ownMin : categoryMinAge,
     is_shared: row.is_shared === undefined ? true : Boolean(row.is_shared),
+    is_rss: Boolean(row.is_rss),
     owner_user_id: row.owner_user_id ?? null,
     created_at: row.created_at
   };

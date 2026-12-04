@@ -109,6 +109,7 @@ router.get('/', (req, res) => {
     SELECT s.*, sc.category_id AS join_category_id, sc.is_primary AS join_is_primary
     FROM site_categories sc
     JOIN sites s ON s.id = sc.site_id
+    WHERE s.is_rss = 0
     ORDER BY s.name COLLATE NOCASE ASC
   `).all();
 

@@ -83,9 +83,12 @@ export const api = {
   deleteSite: (id) => request(`/api/sites/${id}`, { method: 'DELETE' }),
 
   // Sélection et ordre des sites visibles par profil
-  getAvailableSites: (userId) => {
-    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
-    return request(`/api/sites/available${query}`);
+  getAvailableSites: (userId, { rss } = {}) => {
+    const params = new URLSearchParams();
+    if (userId) params.set('userId', String(userId));
+    if (rss) params.set('rss', '1');
+    const qs = params.toString();
+    return request(`/api/sites/available${qs ? `?${qs}` : ''}`);
   },
   saveSiteSelection: (payload) => request('/api/sites/selection', { method: 'PUT', body: payload }),
   reorderSites: (payload) => request('/api/sites/reorder', { method: 'PUT', body: payload }),
@@ -117,5 +120,17 @@ export const api = {
     return request(`/api/search-boxes${query}`);
   },
   createSearchBox: (payload) => request('/api/search-boxes', { method: 'POST', body: payload }),
-  deleteSearchBox: (id) => request(`/api/search-boxes/${id}`, { method: 'DELETE' })
+  deleteSearchBox: (id) => request(`/api/search-boxes/${id}`, { method: 'DELETE' }),
+
+  // Cartes RSS utilisateur
+  getRssCards: (userId) => {
+    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    return request(`/api/rss-cards${query}`);
+  },
+  createRssCard: (payload) => request('/api/rss-cards', { method: 'POST', body: payload }),
+  deleteRssCard: (id) => request(`/api/rss-cards/${id}`, { method: 'DELETE' }),
+  getRssCardItems: (id, { refresh = false } = {}) => {
+    const query = refresh ? '?refresh=1' : '';
+    return request(`/api/rss-cards/${id}/items${query}`);
+  }
 };

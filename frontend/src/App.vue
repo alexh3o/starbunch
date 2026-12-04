@@ -19,6 +19,7 @@
       @add-card="showAddCardModal = true"
       @add-category="openAddCategory"
       @add-search-box="showSearchBoxModal = true"
+      @add-rss-card="showRssCardModal = true"
       @open-admin="showAdminModal = true"
     />
 
@@ -111,6 +112,11 @@
       v-if="showSearchBoxModal"
       @close="showSearchBoxModal = false"
     />
+
+    <RssCardModal
+      v-if="showRssCardModal"
+      @close="showRssCardModal = false"
+    />
   </div>
 
   <!-- Notification Toast -->
@@ -153,6 +159,7 @@ import SitesAdminView from './components/SitesAdminView.vue';
 import CategoriesAdminView from './components/CategoriesAdminView.vue';
 import SiteSelectionModal from './components/SiteSelectionModal.vue';
 import SearchBoxModal from './components/SearchBoxModal.vue';
+import RssCardModal from './components/RssCardModal.vue';
 import AddCardModal from './components/AddCardModal.vue';
 
 const siteSelection = reactive({
@@ -175,6 +182,7 @@ watch(
 
 const showAdminModal = ref(false);
 const showSearchBoxModal = ref(false);
+const showRssCardModal = ref(false);
 const showAddCardModal = ref(false);
 
 const categoryModal = reactive({

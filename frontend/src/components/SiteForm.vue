@@ -55,23 +55,40 @@
       <LanguagePicker v-model="form.languages" />
     </div>
 
-    <div class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-      <input
-        :id="shareCheckboxId"
-        v-model="form.is_shared"
-        type="checkbox"
-        class="mt-0.5 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500"
-      />
-      <label :for="shareCheckboxId" class="text-xs cursor-pointer">
-        <span class="font-semibold text-slate-800 dark:text-slate-200 block">Partager</span>
-        <span class="text-slate-500 dark:text-slate-400">
-          {{
-            form.is_shared
-              ? 'Accessible à tous les membres ayant l’âge minimum défini pour le site.'
-              : 'Créé uniquement pour le compte du membre actif.'
-          }}
-        </span>
-      </label>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+        <input
+          :id="shareCheckboxId"
+          v-model="form.is_shared"
+          type="checkbox"
+          class="mt-0.5 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500"
+        />
+        <label :for="shareCheckboxId" class="text-xs cursor-pointer">
+          <span class="font-semibold text-slate-800 dark:text-slate-200 block">Partager</span>
+          <span class="text-slate-500 dark:text-slate-400">
+            {{
+              form.is_shared
+                ? 'Accessible à tous les membres ayant l’âge minimum défini pour le site.'
+                : 'Créé uniquement pour le compte du membre actif.'
+            }}
+          </span>
+        </label>
+      </div>
+
+      <div class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+        <input
+          :id="rssCheckboxId"
+          v-model="form.is_rss"
+          type="checkbox"
+          class="mt-0.5 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-orange-500 focus:ring-orange-500"
+        />
+        <label :for="rssCheckboxId" class="text-xs cursor-pointer">
+          <span class="font-semibold text-slate-800 dark:text-slate-200 block">Flux RSS</span>
+          <span class="text-slate-500 dark:text-slate-400">
+            Affiché sur une carte RSS dédiée listant les articles récents.
+          </span>
+        </label>
+      </div>
     </div>
 
     <SiteMediaFields
@@ -131,6 +148,10 @@ const props = defineProps({
     type: Boolean,
     default: true
   },
+  defaultRss: {
+    type: Boolean,
+    default: false
+  },
   showCancel: {
     type: Boolean,
     default: false
@@ -144,6 +165,7 @@ const props = defineProps({
 const emit = defineEmits(['saved', 'cancel']);
 
 const shareCheckboxId = `site-shared-${Math.random().toString(36).slice(2, 8)}`;
+const rssCheckboxId = `site-rss-${Math.random().toString(36).slice(2, 8)}`;
 const submitting = ref(false);
 const error = ref('');
 const mediaHasError = ref(false);
@@ -155,6 +177,7 @@ const form = reactive({
   categoryTags: [],
   languages: [],
   is_shared: props.defaultShared,
+  is_rss: props.defaultRss,
   description: '',
   large_icon_data: '',
   large_icon_url: '',
@@ -171,6 +194,7 @@ function populateFromSite(site) {
     form.categoryTags = [];
     form.languages = [];
     form.is_shared = props.defaultShared;
+    form.is_rss = props.defaultRss;
     form.description = '';
     form.large_icon_data = '';
     form.large_icon_url = '';
@@ -191,6 +215,7 @@ function populateFromSite(site) {
         : [];
   form.languages = Array.isArray(site.languages) ? [...site.languages] : [];
   form.is_shared = site.is_shared === undefined ? true : Boolean(site.is_shared);
+  form.is_rss = Boolean(site.is_rss);
   form.description = site.description || '';
   form.large_icon_data = '';
   form.large_icon_url = '';
@@ -242,6 +267,7 @@ async function submit() {
     min_age: form.min_age === '' || form.min_age === null ? null : Number(form.min_age),
     languages: form.languages,
     is_shared: form.is_shared,
+    is_rss: form.is_rss,
     user_id: props.targetUserId ?? store.activeProfileId ?? undefined,
     description: form.description,
     large_icon_data: form.large_icon_data || undefined,

@@ -236,6 +236,10 @@ router.get('/available', (req, res) => {
       .map((r) => `${r.category_id}:${r.site_id}`)
   );
 
+  const rssOnly = req.query.rss === '1' ? 1 : req.query.rss === 'all' ? null : 0;
+  const rssClause = rssOnly === null ? '' : 'AND s.is_rss = ?';
+  const queryParams = rssOnly === null ? [targetUserId] : [targetUserId, rssOnly];
+
   const rows = db.prepare(`
     SELECT s.*, sc.category_id AS join_category_id,
            c.name AS category_name, c.icon AS category_icon, c.color AS category_color,
@@ -243,9 +247,9 @@ router.get('/available', (req, res) => {
     FROM site_categories sc
     JOIN sites s ON s.id = sc.site_id
     JOIN categories c ON c.id = sc.category_id
-    WHERE c.is_shared = 1 AND (s.is_shared = 1 OR s.owner_user_id = ?)
+    WHERE c.is_shared = 1 AND (s.is_shared = 1 OR s.owner_user_id = ?) ${rssClause}
     ORDER BY c.position ASC, c.id ASC, s.name COLLATE NOCASE ASC
-  `).all(targetUserId);
+  `).all(...queryParams);
 
   const metaMap = loadSiteCategoriesMap();
   const byCategory = new Map();
@@ -432,6 +436,7 @@ router.post('/', async (req, res) => {
   const languages = parseLanguages(req.body?.languages);
   const description = parseDescription(req.body?.description);
   const isShared = req.body?.is_shared === undefined ? true : Boolean(req.body.is_shared);
+  const isRss = Boolean(req.body?.is_rss);
   const targetUserId =
     req.user.role === 'admin' && req.body?.user_id !== undefined && req.body?.user_id !== null
       ? Number(req.body.user_id)
@@ -495,8 +500,8 @@ router.post('/', async (req, res) => {
       const primaryCat = catRecords.find((r) => r.isPrimary)?.category || catRecords[0].category;
 
       const info = db.prepare(`
-        INSERT INTO sites (category_id, name, url, min_age, favicon_file, languages, description, large_icon_file, screenshot_file, is_shared, owner_user_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO sites (category_id, name, url, min_age, favicon_file, languages, description, large_icon_file, screenshot_file, is_shared, is_rss, owner_user_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         primaryCat.id,
         name,
@@ -508,6 +513,7 @@ router.post('/', async (req, res) => {
         largeIconFile,
         screenshotFile,
         isShared ? 1 : 0,
+        isRss ? 1 : 0,
         ownerUserId
       );
 
@@ -848,6 +854,11 @@ router.patch('/:id', async (req, res) => {
     params.push(isShared ? 1 : 0);
     updates.push('owner_user_id = ?');
     params.push(isShared ? null : (existing.owner_user_id || req.user.id));
+  }
+
+  if (req.body.is_rss !== undefined) {
+    updates.push('is_rss = ?');
+    params.push(req.body.is_rss ? 1 : 0);
   }
 
   const hasCategoryUpdate = req.body.categories !== undefined || req.body.category !== undefined;

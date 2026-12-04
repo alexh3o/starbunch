@@ -21,6 +21,7 @@
         <SiteForm
           :categories="categories"
           :default-shared="defaultShared"
+          :default-rss="defaultRss"
           :show-cancel="true"
           :target-user-id="targetUserId"
           @saved="onSaved"
@@ -41,6 +42,10 @@ defineProps({
     default: () => []
   },
   defaultShared: {
+    type: Boolean,
+    default: false
+  },
+  defaultRss: {
     type: Boolean,
     default: false
   },

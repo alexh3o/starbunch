@@ -70,6 +70,17 @@
           <span>Recherche</span>
         </button>
 
+        <!-- Bouton + Flux RSS (en mode édition) -->
+        <button
+          v-if="canEditCurrentProfile && store.editMode && store.view === 'home'"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-500/15 hover:bg-orange-500/25 border border-orange-500/30 text-orange-700 dark:text-orange-300 text-sm font-medium transition-colors"
+          @click="$emit('add-rss-card')"
+        >
+          <Rss class="w-4 h-4" />
+          <span>Flux RSS</span>
+        </button>
+
         <!-- Bascule Mode Édition -->
         <button
           v-if="canEditCurrentProfile && store.view === 'home'"
@@ -165,13 +176,14 @@ import {
   Moon,
   Pencil,
   Plus,
+  Rss,
   Search,
   Settings,
   Sun
 } from 'lucide-vue-next';
 import { store, isAdmin, canEditCurrentProfile, selectProfile, logout, toggleTheme } from '../stores/app';
 
-defineEmits(['add-card', 'add-category', 'add-search-box', 'open-admin']);
+defineEmits(['add-card', 'add-category', 'add-search-box', 'add-rss-card', 'open-admin']);
 
 function goTo(view) {
   store.editMode = false;

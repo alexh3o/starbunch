@@ -9,9 +9,9 @@
       />
     </div>
 
-    <!-- Aucune catégorie ni boîte de recherche -->
+    <!-- Aucune catégorie, boîte de recherche ni carte RSS -->
     <div
-      v-else-if="store.categories.length === 0 && store.searchBoxes.length === 0"
+      v-else-if="store.categories.length === 0 && store.searchBoxes.length === 0 && store.rssCards.length === 0"
       class="text-center py-20 px-6 rounded-2xl bg-white/80 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-800"
     >
       <div class="flex justify-center mb-3 text-slate-400 dark:text-slate-500">
@@ -63,7 +63,7 @@
 
       <!-- Toutes les catégories sont masquées -->
       <div
-        v-if="visibleCategories.length === 0 && store.searchBoxes.length === 0"
+        v-if="visibleCategories.length === 0 && store.searchBoxes.length === 0 && store.rssCards.length === 0"
         class="text-center py-16 px-6 rounded-2xl bg-white/80 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-800"
       >
         <div class="flex justify-center mb-3 text-slate-400 dark:text-slate-500">
@@ -137,6 +137,95 @@
                   Rechercher
                 </button>
               </form>
+            </section>
+
+            <!-- Carte RSS spéciale -->
+            <section
+              v-else-if="boardItem.kind === 'rssCard'"
+              class="rounded-2xl bg-white/90 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800/90 transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
+            >
+              <div class="px-4 py-3.5 rounded-t-2xl border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2 bg-slate-50/90 dark:bg-slate-900/90">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-6 h-6 rounded-lg flex items-center justify-center overflow-hidden shrink-0 border border-slate-300/80 dark:border-slate-700/70 bg-white dark:bg-slate-950">
+                    <img
+                      v-if="boardItem.data.favicon_url && !failedIcons[`rss-${boardItem.data.id}`]"
+                      :src="boardItem.data.favicon_url"
+                      :alt="boardItem.data.name"
+                      class="w-full h-full object-cover"
+                      loading="lazy"
+                      @error="markIconFailed(`rss-${boardItem.data.id}`)"
+                    />
+                    <Rss v-else class="w-3.5 h-3.5 text-orange-500" />
+                  </div>
+                  <h2 class="text-base font-semibold text-slate-900 dark:text-white truncate">{{ boardItem.data.name }}</h2>
+                </div>
+
+                <div class="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    class="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/80 transition-colors"
+                    title="Actualiser le flux RSS"
+                    :disabled="rssFeedStates[boardItem.data.id]?.loading"
+                    @click="fetchRssCardItems(boardItem.data, true)"
+                  >
+                    <RefreshCw
+                      class="w-3.5 h-3.5"
+                      :class="{ 'animate-spin': rssFeedStates[boardItem.data.id]?.loading }"
+                    />
+                  </button>
+                  <button
+                    v-if="store.editMode && canEditCurrentProfile"
+                    type="button"
+                    class="p-1.5 rounded-lg bg-slate-200/70 dark:bg-slate-800/80 hover:bg-rose-500/20 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-300 transition-colors"
+                    title="Supprimer cette carte RSS"
+                    @click="removeRssCard(boardItem.data)"
+                  >
+                    <Trash2 class="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div class="p-3">
+                <div
+                  v-if="rssFeedStates[boardItem.data.id]?.loading && !(rssFeedStates[boardItem.data.id]?.items?.length)"
+                  class="py-6 text-center text-xs text-slate-500 dark:text-slate-400"
+                >
+                  Chargement des articles...
+                </div>
+
+                <div
+                  v-else-if="rssFeedStates[boardItem.data.id]?.error"
+                  class="py-4 px-3 text-center text-xs text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-xl"
+                >
+                  {{ rssFeedStates[boardItem.data.id].error }}
+                </div>
+
+                <div
+                  v-else-if="!(rssFeedStates[boardItem.data.id]?.items?.length)"
+                  class="py-6 text-center text-xs text-slate-500 dark:text-slate-400"
+                >
+                  Aucun article disponible dans ce flux.
+                </div>
+
+                <ul v-else class="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/70 pr-1">
+                  <li
+                    v-for="(article, idx) in rssFeedStates[boardItem.data.id].items"
+                    :key="`${boardItem.data.id}-${idx}`"
+                  >
+                    <a
+                      :href="article.link"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="group flex items-start justify-between gap-2 py-2 px-1.5 rounded-lg hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors"
+                    >
+                      <span class="text-xs font-medium text-slate-800 dark:text-slate-200 group-hover:text-orange-600 dark:group-hover:text-orange-400 leading-snug line-clamp-2">
+                        {{ article.title }}
+                      </span>
+                      <ExternalLink class="w-3 h-3 text-slate-400 group-hover:text-orange-500 shrink-0 mt-0.5" />
+                    </a>
+                  </li>
+                </ul>
+              </div>
             </section>
 
             <!-- Boîte de catégorie -->
@@ -674,6 +763,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import {
+  ExternalLink,
   Eye,
   EyeOff,
   FolderOpen,
@@ -681,6 +771,8 @@ import {
   LayoutGrid,
   Pencil,
   Plus,
+  RefreshCw,
+  Rss,
   Search,
   Trash2,
   X,
@@ -694,6 +786,7 @@ import {
   canEditCategory,
   loadCategories,
   loadSearchBoxes,
+  loadRssCards,
   showToast
 } from '../stores/app';
 import { renderMarkdown } from '../utils/markdown';
@@ -831,6 +924,17 @@ const masonryColumns = computed(() => {
     heights[minIdx] += 130 + 24;
   }
 
+  for (const rss of store.rssCards) {
+    let minIdx = 0;
+    for (let i = 1; i < count; i += 1) {
+      if (heights[i] < heights[minIdx]) {
+        minIdx = i;
+      }
+    }
+    cols[minIdx].push({ kind: 'rssCard', key: `rss-${rss.id}`, data: rss });
+    heights[minIdx] += 320 + 24;
+  }
+
   for (const cat of visibleCategories.value) {
     let minIdx = 0;
     for (let i = 1; i < count; i += 1) {
@@ -865,6 +969,49 @@ async function removeSearchBox(sb) {
     showToast(err.message || 'Impossible de supprimer la boîte de recherche.', 'error');
   }
 }
+
+const rssFeedStates = reactive({});
+
+async function fetchRssCardItems(rssCard, forceRefresh = false) {
+  if (!rssCard?.id) return;
+  if (!rssFeedStates[rssCard.id]) {
+    rssFeedStates[rssCard.id] = { loading: false, error: '', items: [] };
+  }
+  const state = rssFeedStates[rssCard.id];
+  state.loading = true;
+  state.error = '';
+  try {
+    const data = await api.getRssCardItems(rssCard.id, { refresh: forceRefresh });
+    state.items = data.items || [];
+  } catch (err) {
+    state.error = err.message || 'Impossible de charger le flux RSS.';
+  } finally {
+    state.loading = false;
+  }
+}
+
+async function removeRssCard(rssCard) {
+  try {
+    await api.deleteRssCard(rssCard.id);
+    delete rssFeedStates[rssCard.id];
+    await loadRssCards();
+    showToast(`Carte RSS "${rssCard.name}" supprimée.`, 'success');
+  } catch (err) {
+    showToast(err.message || 'Impossible de supprimer la carte RSS.', 'error');
+  }
+}
+
+watch(
+  () => store.rssCards,
+  (cards) => {
+    for (const card of cards || []) {
+      if (!rssFeedStates[card.id]) {
+        fetchRssCardItems(card, false);
+      }
+    }
+  },
+  { immediate: true }
+);
 
 onMounted(() => {
   window.addEventListener('resize', handleWindowResize);

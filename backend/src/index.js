@@ -16,6 +16,7 @@ const sitesRoutes = require('./routes/sites');
 const searchEnginesRoutes = require('./routes/searchEngines');
 const languagesRoutes = require('./routes/languages');
 const searchBoxesRoutes = require('./routes/searchBoxes');
+const rssCardsRoutes = require('./routes/rssCards');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -42,6 +43,7 @@ app.use('/api/sites', sitesRoutes);
 app.use('/api/search-engines', searchEnginesRoutes);
 app.use('/api/languages', languagesRoutes);
 app.use('/api/search-boxes', searchBoxesRoutes);
+app.use('/api/rss-cards', rssCardsRoutes);
 
 // Service sécurisé des favicons mis en cache dans /data/favicons
 app.get('/api/favicons/:filename', (req, res) => {

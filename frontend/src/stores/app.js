@@ -20,6 +20,7 @@ export const store = reactive({
   activeProfileId: null,
   categories: [],
   searchBoxes: [],
+  rssCards: [],
   languageTags: [],
   loadingCategories: false,
   editMode: false,
@@ -109,7 +110,7 @@ export async function initApp() {
       if (store.user.role === 'admin') {
         await loadUsers();
       }
-      await Promise.all([loadCategories(), loadSearchBoxes(), loadLanguageTags()]);
+      await Promise.all([loadCategories(), loadSearchBoxes(), loadRssCards(), loadLanguageTags()]);
     }
   } catch (err) {
     showToast(err.message || 'Impossible de contacter le serveur.', 'error');
@@ -162,10 +163,21 @@ export async function loadSearchBoxes() {
   }
 }
 
+export async function loadRssCards() {
+  if (!store.user) return;
+  try {
+    const targetId = store.user.role === 'admin' ? store.activeProfileId : undefined;
+    const data = await api.getRssCards(targetId);
+    store.rssCards = data.rssCards || [];
+  } catch {
+    store.rssCards = [];
+  }
+}
+
 export async function selectProfile(userId) {
   if (store.user?.role !== 'admin') return;
   store.activeProfileId = Number(userId);
-  await Promise.all([loadCategories(), loadSearchBoxes()]);
+  await Promise.all([loadCategories(), loadSearchBoxes(), loadRssCards()]);
 }
 
 export async function handleAuthSuccess(user) {
@@ -180,7 +192,7 @@ export async function handleAuthSuccess(user) {
   } else {
     store.users = [];
   }
-  await Promise.all([loadCategories(), loadSearchBoxes(), loadLanguageTags()]);
+  await Promise.all([loadCategories(), loadSearchBoxes(), loadRssCards(), loadLanguageTags()]);
 }
 
 export async function logout() {
@@ -191,6 +203,7 @@ export async function logout() {
     store.users = [];
     store.categories = [];
     store.searchBoxes = [];
+    store.rssCards = [];
     store.languageTags = [];
     store.activeProfileId = null;
     store.editMode = false;
