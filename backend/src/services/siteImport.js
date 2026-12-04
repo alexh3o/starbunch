@@ -58,7 +58,7 @@ function findOrCreateSharedCategory(rawName) {
   return db.prepare('SELECT * FROM categories WHERE id = ?').get(info.lastInsertRowid);
 }
 
-function resolveSiteCategoriesInput(body) {
+function resolveSiteCategoriesInput(body, { allowEmpty = false } = {}) {
   let rawNames = [];
   if (Array.isArray(body?.categories)) {
     rawNames = body.categories;
@@ -82,7 +82,13 @@ function resolveSiteCategoriesInput(body) {
     }
   }
 
-  if (names.length === 0 || names.length > 50) {
+  if (names.length === 0) {
+    if (allowEmpty) {
+      return { names: [], primaryName: null };
+    }
+    return { error: 'Veuillez sélectionner entre 1 et 50 catégories.' };
+  }
+  if (names.length > 50) {
     return { error: 'Veuillez sélectionner entre 1 et 50 catégories.' };
   }
 

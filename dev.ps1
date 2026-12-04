@@ -31,16 +31,16 @@ Write-Host "==> Lancement du Backend (http://localhost:3000)..." -ForegroundColo
 Start-Process -FilePath $PsExe -WorkingDirectory $BackendDir -ArgumentList @(
     "-NoExit",
     "-Command",
-    "`$Host.UI.RawUI.WindowTitle = 'StartBunch Backend (:3000)'; npm run dev"
+    "`$Host.UI.RawUI.WindowTitle = 'Starbunch Backend (:3000)'; npm run dev"
 )
 
 Write-Host "==> Lancement du Frontend (http://localhost:5173)..." -ForegroundColor Cyan
 Start-Process -FilePath $PsExe -WorkingDirectory $FrontendDir -ArgumentList @(
     "-NoExit",
     "-Command",
-    "`$Host.UI.RawUI.WindowTitle = 'StartBunch Frontend (:5173)'; npm run dev"
+    "`$Host.UI.RawUI.WindowTitle = 'Starbunch Frontend (:5173)'; npm run dev"
 )
 
-Write-Host "`nStartBunch est lancé !" -ForegroundColor Green
+Write-Host "`nStarbunch est lancé !" -ForegroundColor Green
 Write-Host "  - Application : http://localhost:5173"
 Write-Host "  - API Backend : http://localhost:3000"

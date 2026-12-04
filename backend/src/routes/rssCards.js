@@ -209,6 +209,53 @@ router.delete('/:id', (req, res) => {
   return res.json({ deleted: true });
 });
 
+// GET /api/rss-cards/site/:siteId/items - Récupérer les articles d'un flux RSS du catalogue (pour tuile dans une catégorie)
+router.get('/site/:siteId/items', async (req, res) => {
+  const siteId = Number(req.params.siteId);
+  if (!Number.isInteger(siteId) || siteId <= 0) {
+    return res.status(400).json({ error: 'Identifiant de flux RSS invalide.' });
+  }
+
+  let targetUserId = req.user.id;
+  if (req.query.userId !== undefined && req.user.role === 'admin') {
+    const parsedId = Number(req.query.userId);
+    if (!Number.isInteger(parsedId) || parsedId <= 0) {
+      return res.status(400).json({ error: 'Paramètre userId invalide.' });
+    }
+    targetUserId = parsedId;
+  }
+
+  const targetUser = db.prepare('SELECT * FROM users WHERE id = ?').get(targetUserId);
+  if (!targetUser) {
+    return res.status(404).json({ error: 'Profil cible introuvable.' });
+  }
+
+  const site = db.prepare('SELECT * FROM sites WHERE id = ? AND is_rss = 1').get(siteId);
+  if (!site) {
+    return res.status(404).json({ error: 'Flux RSS introuvable.' });
+  }
+
+  if (!site.is_shared && Number(site.owner_user_id) !== Number(targetUserId)) {
+    return res.status(403).json({ error: 'Ce flux RSS est privé.' });
+  }
+
+  const age = getUserAge(targetUser);
+  if (!isAllowed(age, getSiteEffectiveMinAge(site))) {
+    return res.status(403).json({ error: 'Ce flux RSS n’est pas autorisé pour ce profil.' });
+  }
+
+  const rawMax = Number(req.query.maxItems);
+  const maxItems = Number.isInteger(rawMax) && rawMax >= 1 && rawMax <= 20 ? rawMax : 5;
+
+  try {
+    const forceRefresh = req.query.refresh === '1';
+    const feed = await fetchRssFeed(site.url, { forceRefresh, maxItems });
+    return res.json(feed);
+  } catch (err) {
+    return res.status(502).json({ error: err.message || 'Impossible de charger le flux RSS.' });
+  }
+});
+
 // GET /api/rss-cards/:id/items - Récupérer les articles d'une carte RSS
 router.get('/:id/items', async (req, res) => {
   const id = Number(req.params.id);

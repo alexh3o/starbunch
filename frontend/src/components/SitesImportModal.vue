@@ -81,7 +81,7 @@
               @click="exportMemberJson"
             >
               <Download class="w-4 h-4" />
-              <span>{{ exporting ? 'Export en cours...' : `Télécharger startbunch-${targetUser.username}.json` }}</span>
+              <span>{{ exporting ? 'Export en cours...' : `Télécharger starbunch-${targetUser.username}.json` }}</span>
             </button>
           </div>
         </div>
@@ -469,7 +469,7 @@ async function exportMemberJson() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `startbunch-${props.targetUser.username}.json`;
+    a.download = `starbunch-${props.targetUser.username}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();

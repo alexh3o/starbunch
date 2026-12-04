@@ -6,11 +6,12 @@
     <div class="w-full max-w-lg max-h-[85vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
         <div class="min-w-0">
-          <h3 class="text-lg font-semibold text-slate-900 dark:text-white truncate">
-            {{ category.icon }} {{ category.name }}
+          <h3 class="text-lg font-semibold text-slate-900 dark:text-white truncate flex items-center gap-2">
+            <CategoryIcon v-if="category.icon" :icon="category.icon" icon-class="w-5 h-5 shrink-0" emoji-class="text-lg leading-none" />
+            <span class="truncate">{{ category.name }}</span>
           </h3>
           <p class="text-xs text-slate-500 dark:text-slate-400">
-            Cochez les sites à afficher dans cette {{ category.is_shared ? 'catégorie' : 'carte' }}.
+            Cochez les sites, flux RSS ou onglets à afficher dans cette {{ category.is_shared ? 'catégorie' : 'carte' }}.
           </p>
         </div>
         <button
@@ -26,20 +27,24 @@
         <!-- Filtres et bouton Nouveau site -->
         <div class="flex flex-wrap items-center gap-2">
           <select
-            v-if="!category.is_shared && availableCategories.length > 0"
+            v-if="tabs.length > 0 || (!category.is_shared && (availableCategories.length > 0 || sites.some((s) => (!s.categories || s.categories.length === 0) && !s.category_id)))"
             v-model="selectedCategoryId"
             class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
           >
             <option value="">Tous</option>
-            <option v-for="cat in availableCategories" :key="cat.id" :value="String(cat.id)">
-              {{ cat.icon ? `${cat.icon} ` : '' }}{{ cat.name }}
-            </option>
+            <option v-if="tabs.length > 0" value="tabs">Onglets</option>
+            <template v-if="!category.is_shared">
+              <option value="uncategorized">Sans catégorie</option>
+              <option v-for="cat in availableCategories" :key="cat.id" :value="String(cat.id)">
+                {{ cat.icon ? `${cat.icon} ` : '' }}{{ cat.name }}
+              </option>
+            </template>
           </select>
 
           <input
             v-model="searchQuery"
             type="search"
-            placeholder="Filtrer les sites..."
+            placeholder="Filtrer les sites, flux RSS et onglets..."
             class="flex-1 min-w-[150px] px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
           />
 
@@ -57,18 +62,63 @@
         <div v-if="loading" class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">Chargement…</div>
 
         <p
-          v-else-if="filteredSites.length === 0"
+          v-else-if="filteredSites.length === 0 && filteredTabs.length === 0"
           class="py-8 text-center text-sm text-slate-500"
         >
-          Aucun site disponible.
+          Aucun élément disponible.
         </p>
 
         <template v-else>
           <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pb-1">
-            <span>{{ selectedIds.size }} / {{ sites.length }} sélectionné(s)</span>
+            <span>{{ selectedIds.size + selectedTabIds.size }} / {{ sites.length + tabs.length }} sélectionné(s)</span>
             <button type="button" class="text-sky-600 dark:text-sky-400 hover:text-sky-500 dark:hover:text-sky-300" @click="toggleAll">
               {{ allFilteredSelected ? 'Tout décocher' : 'Tout cocher' }}
             </button>
+          </div>
+
+          <template v-if="filteredTabs.length > 0">
+            <div
+              v-if="filteredSites.length > 0"
+              class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 pt-1"
+            >
+              Onglets
+            </div>
+            <label
+              v-for="tab in filteredTabs"
+              :key="`tab-${tab.id}`"
+              class="flex items-center gap-3 p-2.5 rounded-xl border cursor-pointer transition-colors"
+              :class="
+                selectedTabIds.has(tab.id)
+                  ? 'bg-sky-500/10 border-sky-500/40'
+                  : 'bg-slate-50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600'
+              "
+            >
+              <input
+                type="checkbox"
+                :checked="selectedTabIds.has(tab.id)"
+                class="rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500"
+                @change="toggleTab(tab.id)"
+              />
+              <div class="w-7 h-7 rounded-lg bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0">
+                <CategoryIcon :icon="tab.icon || 'Home'" icon-class="w-4 h-4 shrink-0" emoji-class="text-base leading-none" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ tab.name }}</span>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">
+                    Onglet
+                  </span>
+                </div>
+                <div class="text-xs text-slate-500 truncate">Basculer vers cet onglet</div>
+              </div>
+            </label>
+          </template>
+
+          <div
+            v-if="filteredTabs.length > 0 && filteredSites.length > 0"
+            class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 pt-2"
+          >
+            Sites & flux RSS
           </div>
 
           <label
@@ -90,6 +140,12 @@
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ site.name }}</span>
+                <span
+                  v-if="site.is_rss"
+                  class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30"
+                >
+                  RSS
+                </span>
                 <span
                   v-if="site.is_shared === false"
                   class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
@@ -156,6 +212,7 @@ import { Plus, X } from 'lucide-vue-next';
 import { api } from '../api/client';
 import { store, isAdmin, canCreateSites, loadCategories, showToast } from '../stores/app';
 import SiteFormModal from './SiteFormModal.vue';
+import CategoryIcon from './CategoryIcon.vue';
 
 const props = defineProps({
   category: {
@@ -171,10 +228,12 @@ const saving = ref(false);
 const showNewSiteModal = ref(false);
 const error = ref('');
 const sites = ref([]);
+const tabs = ref([]);
 const availableCategories = ref([]);
 const selectedCategoryId = ref('');
 const searchQuery = ref('');
 const selectedIds = ref(new Set());
+const selectedTabIds = ref(new Set());
 
 function host(rawUrl) {
   try {
@@ -184,12 +243,25 @@ function host(rawUrl) {
   }
 }
 
+const filteredTabs = computed(() => {
+  const rawCat = selectedCategoryId.value;
+  if (rawCat !== '' && rawCat !== 'tabs') return [];
+  const q = searchQuery.value.trim().toLowerCase();
+  if (!q) return tabs.value;
+  return tabs.value.filter((tab) => tab.name.toLowerCase().includes(q));
+});
+
 const filteredSites = computed(() => {
-  const catId = selectedCategoryId.value ? Number(selectedCategoryId.value) : null;
+  const rawCat = selectedCategoryId.value;
+  if (rawCat === 'tabs') return [];
+  const catId = rawCat && rawCat !== 'uncategorized' ? Number(rawCat) : null;
   const q = searchQuery.value.trim().toLowerCase();
 
   return sites.value.filter((site) => {
-    if (catId) {
+    if (rawCat === 'uncategorized') {
+      const catIds = (site.categories || []).map((c) => c.id);
+      if (site.category_id || catIds.length > 0) return false;
+    } else if (catId) {
       const catIds = (site.categories || []).map((c) => c.id);
       if (site.category_id !== catId && !catIds.includes(catId)) return false;
     }
@@ -203,7 +275,10 @@ const filteredSites = computed(() => {
 });
 
 const allFilteredSelected = computed(
-  () => filteredSites.value.length > 0 && filteredSites.value.every((s) => selectedIds.value.has(s.id))
+  () =>
+    filteredTabs.value.length + filteredSites.value.length > 0 &&
+    filteredTabs.value.every((t) => selectedTabIds.value.has(t.id)) &&
+    filteredSites.value.every((s) => selectedIds.value.has(s.id))
 );
 
 function toggle(id) {
@@ -213,21 +288,36 @@ function toggle(id) {
   selectedIds.value = next;
 }
 
+function toggleTab(id) {
+  const next = new Set(selectedTabIds.value);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  selectedTabIds.value = next;
+}
+
 function toggleAll() {
-  const next = new Set(selectedIds.value);
+  const nextSites = new Set(selectedIds.value);
+  const nextTabs = new Set(selectedTabIds.value);
   if (allFilteredSelected.value) {
-    for (const s of filteredSites.value) next.delete(s.id);
+    for (const s of filteredSites.value) nextSites.delete(s.id);
+    for (const t of filteredTabs.value) nextTabs.delete(t.id);
   } else {
-    for (const s of filteredSites.value) next.add(s.id);
+    for (const s of filteredSites.value) nextSites.add(s.id);
+    for (const t of filteredTabs.value) nextTabs.add(t.id);
   }
-  selectedIds.value = next;
+  selectedIds.value = nextSites;
+  selectedTabIds.value = nextTabs;
 }
 
 async function loadData(preserveSelection = false) {
   loading.value = true;
   try {
-    const data = await api.getAvailableSites(isAdmin.value ? store.activeProfileId : undefined);
+    const data = await api.getAvailableSites(isAdmin.value ? store.activeProfileId : undefined, { rss: 'all' });
     availableCategories.value = data.categories || [];
+    tabs.value = data.tabs || store.tabs || [];
+    if (!preserveSelection) {
+      selectedTabIds.value = new Set((props.category.tabs || []).map((t) => t.id));
+    }
     if (props.category.is_shared) {
       const match = availableCategories.value.find((c) => c.id === props.category.id);
       sites.value = match ? match.sites : [];
@@ -265,10 +355,11 @@ async function save() {
     await api.saveSiteSelection({
       user_id: store.activeProfileId,
       category_id: props.category.id,
-      site_ids: [...selectedIds.value]
+      site_ids: [...selectedIds.value],
+      tab_ids: [...selectedTabIds.value]
     });
     await loadCategories();
-    showToast('Sites mis à jour.', 'success');
+    showToast('Éléments mis à jour.', 'success');
     emit('close');
   } catch (err) {
     error.value = err.message || 'Erreur lors de l’enregistrement.';

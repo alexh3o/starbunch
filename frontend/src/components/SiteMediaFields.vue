@@ -59,7 +59,7 @@
       <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
-            Icône grande taille (128–512 px, carrée)
+            Icône grande taille (128–512 px, recadrage carré auto)
           </span>
           <div class="inline-flex rounded-lg border border-slate-300 dark:border-slate-700 overflow-hidden text-[11px]">
             <button
@@ -284,13 +284,54 @@ function readFileAsDataUrl(file) {
   });
 }
 
-function getImageDimsFromSrc(src) {
+function loadImageFromSrc(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+    img.onload = () => resolve(img);
     img.onerror = () => reject(new Error('Image invalide ou illisible.'));
     img.src = src;
   });
+}
+
+async function getImageDimsFromSrc(src) {
+  const img = await loadImageFromSrc(src);
+  return { width: img.naturalWidth, height: img.naturalHeight };
+}
+
+async function cropAndResizeSquareIcon(dataUrl) {
+  const img = await loadImageFromSrc(dataUrl);
+  const srcW = img.naturalWidth;
+  const srcH = img.naturalHeight;
+  if (!srcW || !srcH) {
+    throw new Error('Dimensions de l’image invalides.');
+  }
+
+  const side = Math.min(srcW, srcH);
+  const sx = Math.floor((srcW - side) / 2);
+  const sy = Math.floor((srcH - side) / 2);
+  const targetSide = Math.min(512, Math.max(128, side));
+  const wasAdjusted = srcW !== srcH || side !== targetSide;
+
+  if (!wasAdjusted) {
+    return { dataUrl, width: targetSide, height: targetSide, adjusted: false };
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = targetSide;
+  canvas.height = targetSide;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Impossible de traiter l’image dans ce navigateur.');
+  }
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, sx, sy, side, side, 0, 0, targetSide, targetSide);
+
+  let outUrl = canvas.toDataURL('image/png');
+  if (outUrl.length > 5.2 * 1024 * 1024) {
+    outUrl = canvas.toDataURL('image/webp', 0.92);
+  }
+  return { dataUrl: outUrl, width: targetSide, height: targetSide, adjusted: true };
 }
 
 function switchIconMode(mode) {
@@ -318,22 +359,14 @@ async function onIconFileSelected(event) {
   }
 
   try {
-    const dataUrl = await readFileAsDataUrl(file);
-    const dims = await getImageDimsFromSrc(dataUrl);
-    if (dims.width !== dims.height) {
-      iconError.value = `L’icône doit être carrée (reçu : ${dims.width}×${dims.height} px).`;
-      emit('update:largeIconData', '');
-      return;
-    }
-    if (dims.width < 128 || dims.width > 512) {
-      iconError.value = `Dimensions requises : 128×128 à 512×512 px (reçu : ${dims.width}×${dims.height} px).`;
-      emit('update:largeIconData', '');
-      return;
-    }
-    iconDimsLabel.value = `${dims.width}×${dims.height} px`;
+    const rawDataUrl = await readFileAsDataUrl(file);
+    const processed = await cropAndResizeSquareIcon(rawDataUrl);
+    iconDimsLabel.value = processed.adjusted
+      ? `${processed.width}×${processed.height} px (recadré)`
+      : `${processed.width}×${processed.height} px`;
     emit('update:largeIconUrl', '');
     emit('update:removeLargeIcon', false);
-    emit('update:largeIconData', dataUrl);
+    emit('update:largeIconData', processed.dataUrl);
   } catch (err) {
     iconError.value = err.message || 'Image invalide.';
   }

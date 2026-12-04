@@ -1,9 +1,9 @@
 services:
-  startbunch:
+  starbunch:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: startbunch
+    container_name: starbunch
     restart: unless-stopped
     ports:
       - "${PORT:-3080}:3000"
@@ -12,10 +12,10 @@ services:
       - PORT=3000
       - DATA_DIR=/data
       - TZ=Europe/Paris
-      # Passe à "true" uniquement si StartBunch est exposé derrière un reverse proxy HTTPS
+      # Passe à "true" uniquement si Starbunch est exposé derrière un reverse proxy HTTPS
       - COOKIE_SECURE=false
     volumes:
-      - startbunch_data:/data
+      - starbunch_data:/data
 
 volumes:
-  startbunch_data:
+  starbunch_data:

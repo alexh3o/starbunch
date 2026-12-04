@@ -1,7 +1,7 @@
 <template>
   <form class="space-y-4" @submit.prevent="submit">
     <!-- Sélecteur de type (Lien / Flux RSS / Moteur de recherche) -->
-    <div v-if="!editingSite" class="flex flex-wrap items-center gap-2">
+    <div v-if="!editingSite && !forcedType" class="flex flex-wrap items-center gap-2">
       <span class="text-xs font-medium text-slate-600 dark:text-slate-400">Type :</span>
       <div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 p-0.5">
         <button
@@ -218,6 +218,10 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
+  forcedType: {
+    type: String,
+    default: null
+  },
   targetUserId: {
     type: Number,
     default: null
@@ -257,14 +261,15 @@ const form = reactive({
 
 function populateFromSite(site) {
   if (!site) {
-    itemType.value = props.defaultRss ? 'rss' : 'link';
+    const nextType = props.forcedType || (props.defaultRss ? 'rss' : 'link');
+    itemType.value = nextType;
     form.name = '';
     form.url = '';
     form.min_age = '';
     form.categoryTags = [];
     form.languages = [];
     form.is_shared = props.defaultShared;
-    form.is_rss = props.defaultRss;
+    form.is_rss = nextType === 'rss';
     form.description = '';
     form.large_icon_data = '';
     form.large_icon_url = '';
@@ -301,6 +306,15 @@ watch(
   () => props.editingSite,
   (site) => populateFromSite(site),
   { immediate: true }
+);
+
+watch(
+  () => props.forcedType,
+  (nextType) => {
+    if (!props.editingSite && nextType) {
+      setItemType(nextType);
+    }
+  }
 );
 
 const primaryTag = computed(
@@ -357,11 +371,6 @@ async function submit() {
     } finally {
       submitting.value = false;
     }
-    return;
-  }
-
-  if (form.categoryTags.length === 0) {
-    error.value = 'Veuillez ajouter au moins une catégorie.';
     return;
   }
 

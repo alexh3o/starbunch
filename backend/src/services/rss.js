@@ -3,7 +3,7 @@ const MAX_FEED_BYTES = 2 * 1024 * 1024; // 2 Mo max
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_ITEMS_LIMIT = 50;
 const DEFAULT_MAX_ITEMS = 15;
-const USER_AGENT = 'Mozilla/5.0 (compatible; StartBunch/1.0)';
+const USER_AGENT = 'Mozilla/5.0 (compatible; Starbunch/1.0)';
 
 const feedCache = new Map();
 

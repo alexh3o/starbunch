@@ -70,9 +70,28 @@
                     >
                       <ChevronUp class="w-3.5 h-3.5" />
                     </button>
-                    <span class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 px-1 select-none">
+                    <input
+                      v-if="editingOrderKey === boardItem.key"
+                      :ref="(el) => { if (el) orderInputRef = el; }"
+                      v-model="editingOrderValue"
+                      type="number"
+                      min="1"
+                      :max="boardItems.length"
+                      class="w-9 px-1 py-0 text-center text-[11px] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      @click.stop
+                      @keydown.enter.prevent="commitEditOrder(boardIdx)"
+                      @keydown.esc.prevent="cancelEditOrder"
+                      @blur="commitEditOrder(boardIdx)"
+                    />
+                    <button
+                      v-else
+                      type="button"
+                      class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
+                      title="Cliquer pour saisir l'ordre"
+                      @click.stop="startEditOrder(boardItem, boardIdx)"
+                    >
                       {{ boardIdx + 1 }}
-                    </span>
+                    </button>
                     <button
                       type="button"
                       :disabled="boardIdx === boardItems.length - 1"
@@ -98,7 +117,7 @@
                 </div>
 
                 <button
-                  v-if="canEditCurrentProfile"
+                  v-if="store.editMode && canEditCurrentProfile"
                   type="button"
                   class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
                   title="Modifier cette carte"
@@ -109,9 +128,8 @@
               </div>
 
               <div
-                v-if="boardItem.data.minimal_mode && canEditCurrentProfile"
-                class="absolute top-1.5 right-1.5 z-20 flex items-center gap-1 transition-opacity"
-                :class="store.editMode ? 'opacity-100' : 'opacity-0 group-hover/card:opacity-100 focus-within:opacity-100'"
+                v-if="boardItem.data.minimal_mode && store.editMode && canEditCurrentProfile"
+                class="absolute top-1.5 right-1.5 z-20 flex items-center gap-1 transition-opacity opacity-100"
               >
                 <div
                   v-if="store.editMode"
@@ -126,9 +144,28 @@
                   >
                     <ChevronUp class="w-3.5 h-3.5" />
                   </button>
-                  <span class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 px-1 select-none">
+                  <input
+                    v-if="editingOrderKey === boardItem.key"
+                    :ref="(el) => { if (el) orderInputRef = el; }"
+                    v-model="editingOrderValue"
+                    type="number"
+                    min="1"
+                    :max="boardItems.length"
+                    class="w-9 px-1 py-0 text-center text-[11px] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    @click.stop
+                    @keydown.enter.prevent="commitEditOrder(boardIdx)"
+                    @keydown.esc.prevent="cancelEditOrder"
+                    @blur="commitEditOrder(boardIdx)"
+                  />
+                  <button
+                    v-else
+                    type="button"
+                    class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
+                    title="Cliquer pour saisir l'ordre"
+                    @click.stop="startEditOrder(boardItem, boardIdx)"
+                  >
                     {{ boardIdx + 1 }}
-                  </span>
+                  </button>
                   <button
                     type="button"
                     :disabled="boardIdx === boardItems.length - 1"
@@ -202,9 +239,28 @@
                     >
                       <ChevronUp class="w-3.5 h-3.5" />
                     </button>
-                    <span class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 px-1 select-none">
+                    <input
+                      v-if="editingOrderKey === boardItem.key"
+                      :ref="(el) => { if (el) orderInputRef = el; }"
+                      v-model="editingOrderValue"
+                      type="number"
+                      min="1"
+                      :max="boardItems.length"
+                      class="w-9 px-1 py-0 text-center text-[11px] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      @click.stop
+                      @keydown.enter.prevent="commitEditOrder(boardIdx)"
+                      @keydown.esc.prevent="cancelEditOrder"
+                      @blur="commitEditOrder(boardIdx)"
+                    />
+                    <button
+                      v-else
+                      type="button"
+                      class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
+                      title="Cliquer pour saisir l'ordre"
+                      @click.stop="startEditOrder(boardItem, boardIdx)"
+                    >
                       {{ boardIdx + 1 }}
-                    </span>
+                    </button>
                     <button
                       type="button"
                       :disabled="boardIdx === boardItems.length - 1"
@@ -243,7 +299,7 @@
                     />
                   </button>
                   <button
-                    v-if="canEditCurrentProfile"
+                    v-if="store.editMode && canEditCurrentProfile"
                     type="button"
                     class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
                     title="Modifier cette carte"
@@ -322,9 +378,28 @@
                     >
                       <ChevronUp class="w-3.5 h-3.5" />
                     </button>
-                    <span class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 px-1 select-none">
+                    <input
+                      v-if="editingOrderKey === boardItem.key"
+                      :ref="(el) => { if (el) orderInputRef = el; }"
+                      v-model="editingOrderValue"
+                      type="number"
+                      min="1"
+                      :max="boardItems.length"
+                      class="w-9 px-1 py-0 text-center text-[11px] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      @click.stop
+                      @keydown.enter.prevent="commitEditOrder(boardIdx)"
+                      @keydown.esc.prevent="cancelEditOrder"
+                      @blur="commitEditOrder(boardIdx)"
+                    />
+                    <button
+                      v-else
+                      type="button"
+                      class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
+                      title="Cliquer pour saisir l'ordre"
+                      @click.stop="startEditOrder(boardItem, boardIdx)"
+                    >
                       {{ boardIdx + 1 }}
-                    </span>
+                    </button>
                     <button
                       type="button"
                       :disabled="boardIdx === boardItems.length - 1"
@@ -345,7 +420,7 @@
                 </div>
 
                 <button
-                  v-if="canEditCurrentProfile"
+                  v-if="store.editMode && canEditCurrentProfile"
                   type="button"
                   class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
                   title="Modifier ce widget"
@@ -356,9 +431,8 @@
               </div>
 
               <div
-                v-if="boardItem.data.minimal_mode && canEditCurrentProfile"
-                class="absolute top-1.5 right-1.5 z-20 flex items-center gap-1 transition-opacity"
-                :class="store.editMode ? 'opacity-100' : 'opacity-0 group-hover/card:opacity-100 focus-within:opacity-100'"
+                v-if="boardItem.data.minimal_mode && store.editMode && canEditCurrentProfile"
+                class="absolute top-1.5 right-1.5 z-20 flex items-center gap-1 transition-opacity opacity-100"
               >
                 <div
                   v-if="store.editMode"
@@ -373,9 +447,28 @@
                   >
                     <ChevronUp class="w-3.5 h-3.5" />
                   </button>
-                  <span class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 px-1 select-none">
+                  <input
+                    v-if="editingOrderKey === boardItem.key"
+                    :ref="(el) => { if (el) orderInputRef = el; }"
+                    v-model="editingOrderValue"
+                    type="number"
+                    min="1"
+                    :max="boardItems.length"
+                    class="w-9 px-1 py-0 text-center text-[11px] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    @click.stop
+                    @keydown.enter.prevent="commitEditOrder(boardIdx)"
+                    @keydown.esc.prevent="cancelEditOrder"
+                    @blur="commitEditOrder(boardIdx)"
+                  />
+                  <button
+                    v-else
+                    type="button"
+                    class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
+                    title="Cliquer pour saisir l'ordre"
+                    @click.stop="startEditOrder(boardItem, boardIdx)"
+                  >
                     {{ boardIdx + 1 }}
-                  </span>
+                  </button>
                   <button
                     type="button"
                     :disabled="boardIdx === boardItems.length - 1"
@@ -444,9 +537,28 @@
                   >
                     <ChevronUp class="w-3.5 h-3.5" />
                   </button>
-                  <span class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 px-1 select-none">
+                  <input
+                    v-if="editingOrderKey === boardItem.key"
+                    :ref="(el) => { if (el) orderInputRef = el; }"
+                    v-model="editingOrderValue"
+                    type="number"
+                    min="1"
+                    :max="boardItems.length"
+                    class="w-9 px-1 py-0 text-center text-[11px] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    @click.stop
+                    @keydown.enter.prevent="commitEditOrder(boardIdx)"
+                    @keydown.esc.prevent="cancelEditOrder"
+                    @blur="commitEditOrder(boardIdx)"
+                  />
+                  <button
+                    v-else
+                    type="button"
+                    class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
+                    title="Cliquer pour saisir l'ordre"
+                    @click.stop="startEditOrder(boardItem, boardIdx)"
+                  >
                     {{ boardIdx + 1 }}
-                  </span>
+                  </button>
                   <button
                     type="button"
                     :disabled="boardIdx === boardItems.length - 1"
@@ -457,10 +569,10 @@
                     <ChevronDown class="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <span v-if="category.icon" class="text-lg leading-none shrink-0">{{ category.icon }}</span>
+                <CategoryIcon :icon="category.icon" icon-class="w-4 h-4 text-slate-700 dark:text-slate-200 shrink-0" />
                 <h2 class="text-base font-semibold text-slate-900 dark:text-white truncate">{{ category.name }}</h2>
                 <span
-                  v-if="category.is_shared"
+                  v-if="category.is_shared && store.editMode"
                   class="shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30"
                 >
                   Partagée
@@ -469,7 +581,7 @@
 
               <div class="flex items-center gap-1 shrink-0">
                 <button
-                  v-if="canEditCurrentProfile"
+                  v-if="store.editMode && canEditCurrentProfile"
                   type="button"
                   class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
                   title="Modifier cette carte"
@@ -482,9 +594,8 @@
 
             <!-- Barre d'actions flottante en mode minimal -->
             <div
-              v-if="category.minimal_mode && canEditCurrentProfile"
-              class="absolute top-1.5 right-1.5 z-20 flex items-center gap-1 transition-opacity"
-              :class="store.editMode ? 'opacity-100' : 'opacity-0 group-hover/card:opacity-100 focus-within:opacity-100'"
+              v-if="category.minimal_mode && store.editMode && canEditCurrentProfile"
+              class="absolute top-1.5 right-1.5 z-20 flex items-center gap-1 transition-opacity opacity-100"
             >
               <div
                 v-if="store.editMode"
@@ -499,9 +610,28 @@
                 >
                   <ChevronUp class="w-3.5 h-3.5" />
                 </button>
-                <span class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 px-1 select-none">
+                <input
+                  v-if="editingOrderKey === boardItem.key"
+                  :ref="(el) => { if (el) orderInputRef = el; }"
+                  v-model="editingOrderValue"
+                  type="number"
+                  min="1"
+                  :max="boardItems.length"
+                  class="w-9 px-1 py-0 text-center text-[11px] font-semibold tabular-nums rounded bg-white dark:bg-slate-900 border border-sky-500 text-slate-900 dark:text-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  @click.stop
+                  @keydown.enter.prevent="commitEditOrder(boardIdx)"
+                  @keydown.esc.prevent="cancelEditOrder"
+                  @blur="commitEditOrder(boardIdx)"
+                />
+                <button
+                  v-else
+                  type="button"
+                  class="text-[11px] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
+                  title="Cliquer pour saisir l'ordre"
+                  @click.stop="startEditOrder(boardItem, boardIdx)"
+                >
                   {{ boardIdx + 1 }}
-                </span>
+                </button>
                 <button
                   type="button"
                   :disabled="boardIdx === boardItems.length - 1"
@@ -543,19 +673,20 @@
                 :draggable="isEntryDraggable(entry, category)"
                 class="group relative sb-tile border transition-all duration-150 overflow-hidden"
                 :class="[
-                  tileSizeClass(entry.item.tile_size, category),
+                  tileSizeClass(entry.item.tile_size, category, entry),
                   isEntryDraggable(entry, category)
                     ? 'bg-slate-50 dark:bg-slate-950/60 border-slate-300 dark:border-slate-800 cursor-grab active:cursor-grabbing hover:border-slate-400 dark:hover:border-slate-600'
                     : 'bg-slate-50/80 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:border-sky-500/50',
                   (entry.type === 'link' && dragOverLinkId === entry.item.id && dragState.type === 'link') ||
-                  (entry.type === 'site' && dragOverSiteId === entry.item.id && dragState.type === 'site' && dragState.sourceCategoryId === category.id)
+                  (entry.type === 'site' && dragOverSiteId === entry.item.id && dragState.type === 'site' && dragState.sourceCategoryId === category.id) ||
+                  (entry.type === 'tab' && dragOverTabId === entry.item.id && dragState.type === 'tab' && dragState.sourceCategoryId === category.id)
                     ? 'border-sky-400 ring-2 ring-sky-500/40'
                     : '',
                   dragState.type === entry.type && dragState.id === entry.item.id && dragState.sourceCategoryId === category.id
                     ? 'opacity-40'
                     : ''
                 ]"
-                :style="tileSizeStyle(entry.item.tile_size, category)"
+                :style="tileSizeStyle(entry.item.tile_size, category, entry)"
                 :title="tileTooltip(entry)"
                 @dragstart.stop="onEntryDragStart($event, entry, category)"
                 @dragover.prevent.stop="onEntryDragOver($event, entry, category)"
@@ -563,8 +694,9 @@
                 @drop.prevent.stop="onEntryDrop($event, entry, category)"
                 @dragend.stop="resetDragState"
               >
-                <!-- Bouton de changement de taille (toujours accessible au survol/focus) -->
+                <!-- Bouton de changement de taille (toujours accessible au survol/focus, sauf tuiles RSS) -->
                 <button
+                  v-if="!(entry.type === 'site' && entry.item.is_rss)"
                   type="button"
                   class="absolute top-1 right-1 z-10 w-5 h-5 rounded-md bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-300 hover:border-sky-400 flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity shadow-sm"
                   :class="sizeMenu.open && sizeMenu.itemKey === `${entry.type}-${category.id}-${entry.item.id}` ? '!opacity-100 border-sky-400 text-sky-600 dark:text-sky-300' : ''"
@@ -597,9 +729,182 @@
                   </button>
                 </div>
 
+            <!-- TUILE FLUX RSS (toujours pleine largeur, hauteur adaptée au contenu) -->
+            <div
+              v-if="entry.type === 'site' && entry.item.is_rss"
+              class="w-full p-2.5 space-y-2"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span
+                    v-if="isEntryDraggable(entry, category)"
+                    class="text-slate-400 dark:text-slate-500 select-none shrink-0"
+                    title="Glisser pour réordonner"
+                  >
+                    <GripVertical class="w-3.5 h-3.5" />
+                  </span>
+                  <div class="w-6 h-6 rounded-lg flex items-center justify-center overflow-hidden shrink-0 border border-slate-300/80 dark:border-slate-700/70 bg-white dark:bg-slate-950">
+                    <img
+                      v-if="shouldShowSmallIcon(entry)"
+                      :src="smallIconSrc(entry)"
+                      :alt="entry.label"
+                      class="w-full h-full object-cover"
+                      loading="lazy"
+                      @error="markIconFailed(smallIconKey(entry))"
+                    />
+                    <Rss v-else class="w-3.5 h-3.5 text-orange-500" />
+                  </div>
+                  <span class="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                    {{ entry.label }}
+                  </span>
+                  <template v-if="store.editMode">
+                    <span
+                      v-if="entry.item.effective_min_age"
+                      class="shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+                    >
+                      {{ entry.item.effective_min_age }}+
+                    </span>
+                    <span
+                      v-for="lang in (entry.item.languages || []).slice(0, 2)"
+                      :key="lang"
+                      class="shrink-0 text-[9px] font-semibold uppercase px-1 py-[1px] rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                    >
+                      {{ lang }}
+                    </span>
+                  </template>
+                </div>
+
+                <button
+                  type="button"
+                  class="p-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/80 transition-colors shrink-0"
+                  title="Actualiser le flux RSS"
+                  :disabled="rssSiteStates[entry.item.id]?.loading"
+                  @click.stop="fetchRssSiteItems(entry.item, true)"
+                >
+                  <RefreshCw
+                    class="w-3.5 h-3.5"
+                    :class="{ 'animate-spin': rssSiteStates[entry.item.id]?.loading }"
+                  />
+                </button>
+              </div>
+
+              <div
+                v-if="rssSiteStates[entry.item.id]?.loading && !(rssSiteStates[entry.item.id]?.items?.length)"
+                class="py-3 text-center text-xs text-slate-500 dark:text-slate-400"
+              >
+                Chargement des articles...
+              </div>
+              <div
+                v-else-if="rssSiteStates[entry.item.id]?.error"
+                class="py-2 px-2.5 text-xs text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 rounded-lg"
+              >
+                {{ rssSiteStates[entry.item.id].error }}
+              </div>
+              <div
+                v-else-if="!(rssSiteStates[entry.item.id]?.items?.length)"
+                class="py-3 text-center text-xs text-slate-500 dark:text-slate-400"
+              >
+                Aucun article disponible dans ce flux.
+              </div>
+              <ul v-else class="max-h-56 overflow-y-auto divide-y divide-slate-200/70 dark:divide-slate-800/70 pr-1">
+                <li
+                  v-for="(article, idx) in rssSiteStates[entry.item.id].items"
+                  :key="`${entry.item.id}-${idx}`"
+                >
+                  <a
+                    :href="article.link"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="group/rss flex items-start justify-between gap-2 py-1.5 px-1.5 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-800/60 transition-colors"
+                    @click="onLinkClick($event)"
+                  >
+                    <span class="text-xs font-medium text-slate-800 dark:text-slate-200 group-hover/rss:text-orange-600 dark:group-hover/rss:text-orange-400 leading-snug line-clamp-2">
+                      {{ article.title }}
+                    </span>
+                    <ExternalLink class="w-3 h-3 text-slate-400 group-hover/rss:text-orange-500 shrink-0 mt-0.5" />
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <!-- TUILE ONGLET -->
+            <button
+              v-else-if="entry.type === 'tab' && entry.item.tile_size === 'mini'"
+              type="button"
+              class="w-full h-full flex items-center justify-center p-2"
+              @click="onTabTileClick(entry.item)"
+            >
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                <CategoryIcon :icon="entry.item.icon || 'Home'" icon-class="w-5 h-5" emoji-class="text-lg leading-none" />
+              </div>
+            </button>
+
+            <button
+              v-else-if="entry.type === 'tab' && entry.item.tile_size === 'small'"
+              type="button"
+              class="w-full h-full flex items-center gap-2.5 px-2.5 py-2 text-left"
+              @click="onTabTileClick(entry.item)"
+            >
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                <CategoryIcon :icon="entry.item.icon || 'Home'" icon-class="w-5 h-5" emoji-class="text-lg leading-none" />
+              </div>
+              <span class="text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-300 truncate transition-colors">
+                {{ entry.label }}
+              </span>
+            </button>
+
+            <div
+              v-else-if="entry.type === 'tab' && (!entry.item.tile_size || entry.item.tile_size === 'normal')"
+              class="w-full h-full flex items-center gap-2.5 px-2.5 py-2"
+            >
+              <span
+                v-if="isEntryDraggable(entry, category)"
+                class="text-slate-400 dark:text-slate-500 select-none shrink-0"
+                title="Glisser pour réordonner l'onglet"
+              >
+                <GripVertical class="w-3.5 h-3.5" />
+              </span>
+              <button
+                type="button"
+                class="flex items-center gap-3 min-w-0 flex-1 pr-4 text-left"
+                @click="onTabTileClick(entry.item)"
+              >
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                  <CategoryIcon :icon="entry.item.icon || 'Home'" icon-class="w-5 h-5" emoji-class="text-lg leading-none" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm font-medium text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-300 truncate transition-colors">
+                    {{ entry.label }}
+                  </div>
+                  <div class="text-xs text-slate-500 truncate">
+                    Onglet
+                  </div>
+                </div>
+              </button>
+            </div>
+
+            <button
+              v-else-if="entry.type === 'tab'"
+              type="button"
+              class="w-full h-full flex items-center gap-3 p-3 text-left"
+              @click="onTabTileClick(entry.item)"
+            >
+              <div class="w-[72px] h-[72px] rounded-2xl flex items-center justify-center shrink-0 border border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                <CategoryIcon :icon="entry.item.icon || 'Home'" icon-class="w-9 h-9" emoji-class="text-3xl leading-none" />
+              </div>
+              <div class="min-w-0 flex-1 pr-5">
+                <div class="text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-300 truncate transition-colors">
+                  {{ entry.label }}
+                </div>
+                <div class="text-xs text-slate-500 truncate mt-0.5">
+                  Basculer vers l'onglet
+                </div>
+              </div>
+            </button>
+
             <!-- MINI : icône seule carrée (60x60) -->
             <a
-              v-if="entry.item.tile_size === 'mini'"
+              v-else-if="entry.item.tile_size === 'mini'"
               :href="entry.item.url"
               target="_blank"
               rel="noopener noreferrer"
@@ -696,13 +1001,15 @@
                     <span class="text-sm font-medium text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-300 truncate transition-colors">
                       {{ entry.label }}
                     </span>
-                    <span
-                      v-for="lang in (entry.item.languages || []).slice(0, 2)"
-                      :key="lang"
-                      class="shrink-0 text-[9px] font-semibold uppercase px-1 py-[1px] rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
-                    >
-                      {{ lang }}
-                    </span>
+                    <template v-if="store.editMode">
+                      <span
+                        v-for="lang in (entry.item.languages || []).slice(0, 2)"
+                        :key="lang"
+                        class="shrink-0 text-[9px] font-semibold uppercase px-1 py-[1px] rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                      >
+                        {{ lang }}
+                      </span>
+                    </template>
                   </div>
                   <div class="text-xs text-slate-500 truncate">
                     {{ extractHost(entry.item.url) }}
@@ -711,7 +1018,7 @@
               </a>
 
               <span
-                v-if="entry.item.effective_min_age"
+                v-if="entry.item.effective_min_age && store.editMode"
                 class="shrink-0 text-[11px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 mr-4"
                 :title="`Âge minimum : ${entry.item.effective_min_age} ans`"
               >
@@ -779,19 +1086,21 @@
                         <span class="text-sm font-semibold text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-300 truncate transition-colors">
                           {{ entry.label }}
                         </span>
-                        <span
-                          v-if="entry.item.effective_min_age"
-                          class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
-                        >
-                          {{ entry.item.effective_min_age }}+
-                        </span>
-                        <span
-                          v-for="lang in (entry.item.languages || [])"
-                          :key="lang"
-                          class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20"
-                        >
-                          {{ lang }}
-                        </span>
+                        <template v-if="store.editMode">
+                          <span
+                            v-if="entry.item.effective_min_age"
+                            class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+                          >
+                            {{ entry.item.effective_min_age }}+
+                          </span>
+                          <span
+                            v-for="lang in (entry.item.languages || [])"
+                            :key="lang"
+                            class="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20"
+                          >
+                            {{ lang }}
+                          </span>
+                        </template>
                       </div>
                       <div class="text-xs text-slate-500 truncate">
                         {{ extractHost(entry.item.url) }}
@@ -916,7 +1225,7 @@
             @click="onCardMenuSelectSites"
           >
             <Plus class="w-3.5 h-3.5 text-slate-400" />
-            <span>Choisir les sites affichés</span>
+            <span>Choisir les éléments affichés</span>
           </button>
 
           <button
@@ -1059,6 +1368,48 @@
 
         <div class="my-1 border-t border-slate-100 dark:border-slate-800" />
 
+        <!-- Dupliquer cette carte -->
+        <button
+          type="button"
+          class="w-full px-3 py-2 text-left flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          @click="duplicateCard(cardMenu.cardType, cardMenu.data)"
+        >
+          <Copy class="w-3.5 h-3.5 text-slate-400" />
+          <span>Dupliquer cette carte</span>
+        </button>
+
+        <!-- Déplacer vers un autre onglet -->
+        <div v-if="otherTabs.length > 0" class="relative">
+          <button
+            type="button"
+            class="w-full px-3 py-2 text-left flex items-center justify-between gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            @click="cardMenu.subMenu = cardMenu.subMenu === 'moveTab' ? null : 'moveTab'"
+          >
+            <span class="flex items-center gap-2">
+              <FolderInput class="w-3.5 h-3.5 text-slate-400" />
+              <span>Déplacer vers un onglet</span>
+            </span>
+            <ChevronRight class="w-3.5 h-3.5 text-slate-400" />
+          </button>
+          <div
+            v-if="cardMenu.subMenu === 'moveTab'"
+            class="mx-2 my-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 py-1 max-h-48 overflow-y-auto"
+          >
+            <button
+              v-for="tab in otherTabs"
+              :key="tab.id"
+              type="button"
+              class="w-full px-3 py-1.5 text-left flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              @click="moveCardToTab(cardMenu.cardType, cardMenu.data, tab)"
+            >
+              <CategoryIcon :icon="tab.icon || 'Home'" icon-class="w-3.5 h-3.5 text-sky-500 shrink-0" emoji-class="text-sm leading-none shrink-0" />
+              <span class="truncate">{{ tab.name }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="my-1 border-t border-slate-100 dark:border-slate-800" />
+
         <!-- Supprimer cette carte (sans jamais supprimer les liens) -->
         <button
           type="button"
@@ -1136,14 +1487,16 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import {
   Check,
   ChevronDown,
   ChevronRight,
   ChevronUp,
   Columns3,
+  Copy,
   ExternalLink,
+  FolderInput,
   FolderOpen,
   LayoutGrid,
   Minimize2,
@@ -1168,11 +1521,13 @@ import {
   loadSearchBoxes,
   loadRssCards,
   loadWidgets,
+  selectTab,
   showToast
 } from '../stores/app';
 import { renderMarkdown } from '../utils/markdown';
 import ClockWidgetCard from './ClockWidgetCard.vue';
 import WeatherWidgetCard from './WeatherWidgetCard.vue';
+import CategoryIcon from './CategoryIcon.vue';
 
 const emit = defineEmits(['add-card', 'add-category', 'add-search-box', 'edit-category', 'add-link', 'edit-link', 'select-sites', 'edit-widget']);
 
@@ -1217,6 +1572,7 @@ const dragState = reactive({
 const dragOverCategoryId = ref(null);
 const dragOverLinkId = ref(null);
 const dragOverSiteId = ref(null);
+const dragOverTabId = ref(null);
 
 // ============================================================================
 // VISIBILITÉ & AGENCEMENT MASONRY (COLONNES INDÉPENDANTES)
@@ -1337,10 +1693,42 @@ const boardItems = computed(() => {
   return items;
 });
 
+const editingOrderKey = ref(null);
+const editingOrderValue = ref('');
+const orderInputRef = ref(null);
+
+function startEditOrder(boardItem, boardIdx) {
+  editingOrderKey.value = boardItem.key;
+  editingOrderValue.value = String(boardIdx + 1);
+  nextTick(() => {
+    orderInputRef.value?.focus?.();
+    orderInputRef.value?.select?.();
+  });
+}
+
+function cancelEditOrder() {
+  editingOrderKey.value = null;
+}
+
+async function commitEditOrder(boardIdx) {
+  if (editingOrderKey.value === null) return;
+  const parsed = Number.parseInt(editingOrderValue.value, 10);
+  editingOrderKey.value = null;
+  if (!Number.isFinite(parsed)) return;
+  const clamped = Math.min(boardItems.value.length, Math.max(1, parsed));
+  const targetIdx = clamped - 1;
+  if (targetIdx !== boardIdx) {
+    await moveCardTo(boardIdx, targetIdx);
+  }
+}
+
 async function moveCard(index, delta) {
-  const targetIndex = index + delta;
+  return moveCardTo(index, index + delta);
+}
+
+async function moveCardTo(index, targetIndex) {
   const list = [...boardItems.value];
-  if (targetIndex < 0 || targetIndex >= list.length) return;
+  if (targetIndex < 0 || targetIndex >= list.length || index === targetIndex) return;
 
   const [moved] = list.splice(index, 1);
   list.splice(targetIndex, 0, moved);
@@ -1452,6 +1840,7 @@ async function removeSearchBox(sb) {
 }
 
 const rssFeedStates = reactive({});
+const rssSiteStates = reactive({});
 
 async function fetchRssCardItems(rssCard, forceRefresh = false) {
   if (!rssCard?.id) return;
@@ -1468,6 +1857,26 @@ async function fetchRssCardItems(rssCard, forceRefresh = false) {
     state.error = err.message || 'Impossible de charger le flux RSS.';
   } finally {
     state.loading = false;
+  }
+}
+
+async function fetchRssSiteItems(site, forceRefresh = false) {
+  if (!site?.id) return;
+  if (!rssSiteStates[site.id]) {
+    rssSiteStates[site.id] = { loading: false, error: '', items: [] };
+  }
+  const state = rssSiteStates[site.id];
+  state.loading = true;
+  state.error = '';
+  try {
+    const targetUserId = isAdmin.value ? store.activeProfileId : undefined;
+    const data = await api.getRssSiteItems(site.id, { userId: targetUserId, refresh: forceRefresh, maxItems: 5 });
+    state.items = data.items || [];
+  } catch (err) {
+    state.error = err.message || 'Impossible de charger le flux RSS.';
+  } finally {
+    state.loading = false;
+    scheduleBoardMeasure();
   }
 }
 
@@ -1502,6 +1911,20 @@ watch(
     }
   },
   { immediate: true }
+);
+
+watch(
+  () => store.categories,
+  (categories) => {
+    for (const cat of categories || []) {
+      for (const site of cat.sites || []) {
+        if (site.is_rss && !rssSiteStates[site.id]) {
+          fetchRssSiteItems(site, false);
+        }
+      }
+    }
+  },
+  { immediate: true, deep: true }
 );
 
 onMounted(() => {
@@ -1605,10 +2028,12 @@ async function applyCardTileSize(category, nextSize) {
   const prevCardSize = category.card_tile_size;
   const prevLinks = (category.links || []).map((l) => l.tile_size);
   const prevSites = (category.sites || []).map((s) => s.tile_size);
+  const prevTabs = (category.tabs || []).map((t) => t.tile_size);
 
   category.card_tile_size = nextSize;
   for (const l of category.links || []) l.tile_size = nextSize;
   for (const s of category.sites || []) s.tile_size = nextSize;
+  for (const t of category.tabs || []) t.tile_size = nextSize;
 
   try {
     await Promise.all([
@@ -1629,6 +2054,7 @@ async function applyCardTileSize(category, nextSize) {
     category.card_tile_size = prevCardSize;
     (category.links || []).forEach((l, i) => { l.tile_size = prevLinks[i]; });
     (category.sites || []).forEach((s, i) => { s.tile_size = prevSites[i]; });
+    (category.tabs || []).forEach((t, i) => { t.tile_size = prevTabs[i]; });
     showToast(err.message || 'Impossible de modifier la taille.', 'error');
   }
 }
@@ -1703,6 +2129,52 @@ async function detachCategoryCard(category) {
   }
 }
 
+const otherTabs = computed(() => (store.tabs || []).filter((t) => t.id !== store.activeTabId));
+
+async function reloadCardsByType(cardType) {
+  if (cardType === 'category') await loadCategories();
+  else if (cardType === 'search_box') await loadSearchBoxes();
+  else if (cardType === 'rss') await loadRssCards();
+  else if (cardType === 'widget') await loadWidgets();
+}
+
+async function duplicateCard(cardType, data) {
+  closeCardMenu();
+  if (!data) return;
+  const targetUserId = isAdmin.value ? store.activeProfileId : undefined;
+  try {
+    await api.duplicateCard({
+      card_type: cardType,
+      card_id: data.id,
+      tab_id: store.activeTabId,
+      user_id: targetUserId
+    });
+    await reloadCardsByType(cardType);
+    showToast('Carte dupliquée.', 'success');
+  } catch (err) {
+    showToast(err.message || 'Impossible de dupliquer cette carte.', 'error');
+  }
+}
+
+async function moveCardToTab(cardType, data, targetTab) {
+  closeCardMenu();
+  if (!data || !targetTab?.id) return;
+  const targetUserId = isAdmin.value ? store.activeProfileId : undefined;
+  try {
+    await api.moveCardToTab({
+      card_type: cardType,
+      card_id: data.id,
+      source_tab_id: store.activeTabId,
+      target_tab_id: targetTab.id,
+      user_id: targetUserId
+    });
+    await reloadCardsByType(cardType);
+    showToast(`Carte déplacée vers « ${targetTab.name} ».`, 'success');
+  } catch (err) {
+    showToast(err.message || 'Impossible de déplacer cette carte.', 'error');
+  }
+}
+
 function onCardMenuDelete() {
   const { cardType, data } = cardMenu;
   closeCardMenu();
@@ -1721,7 +2193,7 @@ function onCardMenuDelete() {
 function isEntryDraggable(entry, category) {
   if (!store.editMode) return false;
   if (entry.type === 'link') return canEditCategory(category);
-  if (entry.type === 'site') return canEditCurrentProfile.value;
+  if (entry.type === 'site' || entry.type === 'tab') return canEditCurrentProfile.value;
   return false;
 }
 
@@ -1736,14 +2208,22 @@ function categoryItems(category) {
     item: site,
     label: site.name
   }));
-  return [...linkEntries, ...siteEntries];
+  const tabEntries = (category.tabs || []).map((tab) => ({
+    type: 'tab',
+    item: tab,
+    label: tab.name
+  }));
+  return [...linkEntries, ...siteEntries, ...tabEntries];
 }
 
 function effectiveCardSpan(category) {
   return Math.min(Math.max(1, Number(category?.col_span) || 1), columnCount.value);
 }
 
-function tileSizeClass(size, category) {
+function tileSizeClass(size, category, entry = null) {
+  if (entry?.type === 'site' && entry?.item?.is_rss) {
+    return 'w-full';
+  }
   const isWide = effectiveCardSpan(category) > 1;
   switch (size) {
     case 'mini':
@@ -1759,7 +2239,8 @@ function tileSizeClass(size, category) {
   }
 }
 
-function tileSizeStyle(size, category) {
+function tileSizeStyle(size, category, entry = null) {
+  if (entry?.type === 'site' && entry?.item?.is_rss) return {};
   if (effectiveCardSpan(category) <= 1 || size === 'mini') return {};
   const singleColInnerWidth = Math.max(160, (boardLayout.value.colWidth || 360) - 26);
   if (size === 'small') {
@@ -1769,6 +2250,9 @@ function tileSizeStyle(size, category) {
 }
 
 function tileTooltip(entry) {
+  if (entry.type === 'tab') {
+    return `Aller à l'onglet « ${entry.label} »`;
+  }
   const langs = (entry.item.languages || []).map((l) => l.toUpperCase()).join(', ');
   const host = extractHost(entry.item.url);
   return langs ? `${entry.label} (${host}) [${langs}]` : `${entry.label} (${host})`;
@@ -1846,8 +2330,10 @@ async function applyTileSize(nextSize) {
   if (kind === 'category' && category) {
     const prevLinks = (category.links || []).map((l) => l.tile_size);
     const prevSites = (category.sites || []).map((s) => s.tile_size);
+    const prevTabs = (category.tabs || []).map((t) => t.tile_size);
     for (const l of category.links || []) l.tile_size = nextSize;
     for (const s of category.sites || []) s.tile_size = nextSize;
+    for (const t of category.tabs || []) t.tile_size = nextSize;
 
     try {
       await api.setCategoryTileSize({
@@ -1858,6 +2344,7 @@ async function applyTileSize(nextSize) {
     } catch (err) {
       (category.links || []).forEach((l, i) => { l.tile_size = prevLinks[i]; });
       (category.sites || []).forEach((s, i) => { s.tile_size = prevSites[i]; });
+      (category.tabs || []).forEach((t, i) => { t.tile_size = prevTabs[i]; });
       showToast(err.message || 'Impossible de modifier la taille.', 'error');
     }
     return;
@@ -1931,6 +2418,11 @@ function onLinkClick(event) {
   }
 }
 
+function onTabTileClick(tab) {
+  if (store.editMode || !tab?.id) return;
+  selectTab(tab.id);
+}
+
 async function confirmDeleteCategory(category) {
   const ok = window.confirm(
     `Supprimer la catégorie "${category.name}" et tous ses liens (${category.links.length}) ?`
@@ -1981,7 +2473,7 @@ function onCategoryDragOver(event, targetCategory) {
   } else if (dragState.type === 'link' && canEditCategory(targetCategory)) {
     dragOverCategoryId.value = targetCategory.id;
   } else if (
-    dragState.type === 'site' &&
+    (dragState.type === 'site' || dragState.type === 'tab') &&
     dragState.sourceCategoryId === targetCategory.id &&
     canEditCurrentProfile.value
   ) {
@@ -2037,6 +2529,15 @@ async function onCategoryDrop(event, targetCategory) {
     return;
   }
 
+  if (
+    dragState.type === 'tab' &&
+    dragState.sourceCategoryId === targetCategory.id &&
+    canEditCurrentProfile.value
+  ) {
+    await moveTabInCategory(dragState.id, targetCategory.id, null);
+    return;
+  }
+
   resetDragState();
 }
 
@@ -2072,6 +2573,16 @@ function onEntryDragOver(event, targetEntry, targetCategory) {
       dragOverSiteId.value = targetEntry.item.id;
       dragOverCategoryId.value = targetCategory.id;
     }
+  } else if (
+    dragState.type === 'tab' &&
+    targetEntry.type === 'tab' &&
+    dragState.sourceCategoryId === targetCategory.id &&
+    canEditCurrentProfile.value
+  ) {
+    if (dragState.id !== targetEntry.item.id) {
+      dragOverTabId.value = targetEntry.item.id;
+      dragOverCategoryId.value = targetCategory.id;
+    }
   }
 }
 
@@ -2080,6 +2591,8 @@ function onEntryDragLeave(targetEntry) {
     dragOverLinkId.value = null;
   } else if (targetEntry.type === 'site' && dragOverSiteId.value === targetEntry.item.id) {
     dragOverSiteId.value = null;
+  } else if (targetEntry.type === 'tab' && dragOverTabId.value === targetEntry.item.id) {
+    dragOverTabId.value = null;
   }
 }
 
@@ -2109,6 +2622,20 @@ async function onEntryDrop(event, targetEntry, targetCategory) {
       return;
     }
     await moveSiteInCategory(dragState.id, targetCategory.id, targetEntry.item.id);
+    return;
+  }
+
+  if (
+    dragState.type === 'tab' &&
+    targetEntry.type === 'tab' &&
+    dragState.sourceCategoryId === targetCategory.id &&
+    canEditCurrentProfile.value
+  ) {
+    if (dragState.id === targetEntry.item.id) {
+      resetDragState();
+      return;
+    }
+    await moveTabInCategory(dragState.id, targetCategory.id, targetEntry.item.id);
     return;
   }
 
@@ -2155,6 +2682,50 @@ async function moveSiteInCategory(siteId, categoryId, beforeSiteId) {
     });
   } catch (err) {
     showToast(err.message || 'Impossible de réordonner les sites.', 'error');
+    await loadCategories();
+  }
+}
+
+async function moveTabInCategory(tabId, categoryId, beforeTabId) {
+  const category = store.categories.find((c) => c.id === categoryId);
+  if (!category || !Array.isArray(category.tabs) || !canEditCurrentProfile.value) {
+    resetDragState();
+    return;
+  }
+
+  const fromIdx = category.tabs.findIndex((t) => t.id === tabId);
+  if (fromIdx === -1) {
+    resetDragState();
+    return;
+  }
+
+  const [movedTab] = category.tabs.splice(fromIdx, 1);
+  if (beforeTabId !== null) {
+    const targetIdx = category.tabs.findIndex((t) => t.id === beforeTabId);
+    if (targetIdx !== -1) {
+      category.tabs.splice(targetIdx, 0, movedTab);
+    } else {
+      category.tabs.push(movedTab);
+    }
+  } else {
+    category.tabs.push(movedTab);
+  }
+
+  category.tabs.forEach((t, idx) => {
+    t.position = idx;
+  });
+
+  const orderedIds = category.tabs.map((t) => t.id);
+  resetDragState();
+
+  try {
+    await api.reorderCategoryTabs({
+      category_id: category.id,
+      ordered_tab_ids: orderedIds,
+      user_id: isAdmin.value ? store.activeProfileId : undefined
+    });
+  } catch (err) {
+    showToast(err.message || 'Impossible de réordonner les onglets.', 'error');
     await loadCategories();
   }
 }
@@ -2219,5 +2790,6 @@ function resetDragState() {
   dragOverCategoryId.value = null;
   dragOverLinkId.value = null;
   dragOverSiteId.value = null;
+  dragOverTabId.value = null;
 }
 </script>

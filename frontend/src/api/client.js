@@ -53,6 +53,10 @@ export const api = {
     request('/api/users/card-preferences', { method: 'PUT', body: payload }),
   reorderCards: (payload) =>
     request('/api/users/cards-reorder', { method: 'PUT', body: payload }),
+  duplicateCard: (payload) =>
+    request('/api/users/cards-duplicate', { method: 'POST', body: payload }),
+  moveCardToTab: (payload) =>
+    request('/api/users/cards-move-tab', { method: 'PUT', body: payload }),
 
   // Tabs
   getTabs: (userId) => {
@@ -101,6 +105,7 @@ export const api = {
   createSite: (payload) => request('/api/sites', { method: 'POST', body: payload }),
   bulkImportSites: (payload) => request('/api/sites/bulk', { method: 'POST', body: payload }),
   bulkUpdateSitesAge: (payload) => request('/api/sites/bulk-age', { method: 'PATCH', body: payload }),
+  bulkUpdateContent: (payload) => request('/api/sites/bulk', { method: 'PATCH', body: payload }),
   updateSite: (id, payload) => request(`/api/sites/${id}`, { method: 'PATCH', body: payload }),
   deleteSite: (id) => request(`/api/sites/${id}`, { method: 'DELETE' }),
 
@@ -108,12 +113,14 @@ export const api = {
   getAvailableSites: (userId, { rss } = {}) => {
     const params = new URLSearchParams();
     if (userId) params.set('userId', String(userId));
-    if (rss) params.set('rss', '1');
+    if (rss === true || rss === '1') params.set('rss', '1');
+    else if (rss === 'all') params.set('rss', 'all');
     const qs = params.toString();
     return request(`/api/sites/available${qs ? `?${qs}` : ''}`);
   },
   saveSiteSelection: (payload) => request('/api/sites/selection', { method: 'PUT', body: payload }),
   reorderSites: (payload) => request('/api/sites/reorder', { method: 'PUT', body: payload }),
+  reorderCategoryTabs: (payload) => request('/api/sites/reorder-tabs', { method: 'PUT', body: payload }),
 
   // Gestion des catégories partagées (admin)
   getManagedCategories: () => request('/api/categories/manage'),
@@ -161,6 +168,14 @@ export const api = {
   getRssCardItems: (id, { refresh = false } = {}) => {
     const query = refresh ? '?refresh=1' : '';
     return request(`/api/rss-cards/${id}/items${query}`);
+  },
+  getRssSiteItems: (siteId, { userId, refresh = false, maxItems = 5 } = {}) => {
+    const params = new URLSearchParams();
+    if (userId) params.set('userId', String(userId));
+    if (refresh) params.set('refresh', '1');
+    if (maxItems) params.set('maxItems', String(maxItems));
+    const qs = params.toString();
+    return request(`/api/rss-cards/site/${siteId}/items${qs ? `?${qs}` : ''}`);
   },
 
   // Widgets utilisateur (horloge, météo)

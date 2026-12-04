@@ -5,7 +5,7 @@ const { FAVICONS_DIR } = require('../db');
 
 const FETCH_TIMEOUT_MS = 4000;
 const MAX_ICON_BYTES = 512 * 1024; // 512 Ko max
-const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) StartBunch/1.0';
+const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Starbunch/1.0';
 const ALLOWED_EXTENSIONS = ['png', 'ico', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
 
 function getDomainHash(hostname) {

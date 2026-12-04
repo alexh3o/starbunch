@@ -15,7 +15,7 @@
         <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-600 dark:text-sky-400 mb-4">
           <Rocket class="w-7 h-7" />
         </div>
-        <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Bienvenue sur StartBunch</h1>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Bienvenue sur Starbunch</h1>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">
           Créez le premier compte <span class="text-sky-600 dark:text-sky-400 font-medium">administrateur</span> pour initialiser votre startpage familiale.
         </p>

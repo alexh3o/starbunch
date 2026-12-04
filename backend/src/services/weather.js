@@ -1,6 +1,6 @@
 const FETCH_TIMEOUT_MS = 8000;
 const WEATHER_CACHE_TTL_MS = 20 * 60 * 1000; // 20 minutes
-const USER_AGENT = 'StartBunch/1.0';
+const USER_AGENT = 'Starbunch/1.0';
 
 const weatherCache = new Map();
 

@@ -179,6 +179,7 @@ router.delete('/:id', (req, res) => {
   const tx = db.transaction(() => {
     db.prepare('DELETE FROM user_added_categories WHERE user_id = ? AND tab_id = ?').run(existing.user_id, id);
     db.prepare('DELETE FROM user_card_preferences WHERE user_id = ? AND tab_id = ?').run(existing.user_id, id);
+    db.prepare("DELETE FROM user_tile_preferences WHERE user_id = ? AND item_type = 'tab' AND item_id = ?").run(existing.user_id, id);
     db.prepare('DELETE FROM user_tabs WHERE id = ?').run(id);
   });
   tx();

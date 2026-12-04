@@ -1,7 +1,23 @@
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { db, serializeUser, parseBirthDate, parseMinAge, ALLOWED_THEMES, ALLOWED_TILE_SIZES, normalizeUiPreferences, ensureDefaultTab } = require('../db');
-const { requireAuth, requireAdmin } = require('../middleware/auth');
+const {
+  db,
+  LARGE_ICONS_DIR,
+  SCREENSHOTS_DIR,
+  serializeUser,
+  parseBirthDate,
+  parseMinAge,
+  getUserAge,
+  isAllowed,
+  ALLOWED_THEMES,
+  ALLOWED_TILE_SIZES,
+  normalizeUiPreferences,
+  ensureDefaultTab
+} = require('../db');
+const { requireAuth, requireAdmin, canEditTargetUser } = require('../middleware/auth');
 const { exportMemberSitesJson, importSitesBatch, validateCategoryName } = require('../services/siteImport');
 
 const router = express.Router();
@@ -140,7 +156,7 @@ router.put('/tile-size', (req, res) => {
   if (!Number.isInteger(requestedUserId) || requestedUserId <= 0) {
     return res.status(400).json({ error: 'Utilisateur invalide.' });
   }
-  if (itemType !== 'site' && itemType !== 'link') {
+  if (itemType !== 'site' && itemType !== 'link' && itemType !== 'tab') {
     return res.status(400).json({ error: 'Type de tuile invalide.' });
   }
   if (!Number.isInteger(itemId) || itemId <= 0 || !Number.isInteger(categoryId) || categoryId <= 0) {
@@ -190,6 +206,7 @@ router.put('/category-tile-size', (req, res) => {
 
   const linkIds = db.prepare('SELECT link_id FROM link_categories WHERE category_id = ?').all(categoryId).map((r) => r.link_id);
   const siteIds = db.prepare('SELECT site_id FROM user_sites WHERE user_id = ? AND category_id = ?').all(requestedUserId, categoryId).map((r) => r.site_id);
+  const tabIds = db.prepare('SELECT tab_id FROM user_category_tabs WHERE user_id = ? AND category_id = ?').all(requestedUserId, categoryId).map((r) => r.tab_id);
 
   const tx = db.transaction(() => {
     for (const lid of linkIds) {
@@ -197,6 +214,9 @@ router.put('/category-tile-size', (req, res) => {
     }
     for (const sid of siteIds) {
       upsertStmt.run(requestedUserId, 'site', sid, categoryId, tileSize);
+    }
+    for (const tid of tabIds) {
+      upsertStmt.run(requestedUserId, 'tab', tid, categoryId, tileSize);
     }
   });
   tx();
@@ -323,6 +343,325 @@ router.put('/cards-reorder', (req, res) => {
     }
   });
   tx(items);
+
+  return res.json({ ok: true });
+});
+
+function cloneMediaFile(dir, filename) {
+  if (!filename) return null;
+  const ext = path.extname(filename);
+  const src = path.join(dir, filename);
+  if (!fs.existsSync(src)) return null;
+  const nextName = `${crypto.randomBytes(16).toString('hex')}${ext}`;
+  fs.copyFileSync(src, path.join(dir, nextName));
+  return nextName;
+}
+
+function copyCardPreferences(userId, cardType, srcCardId, destCardId, tabId) {
+  const pref = db.prepare(`
+    SELECT col_span, tile_size, minimal_mode FROM user_card_preferences
+    WHERE user_id = ? AND card_type = ? AND card_id = ? AND tab_id = ?
+  `).get(userId, cardType, srcCardId, tabId);
+  if (!pref) return;
+  db.prepare(`
+    INSERT INTO user_card_preferences (user_id, card_type, card_id, tab_id, col_span, tile_size, position, minimal_mode)
+    VALUES (?, ?, ?, ?, ?, ?, NULL, ?)
+    ON CONFLICT(user_id, card_type, card_id, tab_id)
+    DO UPDATE SET col_span = excluded.col_span, tile_size = excluded.tile_size, minimal_mode = excluded.minimal_mode
+  `).run(userId, cardType, destCardId, tabId, pref.col_span || 1, pref.tile_size || null, pref.minimal_mode ? 1 : 0);
+}
+
+function moveCardPreferences(userId, cardType, cardId, sourceTabId, targetTabId) {
+  const pref = db.prepare(`
+    SELECT col_span, tile_size, minimal_mode FROM user_card_preferences
+    WHERE user_id = ? AND card_type = ? AND card_id = ? AND tab_id = ?
+  `).get(userId, cardType, cardId, sourceTabId);
+  db.prepare(`
+    DELETE FROM user_card_preferences
+    WHERE user_id = ? AND card_type = ? AND card_id = ? AND tab_id = ?
+  `).run(userId, cardType, cardId, sourceTabId);
+  if (!pref) return;
+  db.prepare(`
+    INSERT INTO user_card_preferences (user_id, card_type, card_id, tab_id, col_span, tile_size, position, minimal_mode)
+    VALUES (?, ?, ?, ?, ?, ?, NULL, ?)
+    ON CONFLICT(user_id, card_type, card_id, tab_id)
+    DO UPDATE SET col_span = excluded.col_span, tile_size = excluded.tile_size, minimal_mode = excluded.minimal_mode, position = NULL
+  `).run(userId, cardType, cardId, targetTabId, pref.col_span || 1, pref.tile_size || null, pref.minimal_mode ? 1 : 0);
+}
+
+// POST /api/users/cards-duplicate - Dupliquer une carte dans le même onglet
+router.post('/cards-duplicate', (req, res) => {
+  const cardType = String(req.body?.card_type || '').trim();
+  const cardId = Number(req.body?.card_id);
+  const requestedUserId = req.body?.user_id !== undefined && req.body?.user_id !== null
+    ? Number(req.body.user_id)
+    : req.user.id;
+
+  if (!Number.isInteger(requestedUserId) || requestedUserId <= 0) {
+    return res.status(400).json({ error: 'Utilisateur invalide.' });
+  }
+  if (!canEditTargetUser(req.user, requestedUserId)) {
+    return res.status(403).json({ error: 'Ce profil est verrouillé par un administrateur.' });
+  }
+  if (!['category', 'rss', 'search_box', 'widget'].includes(cardType)) {
+    return res.status(400).json({ error: 'Type de carte invalide.' });
+  }
+  if (!Number.isInteger(cardId) || cardId <= 0) {
+    return res.status(400).json({ error: 'Identifiant de carte invalide.' });
+  }
+
+  const targetUser = db.prepare('SELECT * FROM users WHERE id = ?').get(requestedUserId);
+  if (!targetUser) {
+    return res.status(404).json({ error: 'Profil cible introuvable.' });
+  }
+
+  const rawTabId = req.body?.tab_id !== undefined && req.body?.tab_id !== null ? Number(req.body.tab_id) : null;
+  const tabId = rawTabId && Number.isInteger(rawTabId) && rawTabId > 0
+    ? rawTabId
+    : ensureDefaultTab(requestedUserId).id;
+
+  const tab = db.prepare('SELECT id FROM user_tabs WHERE id = ? AND user_id = ?').get(tabId, requestedUserId);
+  if (!tab) {
+    return res.status(404).json({ error: 'Onglet introuvable.' });
+  }
+
+  let newCardId = null;
+
+  try {
+    db.transaction(() => {
+      if (cardType === 'search_box') {
+        const src = db.prepare('SELECT * FROM user_search_boxes WHERE id = ? AND user_id = ?').get(cardId, requestedUserId);
+        if (!src) {
+          throw Object.assign(new Error('Boîte de recherche introuvable.'), { status: 404 });
+        }
+        const { max_pos } = db.prepare(
+          'SELECT COALESCE(MAX(position), -1) AS max_pos FROM user_search_boxes WHERE user_id = ? AND tab_id = ?'
+        ).get(requestedUserId, tabId);
+        const info = db.prepare(
+          'INSERT INTO user_search_boxes (user_id, search_engine_id, tab_id, position) VALUES (?, ?, ?, ?)'
+        ).run(requestedUserId, src.search_engine_id, tabId, Number(max_pos) + 1);
+        newCardId = Number(info.lastInsertRowid);
+        copyCardPreferences(requestedUserId, 'search_box', cardId, newCardId, tabId);
+      } else if (cardType === 'rss') {
+        const src = db.prepare('SELECT * FROM user_rss_cards WHERE id = ? AND user_id = ?').get(cardId, requestedUserId);
+        if (!src) {
+          throw Object.assign(new Error('Carte RSS introuvable.'), { status: 404 });
+        }
+        const { max_pos } = db.prepare(
+          'SELECT COALESCE(MAX(position), -1) AS max_pos FROM user_rss_cards WHERE user_id = ? AND tab_id = ?'
+        ).get(requestedUserId, tabId);
+        const info = db.prepare(
+          'INSERT INTO user_rss_cards (user_id, site_id, tab_id, position, max_items) VALUES (?, ?, ?, ?, ?)'
+        ).run(requestedUserId, src.site_id, tabId, Number(max_pos) + 1, Number(src.max_items) || 15);
+        newCardId = Number(info.lastInsertRowid);
+        copyCardPreferences(requestedUserId, 'rss', cardId, newCardId, tabId);
+      } else if (cardType === 'widget') {
+        const src = db.prepare('SELECT * FROM user_widgets WHERE id = ? AND user_id = ?').get(cardId, requestedUserId);
+        if (!src) {
+          throw Object.assign(new Error('Widget introuvable.'), { status: 404 });
+        }
+        const { max_pos } = db.prepare(
+          'SELECT COALESCE(MAX(position), -1) AS max_pos FROM user_widgets WHERE user_id = ? AND tab_id = ?'
+        ).get(requestedUserId, tabId);
+        const nextTitle = src.title ? `${src.title} (copie)`.slice(0, 80) : '';
+        const info = db.prepare(
+          'INSERT INTO user_widgets (user_id, widget_type, title, config, tab_id, position) VALUES (?, ?, ?, ?, ?, ?)'
+        ).run(requestedUserId, src.widget_type, nextTitle, src.config || '{}', tabId, Number(max_pos) + 1);
+        newCardId = Number(info.lastInsertRowid);
+        copyCardPreferences(requestedUserId, 'widget', cardId, newCardId, tabId);
+      } else if (cardType === 'category') {
+        const cat = db.prepare('SELECT * FROM categories WHERE id = ?').get(cardId);
+        if (!cat) {
+          throw Object.assign(new Error('Catégorie introuvable.'), { status: 404 });
+        }
+        if (!cat.is_shared && Number(cat.user_id) !== requestedUserId) {
+          throw Object.assign(new Error('Vous n’avez pas la permission de dupliquer cette carte.'), { status: 403 });
+        }
+
+        const { max_pos } = db.prepare(
+          'SELECT COALESCE(MAX(position), -1) AS max_pos FROM categories WHERE is_shared = 1 OR user_id = ?'
+        ).get(requestedUserId);
+        const nextName = `${cat.name} (copie)`.slice(0, 60);
+        const info = db.prepare(`
+          INSERT INTO categories (user_id, tab_id, name, icon, color, min_age, is_shared, position)
+          VALUES (?, ?, ?, ?, ?, NULL, 0, ?)
+        `).run(requestedUserId, tabId, nextName, cat.icon || '', cat.color || '', Number(max_pos) + 1);
+        newCardId = Number(info.lastInsertRowid);
+
+        const upsertTilePref = db.prepare(`
+          INSERT INTO user_tile_preferences (user_id, item_type, item_id, category_id, tile_size)
+          VALUES (?, ?, ?, ?, ?)
+          ON CONFLICT(user_id, item_type, item_id, category_id)
+          DO UPDATE SET tile_size = excluded.tile_size
+        `);
+        const getTilePref = db.prepare(`
+          SELECT tile_size FROM user_tile_preferences
+          WHERE user_id = ? AND item_type = ? AND item_id = ? AND category_id = ?
+        `);
+
+        const age = getUserAge(targetUser);
+        if (isAllowed(age, cat.min_age)) {
+          const linkRows = db.prepare(`
+            SELECT l.*
+            FROM link_categories lc
+            JOIN links l ON l.id = lc.link_id
+            WHERE lc.category_id = ?
+            ORDER BY l.position ASC, l.id ASC
+          `).all(cardId);
+
+          const insertLink = db.prepare(`
+            INSERT INTO links (category_id, title, url, favicon_file, position, languages, description, large_icon_file, screenshot_file)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          `);
+          const insertLinkCat = db.prepare(
+            'INSERT INTO link_categories (link_id, category_id, is_primary) VALUES (?, ?, 1)'
+          );
+
+          linkRows.forEach((lnk, idx) => {
+            const clonedIcon = cloneMediaFile(LARGE_ICONS_DIR, lnk.large_icon_file);
+            const clonedShot = cloneMediaFile(SCREENSHOTS_DIR, lnk.screenshot_file);
+            const linkInfo = insertLink.run(
+              newCardId,
+              lnk.title,
+              lnk.url,
+              lnk.favicon_file,
+              idx,
+              lnk.languages || '[]',
+              lnk.description || '',
+              clonedIcon,
+              clonedShot
+            );
+            const newLinkId = Number(linkInfo.lastInsertRowid);
+            insertLinkCat.run(newLinkId, newCardId);
+            const pref = getTilePref.get(requestedUserId, 'link', lnk.id, cardId);
+            if (pref) {
+              upsertTilePref.run(requestedUserId, 'link', newLinkId, newCardId, pref.tile_size);
+            }
+          });
+        }
+
+        const userSites = db.prepare(
+          'SELECT site_id, position FROM user_sites WHERE user_id = ? AND category_id = ? ORDER BY position ASC'
+        ).all(requestedUserId, cardId);
+        const insertUserSite = db.prepare(
+          'INSERT OR IGNORE INTO user_sites (user_id, site_id, category_id, position) VALUES (?, ?, ?, ?)'
+        );
+        for (const us of userSites) {
+          insertUserSite.run(requestedUserId, us.site_id, newCardId, us.position);
+          const pref = getTilePref.get(requestedUserId, 'site', us.site_id, cardId);
+          if (pref) {
+            upsertTilePref.run(requestedUserId, 'site', us.site_id, newCardId, pref.tile_size);
+          }
+        }
+
+        const userTabs = db.prepare(
+          'SELECT tab_id, position FROM user_category_tabs WHERE user_id = ? AND category_id = ? ORDER BY position ASC'
+        ).all(requestedUserId, cardId);
+        const insertUserTab = db.prepare(
+          'INSERT OR IGNORE INTO user_category_tabs (user_id, tab_id, category_id, position) VALUES (?, ?, ?, ?)'
+        );
+        for (const ut of userTabs) {
+          insertUserTab.run(requestedUserId, ut.tab_id, newCardId, ut.position);
+          const pref = getTilePref.get(requestedUserId, 'tab', ut.tab_id, cardId);
+          if (pref) {
+            upsertTilePref.run(requestedUserId, 'tab', ut.tab_id, newCardId, pref.tile_size);
+          }
+        }
+
+        copyCardPreferences(requestedUserId, 'category', cardId, newCardId, tabId);
+      }
+    })();
+  } catch (err) {
+    return res.status(err.status || 500).json({ error: err.message || 'Impossible de dupliquer la carte.' });
+  }
+
+  return res.status(201).json({ ok: true, id: newCardId });
+});
+
+// PUT /api/users/cards-move-tab - Déplacer une carte vers un autre onglet
+router.put('/cards-move-tab', (req, res) => {
+  const cardType = String(req.body?.card_type || '').trim();
+  const cardId = Number(req.body?.card_id);
+  const sourceTabId = Number(req.body?.source_tab_id);
+  const targetTabId = Number(req.body?.target_tab_id);
+  const requestedUserId = req.body?.user_id !== undefined && req.body?.user_id !== null
+    ? Number(req.body.user_id)
+    : req.user.id;
+
+  if (!Number.isInteger(requestedUserId) || requestedUserId <= 0) {
+    return res.status(400).json({ error: 'Utilisateur invalide.' });
+  }
+  if (!canEditTargetUser(req.user, requestedUserId)) {
+    return res.status(403).json({ error: 'Ce profil est verrouillé par un administrateur.' });
+  }
+  if (!['category', 'rss', 'search_box', 'widget'].includes(cardType)) {
+    return res.status(400).json({ error: 'Type de carte invalide.' });
+  }
+  if (!Number.isInteger(cardId) || cardId <= 0) {
+    return res.status(400).json({ error: 'Identifiant de carte invalide.' });
+  }
+  if (!Number.isInteger(sourceTabId) || sourceTabId <= 0 || !Number.isInteger(targetTabId) || targetTabId <= 0) {
+    return res.status(400).json({ error: "Identifiant d'onglet invalide." });
+  }
+  if (sourceTabId === targetTabId) {
+    return res.json({ ok: true });
+  }
+
+  const srcTab = db.prepare('SELECT id FROM user_tabs WHERE id = ? AND user_id = ?').get(sourceTabId, requestedUserId);
+  const dstTab = db.prepare('SELECT id FROM user_tabs WHERE id = ? AND user_id = ?').get(targetTabId, requestedUserId);
+  if (!srcTab || !dstTab) {
+    return res.status(404).json({ error: 'Onglet introuvable.' });
+  }
+
+  try {
+    db.transaction(() => {
+      if (cardType === 'search_box') {
+        const src = db.prepare('SELECT id FROM user_search_boxes WHERE id = ? AND user_id = ?').get(cardId, requestedUserId);
+        if (!src) throw Object.assign(new Error('Boîte de recherche introuvable.'), { status: 404 });
+        const { max_pos } = db.prepare(
+          'SELECT COALESCE(MAX(position), -1) AS max_pos FROM user_search_boxes WHERE user_id = ? AND tab_id = ?'
+        ).get(requestedUserId, targetTabId);
+        db.prepare('UPDATE user_search_boxes SET tab_id = ?, position = ? WHERE id = ?')
+          .run(targetTabId, Number(max_pos) + 1, cardId);
+        moveCardPreferences(requestedUserId, 'search_box', cardId, sourceTabId, targetTabId);
+      } else if (cardType === 'rss') {
+        const src = db.prepare('SELECT id FROM user_rss_cards WHERE id = ? AND user_id = ?').get(cardId, requestedUserId);
+        if (!src) throw Object.assign(new Error('Carte RSS introuvable.'), { status: 404 });
+        const { max_pos } = db.prepare(
+          'SELECT COALESCE(MAX(position), -1) AS max_pos FROM user_rss_cards WHERE user_id = ? AND tab_id = ?'
+        ).get(requestedUserId, targetTabId);
+        db.prepare('UPDATE user_rss_cards SET tab_id = ?, position = ? WHERE id = ?')
+          .run(targetTabId, Number(max_pos) + 1, cardId);
+        moveCardPreferences(requestedUserId, 'rss', cardId, sourceTabId, targetTabId);
+      } else if (cardType === 'widget') {
+        const src = db.prepare('SELECT id FROM user_widgets WHERE id = ? AND user_id = ?').get(cardId, requestedUserId);
+        if (!src) throw Object.assign(new Error('Widget introuvable.'), { status: 404 });
+        const { max_pos } = db.prepare(
+          'SELECT COALESCE(MAX(position), -1) AS max_pos FROM user_widgets WHERE user_id = ? AND tab_id = ?'
+        ).get(requestedUserId, targetTabId);
+        db.prepare('UPDATE user_widgets SET tab_id = ?, position = ? WHERE id = ?')
+          .run(targetTabId, Number(max_pos) + 1, cardId);
+        moveCardPreferences(requestedUserId, 'widget', cardId, sourceTabId, targetTabId);
+      } else if (cardType === 'category') {
+        const cat = db.prepare('SELECT * FROM categories WHERE id = ?').get(cardId);
+        if (!cat) throw Object.assign(new Error('Catégorie introuvable.'), { status: 404 });
+        if (cat.is_shared) {
+          db.prepare('DELETE FROM user_added_categories WHERE user_id = ? AND category_id = ? AND tab_id = ?')
+            .run(requestedUserId, cardId, sourceTabId);
+          db.prepare('INSERT OR IGNORE INTO user_added_categories (user_id, category_id, tab_id, position) VALUES (?, ?, ?, ?)')
+            .run(requestedUserId, cardId, targetTabId, cat.position || 0);
+        } else {
+          if (Number(cat.user_id) !== requestedUserId) {
+            throw Object.assign(new Error('Vous n’avez pas la permission de déplacer cette carte.'), { status: 403 });
+          }
+          db.prepare('UPDATE categories SET tab_id = ? WHERE id = ?').run(targetTabId, cardId);
+        }
+        moveCardPreferences(requestedUserId, 'category', cardId, sourceTabId, targetTabId);
+      }
+    })();
+  } catch (err) {
+    return res.status(err.status || 500).json({ error: err.message || 'Impossible de déplacer la carte.' });
+  }
 
   return res.json({ ok: true });
 });

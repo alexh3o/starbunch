@@ -31,7 +31,7 @@ app.use(cookieParser());
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
-    app: 'StartBunch',
+    app: 'Starbunch',
     timestamp: new Date().toISOString()
   });
 });
@@ -108,7 +108,7 @@ if (staticDir) {
       <html lang="fr">
         <head>
           <meta charset="utf-8" />
-          <title>StartBunch - API active</title>
+          <title>Starbunch - API active</title>
           <style>
             body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; display: grid; place-items: center; min-height: 100vh; margin: 0; }
             .card { background: #1e293b; padding: 2rem; border-radius: 12px; max-width: 480px; border: 1px solid #334155; }
@@ -117,7 +117,7 @@ if (staticDir) {
         </head>
         <body>
           <div class="card">
-            <h1>StartBunch Backend OK</h1>
+            <h1>Starbunch Backend OK</h1>
             <p>Le serveur Express + SQLite tourne correctement.</p>
             <p>Le frontend Vue 3 sera compilé à l'Étape 2.</p>
             <p>Test API : <a href="/api/health" style="color:#38bdf8"><code>/api/health</code></a></p>
@@ -130,11 +130,11 @@ if (staticDir) {
 
 // Gestionnaire d'erreurs global
 app.use((err, req, res, next) => {
-  console.error('[StartBunch Error]', err);
+  console.error('[Starbunch Error]', err);
   if (res.headersSent) return next(err);
   return res.status(500).json({ error: 'Erreur interne du serveur.' });
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`[StartBunch] Serveur démarré sur le port ${PORT} (DATA_DIR=${DATA_DIR})`);
+  console.log(`[Starbunch] Serveur démarré sur le port ${PORT} (DATA_DIR=${DATA_DIR})`);
 });

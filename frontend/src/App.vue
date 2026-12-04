@@ -3,7 +3,7 @@
   <div v-if="store.loading" class="min-h-screen flex items-center justify-center">
     <div class="flex flex-col items-center gap-3 text-slate-500 dark:text-slate-400">
       <div class="w-10 h-10 rounded-full border-2 border-slate-300 dark:border-slate-700 border-t-sky-500 dark:border-t-sky-400 animate-spin" />
-      <span class="text-sm">Chargement de StartBunch...</span>
+      <span class="text-sm">Chargement de Starbunch...</span>
     </div>
   </div>
 
@@ -18,17 +18,16 @@
     <TopBar
       @add-card="showAddCardModal = true"
       @open-display-options="showDisplayOptionsModal = true"
-      @open-admin="showAdminModal = true"
     />
 
     <div class="flex-1 flex min-w-0">
       <TabSidebar
         @create-tab="openCreateTab"
         @edit-tab="openEditTab"
+        @open-admin="showAdminModal = true"
       />
 
       <SitesAdminView v-if="canCreateSites && store.view === 'sites'" />
-      <CategoriesAdminView v-else-if="canCreateSites && store.view === 'categories'" />
 
       <main v-else class="flex-1 min-w-0 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       <!-- Bannière d'aperçu / édition d'un autre profil par l'admin -->
@@ -179,7 +178,6 @@ import CategoryModal from './components/CategoryModal.vue';
 import LinkModal from './components/LinkModal.vue';
 import AdminModal from './components/AdminModal.vue';
 import SitesAdminView from './components/SitesAdminView.vue';
-import CategoriesAdminView from './components/CategoriesAdminView.vue';
 import SiteSelectionModal from './components/SiteSelectionModal.vue';
 import SearchBoxModal from './components/SearchBoxModal.vue';
 import RssCardModal from './components/RssCardModal.vue';

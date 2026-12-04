@@ -79,15 +79,15 @@
               />
             </div>
 
-            <div class="sm:w-32">
+            <div class="sm:w-36">
               <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Icône (optionnel)
+                Icône (emoji / Lucide)
               </label>
               <input
                 v-model="linksForm.icon"
                 type="text"
-                maxlength="16"
-                placeholder="ex: ⭐"
+                maxlength="60"
+                placeholder="ex: ⭐ ou Star"
                 class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
               />
             </div>
@@ -266,8 +266,9 @@
             @click="addCategory(cat)"
           >
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-base shrink-0">
-                {{ cat.icon || '📁' }}
+              <div class="w-9 h-9 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-base shrink-0 text-slate-700 dark:text-slate-200">
+                <CategoryIcon v-if="cat.icon" :icon="cat.icon" icon-class="w-4 h-4" emoji-class="text-base leading-none" />
+                <span v-else>📁</span>
               </div>
               <div class="min-w-0">
                 <div class="text-sm font-medium text-slate-900 dark:text-white truncate">{{ cat.name }}</div>
@@ -513,6 +514,7 @@ import {
 } from '../stores/app';
 import SiteFormModal from './SiteFormModal.vue';
 import WidgetFormFields from './WidgetFormFields.vue';
+import CategoryIcon from './CategoryIcon.vue';
 
 const emit = defineEmits(['close']);
 

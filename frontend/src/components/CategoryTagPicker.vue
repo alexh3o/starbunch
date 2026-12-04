@@ -25,7 +25,7 @@
         >
           <Star class="w-3.5 h-3.5" :class="tag.is_primary ? 'fill-current' : ''" />
         </button>
-        <span v-if="tag.icon">{{ tag.icon }}</span>
+        <CategoryIcon v-if="tag.icon" :icon="tag.icon" icon-class="w-3.5 h-3.5 shrink-0" emoji-class="text-xs leading-none" />
         <span>{{ tag.name }}</span>
         <button
           type="button"
@@ -72,7 +72,10 @@
           @mousedown.prevent="addCategory(cat)"
           @mouseenter="highlighted = idx"
         >
-          <span class="truncate">{{ cat.icon ? `${cat.icon} ` : '' }}{{ cat.name }}</span>
+          <span class="truncate inline-flex items-center gap-1.5">
+            <CategoryIcon v-if="cat.icon" :icon="cat.icon" icon-class="w-3.5 h-3.5 shrink-0" emoji-class="text-sm leading-none" />
+            <span>{{ cat.name }}</span>
+          </span>
           <span v-if="cat.site_count !== undefined" class="shrink-0 text-xs text-slate-400 dark:text-slate-500">
             {{ cat.site_count }} site{{ cat.site_count > 1 ? 's' : '' }}
           </span>
@@ -99,6 +102,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { Star, X } from 'lucide-vue-next';
+import CategoryIcon from './CategoryIcon.vue';
 
 const props = defineProps({
   modelValue: {

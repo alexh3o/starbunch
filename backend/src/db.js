@@ -109,13 +109,13 @@ if (!columnExists('users', 'parental_control')) {
 db.exec(`
   CREATE TABLE IF NOT EXISTS sites (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    category_id INTEGER NOT NULL,
+    category_id INTEGER DEFAULT NULL,
     name TEXT NOT NULL,
     url TEXT NOT NULL,
     min_age INTEGER DEFAULT NULL,
     favicon_file TEXT DEFAULT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
-    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
   );
 
   CREATE INDEX IF NOT EXISTS idx_sites_category_id ON sites(category_id);
@@ -165,6 +165,48 @@ for (const table of ['sites', 'links']) {
   }
 }
 
+// Migration idempotente : rendre sites.category_id nullable avec ON DELETE SET NULL
+const sitesCatCol = db.prepare('PRAGMA table_info(sites)').all().find((c) => c.name === 'category_id');
+const sitesCatFk = db.prepare('PRAGMA foreign_key_list(sites)').all().find((fk) => fk.from === 'category_id');
+if ((sitesCatCol && sitesCatCol.notnull === 1) || (sitesCatFk && String(sitesCatFk.on_delete).toUpperCase() !== 'SET NULL')) {
+  db.pragma('foreign_keys = OFF');
+  db.transaction(() => {
+    db.exec(`
+      CREATE TABLE sites_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        category_id INTEGER DEFAULT NULL,
+        name TEXT NOT NULL,
+        url TEXT NOT NULL,
+        min_age INTEGER DEFAULT NULL,
+        favicon_file TEXT DEFAULT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        is_shared INTEGER NOT NULL DEFAULT 1,
+        owner_user_id INTEGER DEFAULT NULL REFERENCES users(id) ON DELETE CASCADE,
+        is_rss INTEGER NOT NULL DEFAULT 0,
+        languages TEXT NOT NULL DEFAULT '[]',
+        description TEXT NOT NULL DEFAULT '',
+        large_icon_file TEXT DEFAULT NULL,
+        screenshot_file TEXT DEFAULT NULL,
+        FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL
+      );
+
+      INSERT INTO sites_new (
+        id, category_id, name, url, min_age, favicon_file, created_at,
+        is_shared, owner_user_id, is_rss, languages, description, large_icon_file, screenshot_file
+      )
+      SELECT
+        id, category_id, name, url, min_age, favicon_file, created_at,
+        is_shared, owner_user_id, is_rss, languages, description, large_icon_file, screenshot_file
+      FROM sites;
+
+      DROP TABLE sites;
+      ALTER TABLE sites_new RENAME TO sites;
+      CREATE INDEX IF NOT EXISTS idx_sites_category_id ON sites(category_id);
+    `);
+  })();
+  db.pragma('foreign_keys = ON');
+}
+
 db.exec(`
   CREATE TABLE IF NOT EXISTS site_categories (
     site_id INTEGER NOT NULL,
@@ -190,7 +232,7 @@ db.exec(`
 
   CREATE TABLE IF NOT EXISTS user_tile_preferences (
     user_id INTEGER NOT NULL,
-    item_type TEXT NOT NULL CHECK(item_type IN ('site', 'link')),
+    item_type TEXT NOT NULL CHECK(item_type IN ('site', 'link', 'tab')),
     item_id INTEGER NOT NULL,
     category_id INTEGER NOT NULL,
     tile_size TEXT NOT NULL CHECK(tile_size IN ('mini', 'small', 'normal', 'large', 'xlarge')) DEFAULT 'normal',
@@ -366,7 +408,49 @@ db.exec(`
   );
 
   CREATE INDEX IF NOT EXISTS idx_user_tabs_user ON user_tabs(user_id);
+
+  CREATE TABLE IF NOT EXISTS user_category_tabs (
+    user_id INTEGER NOT NULL,
+    tab_id INTEGER NOT NULL,
+    category_id INTEGER NOT NULL,
+    position INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (user_id, tab_id, category_id),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (tab_id) REFERENCES user_tabs(id) ON DELETE CASCADE,
+    FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_user_category_tabs_user_cat ON user_category_tabs(user_id, category_id);
 `);
+
+// Migration pour autoriser item_type = 'tab' dans user_tile_preferences
+const utpSchema = db
+  .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'user_tile_preferences'")
+  .get();
+if (utpSchema && utpSchema.sql && !utpSchema.sql.includes("'tab'")) {
+  db.pragma('foreign_keys = OFF');
+  db.transaction(() => {
+    db.exec(`
+      CREATE TABLE user_tile_preferences_new (
+        user_id INTEGER NOT NULL,
+        item_type TEXT NOT NULL CHECK(item_type IN ('site', 'link', 'tab')),
+        item_id INTEGER NOT NULL,
+        category_id INTEGER NOT NULL,
+        tile_size TEXT NOT NULL CHECK(tile_size IN ('mini', 'small', 'normal', 'large', 'xlarge')) DEFAULT 'normal',
+        PRIMARY KEY (user_id, item_type, item_id, category_id),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+      );
+      INSERT INTO user_tile_preferences_new (user_id, item_type, item_id, category_id, tile_size)
+      SELECT user_id, item_type, item_id, category_id, tile_size FROM user_tile_preferences;
+      DROP TABLE user_tile_preferences;
+      ALTER TABLE user_tile_preferences_new RENAME TO user_tile_preferences;
+      CREATE INDEX IF NOT EXISTS idx_user_tile_prefs_user ON user_tile_preferences(user_id);
+    `);
+  })();
+  db.pragma('foreign_keys = ON');
+}
 
 if (!columnExists('categories', 'tab_id')) {
   db.exec('ALTER TABLE categories ADD COLUMN tab_id INTEGER DEFAULT NULL REFERENCES user_tabs(id) ON DELETE CASCADE');
@@ -690,7 +774,8 @@ function serializeCategory(row, links = [], sites = [], extra = {}) {
     position: row.position,
     created_at: row.created_at,
     links,
-    sites
+    sites,
+    tabs: extra.tabs || []
   };
 }
 

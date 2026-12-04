@@ -123,7 +123,7 @@ import { computed, reactive, ref } from 'vue';
 import * as LucideIcons from 'lucide-vue-next';
 import { Trash2, X } from 'lucide-vue-next';
 import { api } from '../api/client';
-import { store, isAdmin, loadTabs, selectTab, showToast } from '../stores/app';
+import { store, isAdmin, loadTabs, loadCategories, selectTab, showToast } from '../stores/app';
 
 const props = defineProps({
   tab: { type: Object, default: null }
@@ -192,7 +192,7 @@ async function submit() {
         name: trimmedName,
         icon: form.icon.trim() || 'Folder'
       });
-      await loadTabs();
+      await Promise.all([loadTabs(), loadCategories()]);
       showToast('Onglet modifié.', 'success');
     } else {
       const res = await api.createTab({
@@ -225,6 +225,8 @@ async function removeTab() {
     await loadTabs();
     if (wasActive && store.tabs[0]?.id) {
       await selectTab(store.tabs[0].id);
+    } else {
+      await loadCategories();
     }
     showToast(`Onglet « ${props.tab.name} » supprimé.`, 'success');
     emit('close');

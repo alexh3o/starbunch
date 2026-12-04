@@ -8,7 +8,7 @@ const LARGE_ICON_MAX_PX = 512;
 const MAX_LARGE_ICON_BYTES = 4 * 1024 * 1024;
 const MAX_SCREENSHOT_BYTES = 8 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 8000;
-const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) StartBunch/1.0';
+const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Starbunch/1.0';
 
 function createBadRequestError(message) {
   const err = new Error(message);

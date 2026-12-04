@@ -6,7 +6,8 @@ const {
   isAllowed,
   parseMinAge,
   parseLanguages,
-  parseDescription
+  parseDescription,
+  ensureDefaultTab
 } = require('../db');
 const { requireAuth, requireAdmin, canEditTargetUser } = require('../middleware/auth');
 const { fetchAndCacheFavicon } = require('../services/favicon');
@@ -168,15 +169,51 @@ router.get('/available', (req, res) => {
     });
   }
 
+  // Inclure les sites sans catégorie (accessibles dans les cartes personnelles)
+  const uncategorizedRows = db.prepare(`
+    SELECT s.*
+    FROM sites s
+    LEFT JOIN site_categories sc ON sc.site_id = s.id
+    WHERE sc.site_id IS NULL AND (s.is_shared = 1 OR s.owner_user_id = ?) ${rssClause}
+    ORDER BY s.name COLLATE NOCASE ASC
+  `).all(...queryParams);
+
+  for (const row of uncategorizedRows) {
+    if (!isAllowed(age, row.min_age)) continue;
+    if (!allSitesMap.has(row.id)) {
+      allSitesMap.set(
+        row.id,
+        serializeSite(row, null, {
+          categories: [],
+          primaryCategoryId: null
+        })
+      );
+    }
+  }
+
   const allSites = [...allSitesMap.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 
-  return res.json({ categories: [...byCategory.values()], sites: allSites, targetUserId });
+  ensureDefaultTab(targetUserId);
+  const tabs = db
+    .prepare('SELECT id, user_id, name, icon, position, created_at FROM user_tabs WHERE user_id = ? ORDER BY position ASC, id ASC')
+    .all(targetUserId)
+    .map((t) => ({
+      id: t.id,
+      user_id: t.user_id,
+      name: t.name,
+      icon: t.icon || 'Home',
+      position: t.position,
+      created_at: t.created_at
+    }));
+
+  return res.json({ categories: [...byCategory.values()], sites: allSites, tabs, targetUserId });
 });
 
 // PUT /api/sites/selection - Définit les sites visibles d'une catégorie pour un profil
 router.put('/selection', (req, res) => {
   const categoryId = Number(req.body?.category_id);
   const siteIds = req.body?.site_ids;
+  const tabIds = req.body?.tab_ids;
   const targetUserId =
     req.body?.user_id !== undefined && req.body?.user_id !== null
       ? Number(req.body.user_id)
@@ -187,6 +224,9 @@ router.put('/selection', (req, res) => {
   }
   if (!Array.isArray(siteIds) || siteIds.some((id) => !Number.isInteger(Number(id)))) {
     return res.status(400).json({ error: 'Liste de sites invalide.' });
+  }
+  if (tabIds !== undefined && (!Array.isArray(tabIds) || tabIds.some((id) => !Number.isInteger(Number(id)) || Number(id) <= 0))) {
+    return res.status(400).json({ error: 'Liste d’onglets invalide.' });
   }
   if (!canEditTargetUser(req.user, targetUserId)) {
     return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce profil.' });
@@ -235,6 +275,17 @@ router.put('/selection', (req, res) => {
     return res.status(400).json({ error: 'Un ou plusieurs sites ne sont pas disponibles pour ce profil.' });
   }
 
+  let wantedTabs = null;
+  if (tabIds !== undefined) {
+    const allowedTabIds = new Set(
+      db.prepare('SELECT id FROM user_tabs WHERE user_id = ?').all(targetUserId).map((r) => r.id)
+    );
+    wantedTabs = [...new Set(tabIds.map(Number))];
+    if (wantedTabs.some((id) => !allowedTabIds.has(id))) {
+      return res.status(400).json({ error: 'Un ou plusieurs onglets ne sont pas disponibles pour ce profil.' });
+    }
+  }
+
   const existingPositions = new Map(
     db.prepare('SELECT site_id, position FROM user_sites WHERE user_id = ? AND category_id = ?')
       .all(targetUserId, categoryId)
@@ -250,6 +301,21 @@ router.put('/selection', (req, res) => {
     'INSERT OR IGNORE INTO user_sites (user_id, site_id, category_id, position) VALUES (?, ?, ?, ?)'
   );
 
+  const existingTabPositions = new Map(
+    db.prepare('SELECT tab_id, position FROM user_category_tabs WHERE user_id = ? AND category_id = ?')
+      .all(targetUserId, categoryId)
+      .map((r) => [r.tab_id, Number(r.position) || 0])
+  );
+  let maxTabPos = -1;
+  for (const pos of existingTabPositions.values()) {
+    if (pos > maxTabPos) maxTabPos = pos;
+  }
+
+  const deleteTabCatStmt = db.prepare('DELETE FROM user_category_tabs WHERE user_id = ? AND category_id = ?');
+  const insertTabStmt = db.prepare(
+    'INSERT OR IGNORE INTO user_category_tabs (user_id, tab_id, category_id, position) VALUES (?, ?, ?, ?)'
+  );
+
   const saveTx = db.transaction(() => {
     deleteCatStmt.run(targetUserId, categoryId);
     for (const id of wanted) {
@@ -260,8 +326,57 @@ router.put('/selection', (req, res) => {
       }
       insertStmt.run(targetUserId, id, categoryId, pos);
     }
+
+    if (wantedTabs !== null) {
+      deleteTabCatStmt.run(targetUserId, categoryId);
+      for (const id of wantedTabs) {
+        let pos = existingTabPositions.get(id);
+        if (pos === undefined) {
+          maxTabPos += 1;
+          pos = maxTabPos;
+        }
+        insertTabStmt.run(targetUserId, id, categoryId, pos);
+      }
+    }
   });
   saveTx();
+
+  return res.json({ ok: true });
+});
+
+// PUT /api/sites/reorder-tabs - Réordonner les onglets d'une catégorie pour un profil
+router.put('/reorder-tabs', (req, res) => {
+  const categoryId = Number(req.body?.category_id);
+  const orderedIds = req.body?.ordered_tab_ids;
+  const targetUserId =
+    req.body?.user_id !== undefined && req.body?.user_id !== null
+      ? Number(req.body.user_id)
+      : req.user.id;
+
+  if (!Number.isInteger(categoryId) || categoryId <= 0) {
+    return res.status(400).json({ error: 'Catégorie invalide.' });
+  }
+  if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
+    return res.status(400).json({ error: 'Liste ordered_tab_ids invalide.' });
+  }
+  const tabIds = orderedIds.map(Number);
+  if (tabIds.some((id) => !Number.isInteger(id) || id <= 0)) {
+    return res.status(400).json({ error: "Identifiants d'onglets invalides." });
+  }
+  if (!canEditTargetUser(req.user, targetUserId)) {
+    return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce profil.' });
+  }
+
+  const updateStmt = db.prepare(
+    'UPDATE user_category_tabs SET position = ? WHERE user_id = ? AND category_id = ? AND tab_id = ?'
+  );
+
+  const reorderTx = db.transaction((ids) => {
+    ids.forEach((tabId, idx) => {
+      updateStmt.run(idx, targetUserId, categoryId, tabId);
+    });
+  });
+  reorderTx(tabIds);
 
   return res.json({ ok: true });
 });
@@ -345,7 +460,7 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ error: 'La description ne peut pas dépasser 4000 caractères.' });
   }
 
-  const catResolution = resolveSiteCategoriesInput(req.body);
+  const catResolution = resolveSiteCategoriesInput(req.body, { allowEmpty: true });
   if (catResolution.error) {
     return res.status(400).json({ error: catResolution.error });
   }
@@ -380,13 +495,15 @@ router.post('/', async (req, res) => {
           catName.toLowerCase() === catResolution.primaryName.toLowerCase()
       }));
 
-      const primaryCat = catRecords.find((r) => r.isPrimary)?.category || catRecords[0].category;
+      const primaryCat = catRecords.length > 0
+        ? (catRecords.find((r) => r.isPrimary)?.category || catRecords[0].category)
+        : null;
 
       const info = db.prepare(`
         INSERT INTO sites (category_id, name, url, min_age, favicon_file, languages, description, large_icon_file, screenshot_file, is_shared, is_rss, owner_user_id)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
-        primaryCat.id,
+        primaryCat ? primaryCat.id : null,
         name,
         normalizedUrl,
         minAge === undefined ? null : minAge,
@@ -556,6 +673,162 @@ router.patch('/bulk-age', requireAdmin, (req, res) => {
   });
 });
 
+// PATCH /api/sites/bulk - Actions par lot sur sites, flux RSS et moteurs de recherche
+router.patch('/bulk', requireAdmin, (req, res) => {
+  const rawSiteIds = Array.isArray(req.body?.site_ids) ? req.body.site_ids : [];
+  const rawSearchIds = Array.isArray(req.body?.search_engine_ids) ? req.body.search_engine_ids : [];
+
+  const siteIds = [...new Set(rawSiteIds.map(Number))];
+  const searchIds = [...new Set(rawSearchIds.map(Number))];
+
+  if (siteIds.some((id) => !Number.isInteger(id) || id <= 0) || searchIds.some((id) => !Number.isInteger(id) || id <= 0)) {
+    return res.status(400).json({ error: 'Identifiants sélectionnés invalides.' });
+  }
+  if (siteIds.length === 0 && searchIds.length === 0) {
+    return res.status(400).json({ error: 'Veuillez sélectionner au moins un élément.' });
+  }
+
+  let hasMinAge = req.body?.min_age !== undefined;
+  let minAgeValue = null;
+  if (hasMinAge) {
+    if (req.body.min_age === 0 || req.body.min_age === '0' || req.body.min_age === null || req.body.min_age === '') {
+      minAgeValue = null;
+    } else {
+      minAgeValue = parseMinAge(req.body.min_age);
+      if (Number.isNaN(minAgeValue)) {
+        return res.status(400).json({ error: 'Âge minimum invalide (entier entre 0 et 99).' });
+      }
+    }
+  }
+
+  const hasIsShared = req.body?.is_shared !== undefined;
+  const isSharedValue = req.body?.is_shared ? 1 : 0;
+
+  const addCatIds = [...new Set((Array.isArray(req.body?.add_category_ids) ? req.body.add_category_ids : []).map(Number))]
+    .filter((id) => Number.isInteger(id) && id > 0);
+  const removeCatIds = [...new Set((Array.isArray(req.body?.remove_category_ids) ? req.body.remove_category_ids : []).map(Number))]
+    .filter((id) => Number.isInteger(id) && id > 0);
+
+  const rawAddLangs = Array.isArray(req.body?.add_languages) ? req.body.add_languages : [];
+  const rawRemoveLangs = Array.isArray(req.body?.remove_languages) ? req.body.remove_languages : [];
+  const addLangs = rawAddLangs.length > 0 ? parseLanguages(rawAddLangs) : [];
+  const removeLangs = rawRemoveLangs.length > 0 ? parseLanguages(rawRemoveLangs) : [];
+  if (addLangs === null || removeLangs === null) {
+    return res.status(400).json({ error: 'Code langue invalide (2 lettres attendues, ex: fr).' });
+  }
+
+  if (!hasMinAge && !hasIsShared && addCatIds.length === 0 && removeCatIds.length === 0 && addLangs.length === 0 && removeLangs.length === 0) {
+    return res.status(400).json({ error: 'Aucune modification à appliquer.' });
+  }
+
+  let updatedSites = 0;
+  let updatedSearchEngines = 0;
+
+  const runBulk = db.transaction(() => {
+    // 1. Moteurs de recherche (âge min + visibilité uniquement)
+    if (searchIds.length > 0 && (hasMinAge || hasIsShared)) {
+      const seUpdates = [];
+      const seParams = [];
+      if (hasMinAge) {
+        seUpdates.push('min_age = ?');
+        seParams.push(minAgeValue);
+      }
+      if (hasIsShared) {
+        seUpdates.push('is_shared = ?');
+        seParams.push(isSharedValue);
+      }
+      const stmt = db.prepare(`UPDATE search_engines SET ${seUpdates.join(', ')} WHERE id = ?`);
+      for (const id of searchIds) {
+        updatedSearchEngines += stmt.run(...seParams, id).changes;
+      }
+    }
+
+    // 2. Sites & flux RSS
+    if (siteIds.length > 0) {
+      const validAddCatIds = addCatIds.filter((cid) => db.prepare('SELECT id FROM categories WHERE id = ?').get(cid));
+      const removeSet = new Set(removeCatIds);
+      const getSiteStmt = db.prepare('SELECT id, category_id, languages FROM sites WHERE id = ?');
+      const getSiteCatsStmt = db.prepare('SELECT category_id, is_primary FROM site_categories WHERE site_id = ? ORDER BY is_primary DESC, category_id ASC');
+      const insertJoinStmt = db.prepare('INSERT OR IGNORE INTO site_categories (site_id, category_id, is_primary) VALUES (?, ?, ?)');
+      const deleteJoinStmt = db.prepare('DELETE FROM site_categories WHERE site_id = ? AND category_id = ?');
+      const deleteUserSitesStmt = db.prepare('DELETE FROM user_sites WHERE site_id = ? AND category_id = ?');
+      const deleteTilePrefStmt = db.prepare("DELETE FROM user_tile_preferences WHERE item_type = 'site' AND item_id = ? AND category_id = ?");
+      const promoteCatStmt = db.prepare('UPDATE site_categories SET is_primary = 1 WHERE site_id = ? AND category_id = ?');
+
+      for (const siteId of siteIds) {
+        const site = getSiteStmt.get(siteId);
+        if (!site) continue;
+
+        const siteUpdates = [];
+        const siteParams = [];
+        if (hasMinAge) {
+          siteUpdates.push('min_age = ?');
+          siteParams.push(minAgeValue);
+        }
+        if (hasIsShared) {
+          siteUpdates.push('is_shared = ?');
+          siteParams.push(isSharedValue);
+        }
+
+        if (addLangs.length > 0 || removeLangs.length > 0) {
+          let currentLangs = [];
+          try {
+            currentLangs = JSON.parse(site.languages || '[]');
+            if (!Array.isArray(currentLangs)) currentLangs = [];
+          } catch {
+            currentLangs = [];
+          }
+          const langSet = new Set(currentLangs.map((l) => String(l).toLowerCase()));
+          for (const l of removeLangs) langSet.delete(l);
+          for (const l of addLangs) langSet.add(l);
+          siteUpdates.push('languages = ?');
+          siteParams.push(JSON.stringify([...langSet]));
+        }
+
+        if (validAddCatIds.length > 0 || removeCatIds.length > 0) {
+          for (const cid of removeCatIds) {
+            deleteJoinStmt.run(siteId, cid);
+            deleteUserSitesStmt.run(siteId, cid);
+            deleteTilePrefStmt.run(siteId, cid);
+          }
+
+          let remaining = getSiteCatsStmt.all(siteId);
+          for (const cid of validAddCatIds) {
+            if (!removeSet.has(cid) && !remaining.some((r) => r.category_id === cid)) {
+              const makePrimary = remaining.length === 0 ? 1 : 0;
+              insertJoinStmt.run(siteId, cid, makePrimary);
+              remaining.push({ category_id: cid, is_primary: makePrimary });
+            }
+          }
+
+          remaining = getSiteCatsStmt.all(siteId);
+          let nextPrimary = remaining.find((r) => r.is_primary)?.category_id ?? null;
+          if (!nextPrimary && remaining.length > 0) {
+            nextPrimary = remaining[0].category_id;
+            promoteCatStmt.run(siteId, nextPrimary);
+          }
+          siteUpdates.push('category_id = ?');
+          siteParams.push(nextPrimary);
+        }
+
+        if (siteUpdates.length > 0) {
+          siteParams.push(siteId);
+          db.prepare(`UPDATE sites SET ${siteUpdates.join(', ')} WHERE id = ?`).run(...siteParams);
+          updatedSites += 1;
+        }
+      }
+    }
+  });
+
+  runBulk();
+
+  return res.json({
+    ok: true,
+    updated_sites: updatedSites,
+    updated_search_engines: updatedSearchEngines
+  });
+});
+
 // PATCH /api/sites/:id - Modifier un site
 router.patch('/:id', async (req, res) => {
   const siteId = Number(req.params.id);
@@ -640,7 +913,7 @@ router.patch('/:id', async (req, res) => {
   const hasCategoryUpdate = req.body.categories !== undefined || req.body.category !== undefined;
   let catResolution = null;
   if (hasCategoryUpdate) {
-    catResolution = resolveSiteCategoriesInput(req.body);
+    catResolution = resolveSiteCategoriesInput(req.body, { allowEmpty: true });
     if (catResolution.error) {
       return res.status(400).json({ error: catResolution.error });
     }
@@ -704,10 +977,12 @@ router.patch('/:id', async (req, res) => {
             catName.toLowerCase() === catResolution.primaryName.toLowerCase()
         }));
 
-        const nextPrimaryCat = catRecords.find((r) => r.isPrimary)?.category || catRecords[0].category;
+        const nextPrimaryCat = catRecords.length > 0
+          ? (catRecords.find((r) => r.isPrimary)?.category || catRecords[0].category)
+          : null;
         const nextIdsSet = new Set(catRecords.map((r) => r.category.id));
 
-        if (oldPrimaryId && !nextIdsSet.has(oldPrimaryId)) {
+        if (nextPrimaryCat && oldPrimaryId && !nextIdsSet.has(oldPrimaryId)) {
           db.prepare('UPDATE OR IGNORE user_sites SET category_id = ? WHERE site_id = ? AND category_id = ?')
             .run(nextPrimaryCat.id, siteId, oldPrimaryId);
         }
@@ -721,13 +996,15 @@ router.patch('/:id', async (req, res) => {
         }
 
         db.prepare('DELETE FROM site_categories WHERE site_id = ?').run(siteId);
-        const insertJoin = db.prepare('INSERT INTO site_categories (site_id, category_id, is_primary) VALUES (?, ?, ?)');
-        for (const rec of catRecords) {
-          insertJoin.run(siteId, rec.category.id, rec.isPrimary ? 1 : 0);
+        if (catRecords.length > 0) {
+          const insertJoin = db.prepare('INSERT INTO site_categories (site_id, category_id, is_primary) VALUES (?, ?, ?)');
+          for (const rec of catRecords) {
+            insertJoin.run(siteId, rec.category.id, rec.isPrimary ? 1 : 0);
+          }
         }
 
         updates.push('category_id = ?');
-        params.push(nextPrimaryCat.id);
+        params.push(nextPrimaryCat ? nextPrimaryCat.id : null);
       }
 
       if (updates.length > 0) {

@@ -29,31 +29,30 @@
     :class="asideClasses"
     @mouseleave="onSidebarMouseLeave"
   >
-    <!-- En-tête de la barre -->
-    <div class="px-3.5 py-3 border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2 shrink-0">
-      <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-        Onglets
-      </span>
-      <div class="flex items-center gap-1">
-        <button
-          v-if="store.editMode && canEditCurrentProfile"
-          type="button"
-          class="p-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 dark:text-sky-300 transition-colors"
-          title="Nouvel onglet"
-          @click="$emit('create-tab')"
-        >
-          <Plus class="w-4 h-4" />
-        </button>
-        <button
-          v-if="sidebarMode === 'hidden' && hiddenOpen"
-          type="button"
-          class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors"
-          title="Replier la barre"
-          @click="hiddenOpen = false"
-        >
-          <ChevronLeft class="w-4 h-4" />
-        </button>
-      </div>
+    <!-- Actions d'en-tête de la barre (en mode édition ou mode masqué) -->
+    <div
+      v-if="(store.editMode && canEditCurrentProfile) || (sidebarMode === 'hidden' && hiddenOpen)"
+      class="px-3 py-2 border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-end gap-1 shrink-0"
+    >
+      <button
+        v-if="store.editMode && canEditCurrentProfile"
+        type="button"
+        class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 dark:text-sky-300 text-xs font-medium transition-colors"
+        title="Nouvel onglet"
+        @click="$emit('create-tab')"
+      >
+        <Plus class="w-3.5 h-3.5" />
+        <span>Nouvel onglet</span>
+      </button>
+      <button
+        v-if="sidebarMode === 'hidden' && hiddenOpen"
+        type="button"
+        class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors"
+        title="Replier la barre"
+        @click="hiddenOpen = false"
+      >
+        <ChevronLeft class="w-4 h-4" />
+      </button>
     </div>
 
     <!-- Liste des onglets -->
@@ -112,29 +111,36 @@
       </div>
     </nav>
 
-    <!-- Toggle 3 états en bas de la barre latérale -->
-    <div class="p-2.5 border-t border-slate-200 dark:border-slate-800/80 shrink-0 space-y-1.5">
-      <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-1">
-        Affichage barre
-      </div>
-      <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+    <!-- Navigation Sites, Catégories et Administration en bas de la barre latérale -->
+    <div
+      v-if="canCreateSites || isAdmin"
+      class="p-2 border-t border-slate-200 dark:border-slate-800/80 shrink-0 space-y-1"
+    >
+      <template v-if="canCreateSites">
         <button
-          v-for="opt in SIDEBAR_MODES"
-          :key="opt.value"
           type="button"
-          :title="opt.title"
-          class="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-lg text-[10px] font-medium transition-colors"
+          class="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-sm font-medium sb-control border transition-colors"
           :class="
-            sidebarMode === opt.value
-              ? 'bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-300 shadow-sm'
-              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+            store.view === 'sites'
+              ? 'bg-sky-500/15 border-sky-500/35 text-sky-700 dark:text-sky-200'
+              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
           "
-          @click="setSidebarMode(opt.value)"
+          @click="goTo('sites')"
         >
-          <component :is="opt.icon" class="w-3.5 h-3.5" />
-          <span>{{ opt.label }}</span>
+          <Layers class="w-4 h-4 shrink-0" />
+          <span class="truncate">Contenus</span>
         </button>
-      </div>
+      </template>
+
+      <button
+        v-if="isAdmin"
+        type="button"
+        class="w-full flex items-center gap-2.5 px-2.5 py-2 text-left text-sm font-medium sb-control border border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors"
+        @click="openAdmin"
+      >
+        <Settings class="w-4 h-4 shrink-0" />
+        <span class="truncate">Administration</span>
+      </button>
     </div>
   </aside>
 </template>
@@ -147,30 +153,23 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  EyeOff,
-  MousePointerClick,
-  PanelLeft,
+  Layers,
   Pencil,
-  Plus
+  Plus,
+  Settings
 } from 'lucide-vue-next';
 import { api } from '../api/client';
 import {
   store,
   isAdmin,
+  canCreateSites,
   canEditCurrentProfile,
-  applyUiPreferences,
   loadTabs,
   selectTab,
   showToast
 } from '../stores/app';
 
-defineEmits(['create-tab', 'edit-tab']);
-
-const SIDEBAR_MODES = [
-  { value: 'always', label: 'Affiché', title: 'Toujours affiché', icon: PanelLeft },
-  { value: 'auto', label: 'Auto', title: 'Automatique (au survol du bord gauche)', icon: MousePointerClick },
-  { value: 'hidden', label: 'Masqué', title: 'Masqué (bouton chevron)', icon: EyeOff }
-];
+const emit = defineEmits(['create-tab', 'edit-tab', 'open-admin']);
 
 const autoHovered = ref(false);
 const hiddenOpen = ref(false);
@@ -212,8 +211,7 @@ function onSidebarMouseLeave() {
   }
 }
 
-async function onSelectTab(tabId) {
-  await selectTab(tabId);
+function closeTemporarySidebar() {
   if (sidebarMode.value === 'hidden') {
     hiddenOpen.value = false;
   } else if (sidebarMode.value === 'auto') {
@@ -221,22 +219,20 @@ async function onSelectTab(tabId) {
   }
 }
 
-async function setSidebarMode(mode) {
-  const nextPrefs = { ...store.uiPreferences, sidebar_mode: mode };
-  applyUiPreferences(nextPrefs);
-  autoHovered.value = false;
-  hiddenOpen.value = false;
-  if (store.user) {
-    try {
-      const targetUserId = isAdmin.value && store.activeProfileId ? store.activeProfileId : store.user.id;
-      await api.updateMyPreferences({
-        ui_preferences: { sidebar_mode: mode },
-        user_id: targetUserId
-      });
-    } catch {
-      // Conserver le mode localement même si le profil est verrouillé
-    }
-  }
+async function onSelectTab(tabId) {
+  await selectTab(tabId);
+  closeTemporarySidebar();
+}
+
+function goTo(view) {
+  store.editMode = false;
+  store.view = store.view === view ? 'home' : view;
+  closeTemporarySidebar();
+}
+
+function openAdmin() {
+  closeTemporarySidebar();
+  emit('open-admin');
 }
 
 async function moveTab(index, delta) {

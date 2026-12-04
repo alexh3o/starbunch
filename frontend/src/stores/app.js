@@ -2,7 +2,7 @@ import { reactive, computed } from 'vue';
 import { api } from '../api/client';
 
 let toastTimer = null;
-const THEME_STORAGE_KEY = 'startbunch_theme';
+const THEME_STORAGE_KEY = 'starbunch_theme';
 
 export const DEFAULT_UI_PREFERENCES = {
   card_radius: 16,
@@ -215,7 +215,11 @@ export async function loadTabs() {
 
 export async function selectTab(tabId) {
   const nextId = Number(tabId);
-  if (!nextId || nextId === store.activeTabId) return;
+  if (!nextId) return;
+  if (nextId === store.activeTabId) {
+    store.view = 'home';
+    return;
+  }
   store.activeTabId = nextId;
   store.view = 'home';
   await Promise.all([loadCategories(), loadSearchBoxes(), loadRssCards(), loadWidgets()]);

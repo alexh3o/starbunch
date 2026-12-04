@@ -5,11 +5,11 @@ param(
 $ErrorActionPreference = "Stop"
 
 # ==============================================================================
-# CONFIGURATION DU LXC DOCKGE (StartBunch)
+# CONFIGURATION DU LXC DOCKGE (starbunch)
 # ==============================================================================
 $ServerUser = "root"                            # Utilisateur SSH du LXC Dockge (souvent root sur Proxmox)
 $ServerHost = "192.168.1.105"                   # IP du LXC Dockge
-$RemoteDir  = "/opt/stacks/startbunch"          # Dossier des stacks Dockge
+$RemoteDir  = "/opt/stacks/starbunch"          # Dossier des stacks Dockge
 $GitBranch  = "main"                            # Branche Git à déployer
 # ==============================================================================
 
@@ -66,4 +66,4 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
-Write-Host "`nDéploiement de StartBunch terminé avec succès !" -ForegroundColor Green
+Write-Host "`nDéploiement de Starbunch terminé avec succès !" -ForegroundColor Green

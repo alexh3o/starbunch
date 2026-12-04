@@ -114,7 +114,6 @@ router.get('/', (req, res) => {
     SELECT s.*, sc.category_id AS join_category_id, sc.is_primary AS join_is_primary
     FROM site_categories sc
     JOIN sites s ON s.id = sc.site_id
-    WHERE s.is_rss = 0
     ORDER BY s.name COLLATE NOCASE ASC
   `).all();
 
@@ -208,6 +207,31 @@ router.get('/', (req, res) => {
     list.sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, 'fr'));
   }
 
+  const userTabRows = db.prepare(`
+    SELECT uct.category_id AS join_category_id, uct.tab_id, uct.position AS user_position,
+           t.id, t.user_id, t.name, t.icon, t.position AS tab_position, t.created_at
+    FROM user_category_tabs uct
+    JOIN user_tabs t ON t.id = uct.tab_id
+    WHERE uct.user_id = ? AND uct.category_id IN (${placeholders})
+    ORDER BY uct.position ASC, t.position ASC, t.id ASC
+  `).all(targetUserId, ...categoryIds);
+
+  const selectedTabsByCategory = new Map();
+  for (const row of userTabRows) {
+    if (!selectedTabsByCategory.has(row.join_category_id)) {
+      selectedTabsByCategory.set(row.join_category_id, []);
+    }
+    selectedTabsByCategory.get(row.join_category_id).push({
+      id: row.id,
+      user_id: row.user_id,
+      name: row.name,
+      icon: row.icon || 'Home',
+      position: Number(row.user_position) || 0,
+      tile_size: tileSizeMap.get(`tab:${row.join_category_id}:${row.id}`) || 'normal',
+      created_at: row.created_at
+    });
+  }
+
   const categories = [];
   for (const cat of categoryRows) {
     const restricted = !isAllowed(age, cat.min_age);
@@ -221,7 +245,8 @@ router.get('/', (req, res) => {
         colSpan: cardPref?.col_span || 1,
         cardTileSize: cardPref?.tile_size || null,
         cardPosition: cardPref?.position ?? null,
-        minimalMode: Boolean(cardPref?.minimal_mode)
+        minimalMode: Boolean(cardPref?.minimal_mode),
+        tabs: selectedTabsByCategory.get(cat.id) || []
       })
     );
   }
@@ -266,7 +291,7 @@ router.get('/manage', (req, res) => {
 // POST /api/categories - Créer une catégorie personnelle ou partagée
 router.post('/', (req, res) => {
   const name = String(req.body?.name || '').trim();
-  const icon = String(req.body?.icon || '').trim().slice(0, 16);
+  const icon = String(req.body?.icon || '').trim().slice(0, 60);
   const isShared = Boolean(req.body?.is_shared);
 
   if (name.length < 1 || name.length > 60) {
@@ -517,7 +542,7 @@ router.patch('/:id', (req, res) => {
 
   if (req.body.icon !== undefined) {
     updates.push('icon = ?');
-    params.push(String(req.body.icon).trim().slice(0, 16));
+    params.push(String(req.body.icon).trim().slice(0, 60));
   }
 
   if (req.body.color !== undefined) {
@@ -590,8 +615,8 @@ router.delete('/:id', (req, res) => {
   const orphanScreenshots = [];
 
   const deleteTx = db.transaction(() => {
-    // Réassigner les sites ayant cette catégorie comme category_id mais présents dans d'autres catégories
-    const affectedSites = db.prepare('SELECT id, large_icon_file, screenshot_file FROM sites WHERE category_id = ?').all(categoryId);
+    // Réassigner les sites ayant cette catégorie comme category_id (vers une autre catégorie, sinon Sans catégorie)
+    const affectedSites = db.prepare('SELECT id FROM sites WHERE category_id = ?').all(categoryId);
     const findOtherSiteCat = db.prepare(`
       SELECT category_id FROM site_categories
       WHERE site_id = ? AND category_id != ?
@@ -599,14 +624,15 @@ router.delete('/:id', (req, res) => {
       LIMIT 1
     `);
     const updateSiteCat = db.prepare('UPDATE sites SET category_id = ? WHERE id = ?');
+    const promoteSiteCat = db.prepare('UPDATE site_categories SET is_primary = 1 WHERE site_id = ? AND category_id = ?');
 
     for (const site of affectedSites) {
       const other = findOtherSiteCat.get(site.id, categoryId);
       if (other) {
         updateSiteCat.run(other.category_id, site.id);
+        promoteSiteCat.run(site.id, other.category_id);
       } else {
-        if (site.large_icon_file) orphanIcons.push(site.large_icon_file);
-        if (site.screenshot_file) orphanScreenshots.push(site.screenshot_file);
+        updateSiteCat.run(null, site.id);
       }
     }
 

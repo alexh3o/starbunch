@@ -9,7 +9,7 @@
         <div>
           <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Options d'affichage</h3>
           <p class="text-xs text-slate-500 dark:text-slate-400">
-            Réglez l'arrondi des différentes boîtes et cadres de l'interface.
+            Personnalisez l'apparence et l'affichage de l'interface.
           </p>
         </div>
         <button
@@ -70,6 +70,34 @@
               step="1"
               class="w-full accent-sky-500 cursor-pointer"
             />
+          </div>
+        </div>
+
+        <!-- Règle d'affichage de la barre latérale gauche -->
+        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800/80 space-y-2.5">
+          <div>
+            <div class="text-sm font-medium text-slate-900 dark:text-white">Barre latérale gauche</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400">
+              Choisissez comment afficher la barre des onglets et de navigation
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <button
+              v-for="opt in SIDEBAR_MODES"
+              :key="opt.value"
+              type="button"
+              :title="opt.title"
+              class="flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-medium transition-colors"
+              :class="
+                draft.sidebar_mode === opt.value
+                  ? 'bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-300 shadow-sm'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+              "
+              @click="draft.sidebar_mode = opt.value"
+            >
+              <component :is="opt.icon" class="w-3.5 h-3.5 shrink-0" />
+              <span>{{ opt.label }}</span>
+            </button>
           </div>
         </div>
 
@@ -159,7 +187,7 @@
 
 <script setup>
 import { reactive, ref, watch } from 'vue';
-import { X } from 'lucide-vue-next';
+import { EyeOff, MousePointerClick, PanelLeft, X } from 'lucide-vue-next';
 import {
   store,
   DEFAULT_UI_PREFERENCES,
@@ -169,6 +197,12 @@ import {
 } from '../stores/app';
 
 const emit = defineEmits(['close']);
+
+const SIDEBAR_MODES = [
+  { value: 'always', label: 'Affiché', title: 'Toujours affiché', icon: PanelLeft },
+  { value: 'auto', label: 'Auto', title: 'Automatique (au survol du bord gauche)', icon: MousePointerClick },
+  { value: 'hidden', label: 'Masqué', title: 'Masqué (bouton chevron)', icon: EyeOff }
+];
 
 const FIELDS = [
   {
@@ -226,6 +260,7 @@ function applyPreset(preset) {
 function resetToDefaults() {
   applyPreset(DEFAULT_UI_PREFERENCES);
   draft.show_topbar_labels = DEFAULT_UI_PREFERENCES.show_topbar_labels;
+  draft.sidebar_mode = DEFAULT_UI_PREFERENCES.sidebar_mode;
 }
 
 function cancel() {
