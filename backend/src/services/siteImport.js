@@ -73,7 +73,7 @@ function resolveSiteCategoriesInput(body, { allowEmpty = false } = {}) {
   for (const raw of rawNames) {
     const valid = validateCategoryName(raw);
     if (!valid) {
-      return { error: 'Chaque catégorie doit contenir entre 1 et 60 caractères.' };
+      return { error: 'Each category must be between 1 and 60 characters.' };
     }
     const key = valid.toLowerCase();
     if (!seen.has(key)) {
@@ -86,10 +86,10 @@ function resolveSiteCategoriesInput(body, { allowEmpty = false } = {}) {
     if (allowEmpty) {
       return { names: [], primaryName: null };
     }
-    return { error: 'Veuillez sélectionner entre 1 et 50 catégories.' };
+    return { error: 'Please select between 1 and 50 categories.' };
   }
   if (names.length > 50) {
-    return { error: 'Veuillez sélectionner entre 1 et 50 catégories.' };
+    return { error: 'Please select between 1 and 50 categories.' };
   }
 
   let primaryName = null;
@@ -98,7 +98,7 @@ function resolveSiteCategoriesInput(body, { allowEmpty = false } = {}) {
   } else if (body?.primary_category !== undefined && String(body.primary_category).trim() !== '') {
     const validPrimary = validateCategoryName(body.primary_category);
     if (!validPrimary) {
-      return { error: 'La catégorie principale est invalide.' };
+      return { error: 'Primary category is invalid.' };
     }
     const existingMatch = names.find((n) => n.toLowerCase() === validPrimary.toLowerCase());
     if (existingMatch) {
@@ -581,7 +581,7 @@ function importSitesBatch({
 
   rawSites.forEach((item, index) => {
     if (!item || typeof item !== 'object') {
-      errors.push({ index, name: '', url: '', error: 'Entrée invalide.' });
+      errors.push({ index, name: '', url: '', error: 'Invalid entry.' });
       return;
     }
 
@@ -596,7 +596,7 @@ function importSitesBatch({
           index,
           name: String(item.name ?? item.nom ?? item.title ?? '').trim(),
           url: String(rawUrl),
-          error: 'URL de moteur de recherche invalide (http/https et %s requis).'
+          error: 'Invalid search engine URL (http/https and %s required).'
         });
         return;
       }
@@ -606,14 +606,14 @@ function importSitesBatch({
         name = new URL(testUrl).hostname.replace(/^www\./, '');
       }
       if (name.length < 1 || name.length > 60) {
-        errors.push({ index, name, url: urlStr, error: 'Le nom du moteur doit contenir entre 1 et 60 caractères.' });
+        errors.push({ index, name, url: urlStr, error: 'Search engine name must be between 1 and 60 characters.' });
         return;
       }
 
       const rawMinAge = item.min_age ?? item.age_min ?? item.age;
       const minAge = rawMinAge !== undefined ? parseMinAge(rawMinAge) : (defaultMinAge === undefined ? null : defaultMinAge);
       if (Number.isNaN(minAge)) {
-        errors.push({ index, name, url: urlStr, error: 'Âge minimum invalide (entier entre 0 et 99).' });
+        errors.push({ index, name, url: urlStr, error: 'Invalid minimum age (integer between 0 and 99).' });
         return;
       }
 
@@ -662,7 +662,7 @@ function importSitesBatch({
         index,
         name: String(item.name ?? item.nom ?? item.title ?? '').trim(),
         url: String(rawUrl),
-        error: 'URL invalide (http:// ou https:// requis).'
+        error: 'Invalid URL (http:// or https:// required).'
       });
       return;
     }
@@ -672,7 +672,7 @@ function importSitesBatch({
       name = new URL(normalizedUrl).hostname.replace(/^www\./, '');
     }
     if (name.length < 1 || name.length > 100) {
-      errors.push({ index, name, url: normalizedUrl, error: 'Le nom doit contenir entre 1 et 100 caractères.' });
+      errors.push({ index, name, url: normalizedUrl, error: 'Name must be between 1 and 100 characters.' });
       return;
     }
 
@@ -697,19 +697,19 @@ function importSitesBatch({
           : defaultMinAge;
 
     if (Number.isNaN(minAge)) {
-      errors.push({ index, name, url: normalizedUrl, error: 'Âge minimum invalide (entier entre 0 et 99).' });
+      errors.push({ index, name, url: normalizedUrl, error: 'Invalid minimum age (integer between 0 and 99).' });
       return;
     }
 
     const languages = parseLanguages(item.languages ?? item.langues ?? item.lang ?? []);
     if (languages === null) {
-      errors.push({ index, name, url: normalizedUrl, error: 'Langues invalides.' });
+      errors.push({ index, name, url: normalizedUrl, error: 'Invalid languages.' });
       return;
     }
 
     const description = parseDescription(item.description ?? '');
     if (description === null) {
-      errors.push({ index, name, url: normalizedUrl, error: 'Description trop longue.' });
+      errors.push({ index, name, url: normalizedUrl, error: 'Description is too long.' });
       return;
     }
 
@@ -757,7 +757,7 @@ function importSitesBatch({
   const batchItems = [...seenInBatch.values()];
   const batchEngines = [...seenEnginesInBatch.values()];
   if (batchItems.length === 0 && batchEngines.length === 0 && errors.length > 0 && skippedCount === 0) {
-    return { error: 'Aucun site valide à importer.', errors };
+    return { error: 'No valid sites to import.', errors };
   }
 
   const categoryCache = new Map();

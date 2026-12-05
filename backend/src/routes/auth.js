@@ -1,6 +1,6 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { db, serializeUser } = require('../db');
+const { db, serializeUser, normalizeUiLanguage, ensureDefaultTab } = require('../db');
 const {
   SESSION_COOKIE_NAME,
   getCookieOptions,
@@ -29,37 +29,40 @@ router.get('/status', (req, res) => {
 router.post('/setup', (req, res) => {
   const { count } = db.prepare('SELECT COUNT(*) AS count FROM users').get();
   if (count > 0) {
-    return res.status(403).json({ error: 'L’application est déjà initialisée.' });
+    return res.status(403).json({ error: 'Application is already initialized.' });
   }
 
   const username = String(req.body?.username || '').trim();
   const displayName = String(req.body?.display_name || username).trim();
   const password = String(req.body?.password || '');
+  const language = normalizeUiLanguage(req.body?.language) || 'en';
 
   if (username.length < 2 || username.length > 40) {
-    return res.status(400).json({ error: 'L’identifiant doit contenir entre 2 et 40 caractères.' });
+    return res.status(400).json({ error: 'Username must be between 2 and 40 characters.' });
   }
   if (!/^[a-zA-Z0-9._-]+$/.test(username)) {
-    return res.status(400).json({ error: 'L’identifiant ne doit contenir que des lettres, chiffres, points, tirets ou underscores.' });
+    return res.status(400).json({ error: 'Username may only contain letters, numbers, dots, hyphens, or underscores.' });
   }
   if (password.length < 4) {
-    return res.status(400).json({ error: 'Le mot de passe doit contenir au moins 4 caractères.' });
+    return res.status(400).json({ error: 'Password must be at least 4 characters.' });
   }
 
   const passwordHash = bcrypt.hashSync(password, 10);
 
   const info = db.prepare(`
-    INSERT INTO users (username, display_name, password_hash, role, is_locked)
-    VALUES (?, ?, ?, 'admin', 0)
-  `).run(username, displayName || username, passwordHash);
+    INSERT INTO users (username, display_name, password_hash, role, is_locked, language)
+    VALUES (?, ?, ?, 'admin', 0, ?)
+  `).run(username, displayName || username, passwordHash, language);
 
-  // Créer une catégorie partagée d'accueil pour démarrer proprement
+  // Créer une catégorie partagée d'accueil et l'onglet par défaut dans la langue choisie
+  const defaultCategoryName = language === 'fr' || language.startsWith('fr-') ? 'Famille' : 'Family';
   db.prepare(`
     INSERT INTO categories (user_id, name, icon, is_shared, position)
-    VALUES (NULL, 'Famille', '🏠', 1, 0)
-  `).run();
+    VALUES (NULL, ?, '🏠', 1, 0)
+  `).run(defaultCategoryName);
 
   const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(info.lastInsertRowid);
+  ensureDefaultTab(userRow.id);
   const token = createSession(userRow.id);
   res.cookie(SESSION_COOKIE_NAME, token, getCookieOptions());
 
@@ -72,12 +75,12 @@ router.post('/login', (req, res) => {
   const password = String(req.body?.password || '');
 
   if (!username || !password) {
-    return res.status(400).json({ error: 'Identifiant et mot de passe requis.' });
+    return res.status(400).json({ error: 'Username and password are required.' });
   }
 
   const userRow = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
   if (!userRow || !bcrypt.compareSync(password, userRow.password_hash)) {
-    return res.status(401).json({ error: 'Identifiant ou mot de passe incorrect.' });
+    return res.status(401).json({ error: 'Invalid username or password.' });
   }
 
   const token = createSession(userRow.id);

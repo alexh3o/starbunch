@@ -3,7 +3,7 @@
   <div v-if="store.loading" class="min-h-screen flex items-center justify-center">
     <div class="flex flex-col items-center gap-3 text-slate-500 dark:text-slate-400">
       <div class="w-10 h-10 rounded-full border-2 border-slate-300 dark:border-slate-700 border-t-sky-500 dark:border-t-sky-400 animate-spin" />
-      <span class="text-sm">Chargement de Starbunch...</span>
+      <span class="text-sm">{{ $t('app.loading') }}</span>
     </div>
   </div>
 
@@ -38,8 +38,8 @@
         <div class="flex items-center gap-2 text-indigo-800 dark:text-indigo-200">
           <Eye class="w-4 h-4 shrink-0" />
           <span>
-            Vous consultez la page de <strong class="text-indigo-950 dark:text-white">{{ activeProfile.display_name }}</strong>
-            <span v-if="activeProfile.is_locked" class="text-amber-600 dark:text-amber-300 ml-1">(profil verrouillé — éditable par vous en tant qu’admin)</span>
+            {{ $t('app.viewingProfilePrefix') }} <strong class="text-indigo-950 dark:text-white">{{ activeProfile.display_name }}</strong>
+            <span v-if="activeProfile.is_locked" class="text-amber-600 dark:text-amber-300 ml-1">{{ $t('app.lockedProfileAdminNote') }}</span>
           </span>
         </div>
         <button
@@ -47,7 +47,7 @@
           class="px-3 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-900 dark:text-indigo-100 text-xs font-medium transition-colors"
           @click="selectProfile(store.user.id)"
         >
-          Revenir à ma page
+          {{ $t('app.backToMyPage') }}
         </button>
       </div>
 
@@ -58,14 +58,14 @@
       >
         <span class="inline-flex items-center gap-2">
           <Pencil class="w-4 h-4 shrink-0" />
-          <span><strong>Mode édition actif</strong> — Glissez-déposez les catégories, liens ou sites pour les réorganiser, ou masquez des catégories.</span>
+          <span><strong>{{ $t('app.editModeActive') }}</strong> — {{ $t('app.editModeHint') }}</span>
         </span>
         <button
           type="button"
           class="text-sky-700 dark:text-sky-300 hover:text-sky-950 dark:hover:text-white font-medium underline underline-offset-2"
           @click="store.editMode = false"
         >
-          Quitter le mode édition
+          {{ $t('app.exitEditMode') }}
         </button>
       </div>
 
@@ -76,7 +76,7 @@
         @add-search-box="showSearchBoxModal = true"
         @edit-category="openEditCategory"
         @add-link="openAddLink"
-        @edit-link="openEditLink"
+        @edit-site="openEditSite"
         @select-sites="openSiteSelection"
         @edit-widget="openEditWidget"
       />
@@ -95,11 +95,17 @@
       @close="categoryModal.open = false"
     />
 
-    <LinkModal
-      v-if="linkModal.open"
-      :link="linkModal.link"
-      :default-category-id="linkModal.defaultCategoryId"
-      @close="linkModal.open = false"
+    <SiteFormModal
+      v-if="siteCreateModal.open"
+      :editing-site="siteCreateModal.editingSite"
+      :categories="store.categories"
+      :default-shared="isAdmin && Boolean(siteCreateModal.category?.is_shared)"
+      :default-category="siteCreateModal.category"
+      :attach-to-category-id="siteCreateModal.editingSite ? null : (siteCreateModal.category?.id || null)"
+      :target-user-id="store.activeProfileId"
+      :forced-type="siteCreateModal.editingSite ? null : 'link'"
+      @close="siteCreateModal.open = false"
+      @created="onSiteCreatedFromCard"
     />
 
     <SiteSelectionModal
@@ -175,7 +181,7 @@ import LoginView from './components/LoginView.vue';
 import TopBar from './components/TopBar.vue';
 import CategoryGrid from './components/CategoryGrid.vue';
 import CategoryModal from './components/CategoryModal.vue';
-import LinkModal from './components/LinkModal.vue';
+import SiteFormModal from './components/SiteFormModal.vue';
 import AdminModal from './components/AdminModal.vue';
 import SitesAdminView from './components/SitesAdminView.vue';
 import SiteSelectionModal from './components/SiteSelectionModal.vue';
@@ -231,10 +237,10 @@ const categoryModal = reactive({
   category: null
 });
 
-const linkModal = reactive({
+const siteCreateModal = reactive({
   open: false,
-  link: null,
-  defaultCategoryId: null
+  category: null,
+  editingSite: null
 });
 
 const widgetModal = reactive({
@@ -258,15 +264,19 @@ function openEditCategory(category) {
 }
 
 function openAddLink(category) {
-  linkModal.link = null;
-  linkModal.defaultCategoryId = category.id;
-  linkModal.open = true;
+  siteCreateModal.editingSite = null;
+  siteCreateModal.category = category;
+  siteCreateModal.open = true;
 }
 
-function openEditLink({ link, category }) {
-  linkModal.link = link;
-  linkModal.defaultCategoryId = category.id;
-  linkModal.open = true;
+function openEditSite(site) {
+  siteCreateModal.editingSite = site;
+  siteCreateModal.category = null;
+  siteCreateModal.open = true;
+}
+
+async function onSiteCreatedFromCard() {
+  await loadCategories();
 }
 
 onMounted(() => {

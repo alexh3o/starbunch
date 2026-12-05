@@ -23,14 +23,14 @@ router.get('/', (req, res) => {
   if (req.query.userId !== undefined && req.user.role === 'admin') {
     const parsedId = Number(req.query.userId);
     if (!Number.isInteger(parsedId) || parsedId <= 0) {
-      return res.status(400).json({ error: 'Paramètre userId invalide.' });
+      return res.status(400).json({ error: 'Invalid userId parameter.' });
     }
     targetUserId = parsedId;
   }
 
   const targetUser = db.prepare('SELECT id FROM users WHERE id = ?').get(targetUserId);
   if (!targetUser) {
-    return res.status(404).json({ error: 'Profil cible introuvable.' });
+    return res.status(404).json({ error: 'Target profile not found.' });
   }
 
   ensureDefaultTab(targetUserId);
@@ -51,18 +51,18 @@ router.post('/', (req, res) => {
       : req.user.id;
 
   if (name.length < 1 || name.length > 40) {
-    return res.status(400).json({ error: "Le nom de l'onglet doit contenir entre 1 et 40 caractères." });
+    return res.status(400).json({ error: 'Tab name must be between 1 and 40 characters.' });
   }
   if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
-    return res.status(400).json({ error: 'Profil cible invalide.' });
+    return res.status(400).json({ error: 'Invalid target profile.' });
   }
   if (!canEditTargetUser(req.user, targetUserId)) {
-    return res.status(403).json({ error: 'Ce profil est verrouillé par un administrateur.' });
+    return res.status(403).json({ error: 'This profile is locked by an administrator.' });
   }
 
   const targetUser = db.prepare('SELECT id FROM users WHERE id = ?').get(targetUserId);
   if (!targetUser) {
-    return res.status(404).json({ error: 'Profil cible introuvable.' });
+    return res.status(404).json({ error: 'Target profile not found.' });
   }
 
   const { max_pos } = db
@@ -86,18 +86,18 @@ router.put('/reorder', (req, res) => {
       : req.user.id;
 
   if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
-    return res.status(400).json({ error: 'Profil cible invalide.' });
+    return res.status(400).json({ error: 'Invalid target profile.' });
   }
   if (!canEditTargetUser(req.user, targetUserId)) {
-    return res.status(403).json({ error: 'Ce profil est verrouillé par un administrateur.' });
+    return res.status(403).json({ error: 'This profile is locked by an administrator.' });
   }
   if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
-    return res.status(400).json({ error: 'Liste orderedIds invalide.' });
+    return res.status(400).json({ error: 'Invalid orderedIds list.' });
   }
 
   const ids = orderedIds.map(Number);
   if (ids.some((id) => !Number.isInteger(id) || id <= 0)) {
-    return res.status(400).json({ error: "Identifiants d'onglets invalides." });
+    return res.status(400).json({ error: 'Invalid tab IDs.' });
   }
 
   const updateStmt = db.prepare('UPDATE user_tabs SET position = ? WHERE id = ? AND user_id = ?');
@@ -115,15 +115,15 @@ router.put('/reorder', (req, res) => {
 router.patch('/:id', (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({ error: 'Identifiant invalide.' });
+    return res.status(400).json({ error: 'Invalid ID.' });
   }
 
   const existing = db.prepare('SELECT * FROM user_tabs WHERE id = ?').get(id);
   if (!existing) {
-    return res.status(404).json({ error: 'Onglet introuvable.' });
+    return res.status(404).json({ error: 'Tab not found.' });
   }
   if (!canEditTargetUser(req.user, existing.user_id)) {
-    return res.status(403).json({ error: 'Ce profil est verrouillé par un administrateur.' });
+    return res.status(403).json({ error: 'This profile is locked by an administrator.' });
   }
 
   const updates = [];
@@ -132,7 +132,7 @@ router.patch('/:id', (req, res) => {
   if (req.body?.name !== undefined) {
     const name = String(req.body.name).trim();
     if (name.length < 1 || name.length > 40) {
-      return res.status(400).json({ error: "Le nom de l'onglet doit contenir entre 1 et 40 caractères." });
+      return res.status(400).json({ error: 'Tab name must be between 1 and 40 characters.' });
     }
     updates.push('name = ?');
     params.push(name);
@@ -157,15 +157,15 @@ router.patch('/:id', (req, res) => {
 router.delete('/:id', (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({ error: 'Identifiant invalide.' });
+    return res.status(400).json({ error: 'Invalid ID.' });
   }
 
   const existing = db.prepare('SELECT * FROM user_tabs WHERE id = ?').get(id);
   if (!existing) {
-    return res.status(404).json({ error: 'Onglet introuvable.' });
+    return res.status(404).json({ error: 'Tab not found.' });
   }
   if (!canEditTargetUser(req.user, existing.user_id)) {
-    return res.status(403).json({ error: 'Ce profil est verrouillé par un administrateur.' });
+    return res.status(403).json({ error: 'This profile is locked by an administrator.' });
   }
 
   const { count } = db
@@ -173,7 +173,7 @@ router.delete('/:id', (req, res) => {
     .get(existing.user_id);
 
   if (Number(count) <= 1) {
-    return res.status(400).json({ error: 'Vous devez conserver au moins un onglet.' });
+    return res.status(400).json({ error: 'You must keep at least one tab.' });
   }
 
   const tx = db.transaction(() => {

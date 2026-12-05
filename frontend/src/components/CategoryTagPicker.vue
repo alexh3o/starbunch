@@ -20,7 +20,7 @@
               ? 'text-amber-500 dark:text-amber-300'
               : 'text-slate-400 hover:text-amber-500 dark:hover:text-amber-300'
           "
-          :title="tag.is_primary ? 'Catégorie principale (cliquer pour retirer)' : 'Définir comme catégorie principale'"
+          :title="tag.is_primary ? $t('categories.picker.primaryActive') : $t('categories.picker.setPrimary')"
           @click="togglePrimary(idx)"
         >
           <Star class="w-3.5 h-3.5" :class="tag.is_primary ? 'fill-current' : ''" />
@@ -30,7 +30,7 @@
         <button
           type="button"
           class="ml-0.5 text-slate-400 hover:text-rose-500 dark:hover:text-rose-300 inline-flex items-center"
-          title="Retirer cette catégorie"
+          :title="$t('categories.picker.removeTag')"
           @click="removeTag(idx)"
         >
           <X class="w-3.5 h-3.5" />
@@ -45,7 +45,7 @@
         type="text"
         maxlength="60"
         autocomplete="off"
-        :placeholder="placeholder"
+        :placeholder="placeholder || $t('categories.picker.placeholder')"
         class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
         @focus="openDropdown"
         @input="openDropdown"
@@ -77,7 +77,7 @@
             <span>{{ cat.name }}</span>
           </span>
           <span v-if="cat.site_count !== undefined" class="shrink-0 text-xs text-slate-400 dark:text-slate-500">
-            {{ cat.site_count }} site{{ cat.site_count > 1 ? 's' : '' }}
+            {{ $t('categories.picker.siteCount', { count: cat.site_count }) }}
           </span>
         </li>
 
@@ -86,15 +86,15 @@
           class="px-3 py-2 flex items-center gap-2 text-sm cursor-pointer border-t border-slate-100 dark:border-slate-800 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10"
           @mousedown.prevent="createFromQuery"
         >
-          <span>+ Créer « {{ query.trim() }} »</span>
+          <span>{{ $t('categories.picker.createQuery', { name: query.trim() }) }}</span>
         </li>
       </ul>
     </div>
 
     <p class="text-[0.6875rem] text-slate-500 dark:text-slate-500 inline-flex items-center gap-1 flex-wrap">
-      <span>Cliquez sur</span>
+      <span>{{ $t('categories.picker.primaryHintPrefix') }}</span>
       <Star class="w-3 h-3 inline text-amber-500 fill-current" />
-      <span>pour définir la catégorie principale. Vous pouvez associer plusieurs catégories.</span>
+      <span>{{ $t('categories.picker.primaryHintSuffix') }}</span>
     </p>
   </div>
 </template>
@@ -103,6 +103,7 @@
 import { computed, ref } from 'vue';
 import { Star, X } from 'lucide-vue-next';
 import CategoryIcon from './CategoryIcon.vue';
+import { getAppBcp47 } from '../i18n';
 
 const props = defineProps({
   modelValue: {
@@ -119,7 +120,7 @@ const props = defineProps({
   },
   placeholder: {
     type: String,
-    default: 'Ajouter une catégorie...'
+    default: ''
   }
 });
 
@@ -142,7 +143,7 @@ const suggestions = computed(() => {
       return !q || nameLower.includes(q);
     })
     .slice()
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    .sort((a, b) => a.name.localeCompare(b.name, getAppBcp47()));
 });
 
 const canCreateFromQuery = computed(() => {

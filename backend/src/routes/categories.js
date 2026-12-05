@@ -14,11 +14,11 @@ router.get('/', (req, res) => {
   if (req.query.userId !== undefined && req.user.role === 'admin') {
     const parsedId = Number(req.query.userId);
     if (!Number.isInteger(parsedId) || parsedId <= 0) {
-      return res.status(400).json({ error: 'Paramètre userId invalide.' });
+      return res.status(400).json({ error: 'Invalid userId parameter.' });
     }
     const targetExists = db.prepare('SELECT id FROM users WHERE id = ?').get(parsedId);
     if (!targetExists) {
-      return res.status(404).json({ error: 'Profil cible introuvable.' });
+      return res.status(404).json({ error: 'Target profile not found.' });
     }
     targetUserId = parsedId;
   }
@@ -43,15 +43,20 @@ router.get('/', (req, res) => {
   const categoryIds = categoryRows.map((c) => c.id);
   const placeholders = categoryIds.map(() => '?').join(',');
 
-  // Préférences de taille des tuiles pour l'utilisateur cible
+  // Préférences de taille, hauteur et nombre d'articles des tuiles pour l'utilisateur cible
   const tilePrefRows = db.prepare(`
-    SELECT item_type, item_id, category_id, tile_size
+    SELECT item_type, item_id, category_id, tile_size, height_mode, max_items
     FROM user_tile_preferences
     WHERE user_id = ?
   `).all(targetUserId);
   const tileSizeMap = new Map();
+  const tileHeightMap = new Map();
+  const tileMaxItemsMap = new Map();
   for (const pref of tilePrefRows) {
-    tileSizeMap.set(`${pref.item_type}:${pref.category_id}:${pref.item_id}`, pref.tile_size);
+    const key = `${pref.item_type}:${pref.category_id}:${pref.item_id}`;
+    tileSizeMap.set(key, pref.tile_size);
+    if (pref.height_mode) tileHeightMap.set(key, pref.height_mode);
+    if (pref.max_items !== null && pref.max_items !== undefined) tileMaxItemsMap.set(key, Number(pref.max_items));
   }
 
   // Liens via link_categories
@@ -197,7 +202,9 @@ router.get('/', (req, res) => {
       ...serializeSite(row, defaultCatMinAge, {
         categories: meta.categories,
         primaryCategoryId: meta.primaryCategoryId,
-        tileSize: tileSizeMap.get(`site:${cat.id}:${row.site_id}`) || 'normal'
+        tileSize: tileSizeMap.get(`site:${cat.id}:${row.site_id}`) || 'normal',
+        heightMode: tileHeightMap.get(`site:${cat.id}:${row.site_id}`) || 'normal',
+        maxItems: tileMaxItemsMap.get(`site:${cat.id}:${row.site_id}`) ?? null
       }),
       position: Number(row.user_position) || 0
     });
@@ -257,7 +264,7 @@ router.get('/', (req, res) => {
 // GET /api/categories/manage - Catégories partagées (admin) ou partagées + personnelles (membre sans contrôle parental)
 router.get('/manage', (req, res) => {
   if (req.user.role !== 'admin' && req.user.parental_control) {
-    return res.status(403).json({ error: 'Accès refusé.' });
+    return res.status(403).json({ error: 'Access denied.' });
   }
 
   const rows = req.user.role === 'admin'
@@ -297,12 +304,12 @@ router.post('/', (req, res) => {
   const isShared = Boolean(req.body?.is_shared);
 
   if (name.length < 1 || name.length > 60) {
-    return res.status(400).json({ error: 'Le nom de la catégorie doit contenir entre 1 et 60 caractères.' });
+    return res.status(400).json({ error: 'Category name must be between 1 and 60 characters.' });
   }
 
   const color = parseColor(req.body?.color);
   if (color === null) {
-    return res.status(400).json({ error: 'Couleur invalide (format #rrggbb).' });
+    return res.status(400).json({ error: 'Invalid color (expected #rrggbb format).' });
   }
 
   // L'âge minimum n'est modifiable que par un administrateur
@@ -310,7 +317,7 @@ router.post('/', (req, res) => {
   if (req.user.role === 'admin') {
     const parsed = parseMinAge(req.body?.min_age);
     if (Number.isNaN(parsed)) {
-      return res.status(400).json({ error: 'Âge minimum invalide (entier entre 0 et 99).' });
+      return res.status(400).json({ error: 'Invalid minimum age (integer between 0 and 99).' });
     }
     minAge = parsed === undefined ? null : parsed;
   }
@@ -319,7 +326,7 @@ router.post('/', (req, res) => {
 
   if (isShared) {
     if (req.user.role !== 'admin') {
-      return res.status(403).json({ error: 'Seul un administrateur peut créer une catégorie partagée.' });
+      return res.status(403).json({ error: 'Only an administrator can create a shared category.' });
     }
   } else {
     ownerUserId =
@@ -328,12 +335,12 @@ router.post('/', (req, res) => {
         : req.user.id;
 
     if (!canEditTargetUser(req.user, ownerUserId)) {
-      return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce profil.' });
+      return res.status(403).json({ error: 'You do not have permission to edit this profile.' });
     }
 
     const userExists = db.prepare('SELECT id FROM users WHERE id = ?').get(ownerUserId);
     if (!userExists) {
-      return res.status(404).json({ error: 'Profil cible introuvable.' });
+      return res.status(404).json({ error: 'Target profile not found.' });
     }
   }
 
@@ -362,12 +369,12 @@ router.post('/', (req, res) => {
 router.put('/reorder', (req, res) => {
   const orderedIds = req.body?.orderedIds;
   if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
-    return res.status(400).json({ error: 'Liste orderedIds invalide.' });
+    return res.status(400).json({ error: 'Invalid orderedIds list.' });
   }
 
   const ids = orderedIds.map(Number);
   if (ids.some((id) => !Number.isInteger(id) || id <= 0)) {
-    return res.status(400).json({ error: 'Identifiants de catégories invalides.' });
+    return res.status(400).json({ error: 'Invalid category IDs.' });
   }
 
   const selectStmt = db.prepare('SELECT * FROM categories WHERE id = ?');
@@ -376,10 +383,10 @@ router.put('/reorder', (req, res) => {
   for (const id of ids) {
     const cat = selectStmt.get(id);
     if (!cat) {
-      return res.status(404).json({ error: `Catégorie ${id} introuvable.` });
+      return res.status(404).json({ error: `Category ${id} not found.` });
     }
     if (!canEditCategory(req.user, cat)) {
-      return res.status(403).json({ error: 'Permission insuffisante pour réordonner une ou plusieurs catégories.' });
+      return res.status(403).json({ error: 'Insufficient permission to reorder one or more categories.' });
     }
   }
 
@@ -403,21 +410,21 @@ router.put('/:id/visibility', (req, res) => {
       : req.user.id;
 
   if (!Number.isInteger(categoryId) || categoryId <= 0) {
-    return res.status(400).json({ error: 'Catégorie invalide.' });
+    return res.status(400).json({ error: 'Invalid category.' });
   }
   if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
-    return res.status(400).json({ error: 'Profil cible invalide.' });
+    return res.status(400).json({ error: 'Invalid target profile.' });
   }
   if (!canEditTargetUser(req.user, targetUserId)) {
-    return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce profil.' });
+    return res.status(403).json({ error: 'You do not have permission to edit this profile.' });
   }
 
   const category = db.prepare('SELECT * FROM categories WHERE id = ?').get(categoryId);
   if (!category) {
-    return res.status(404).json({ error: 'Catégorie introuvable.' });
+    return res.status(404).json({ error: 'Category not found.' });
   }
   if (!category.is_shared && Number(category.user_id) !== targetUserId) {
-    return res.status(403).json({ error: 'Cette catégorie n’appartient pas à ce profil.' });
+    return res.status(403).json({ error: 'This category does not belong to this profile.' });
   }
 
   if (hidden) {
@@ -442,23 +449,23 @@ router.post('/:id/add-to-page', (req, res) => {
       : req.user.id;
 
   if (!Number.isInteger(categoryId) || categoryId <= 0) {
-    return res.status(400).json({ error: 'Catégorie invalide.' });
+    return res.status(400).json({ error: 'Invalid category.' });
   }
   if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
-    return res.status(400).json({ error: 'Profil cible invalide.' });
+    return res.status(400).json({ error: 'Invalid target profile.' });
   }
   if (!canEditTargetUser(req.user, targetUserId)) {
-    return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce profil.' });
+    return res.status(403).json({ error: 'You do not have permission to edit this profile.' });
   }
 
   const category = db.prepare('SELECT * FROM categories WHERE id = ? AND is_shared = 1').get(categoryId);
   if (!category) {
-    return res.status(404).json({ error: 'Catégorie partagée introuvable.' });
+    return res.status(404).json({ error: 'Shared category not found.' });
   }
 
   const targetUser = db.prepare('SELECT * FROM users WHERE id = ?').get(targetUserId);
   if (!targetUser) {
-    return res.status(404).json({ error: 'Profil cible introuvable.' });
+    return res.status(404).json({ error: 'Target profile not found.' });
   }
 
   const rawTabId = req.body?.tab_id !== undefined && req.body?.tab_id !== null ? Number(req.body.tab_id) : null;
@@ -488,18 +495,18 @@ router.delete('/:id/from-page', (req, res) => {
       : req.user.id;
 
   if (!Number.isInteger(categoryId) || categoryId <= 0) {
-    return res.status(400).json({ error: 'Catégorie invalide.' });
+    return res.status(400).json({ error: 'Invalid category.' });
   }
   if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
-    return res.status(400).json({ error: 'Profil cible invalide.' });
+    return res.status(400).json({ error: 'Invalid target profile.' });
   }
   if (!canEditTargetUser(req.user, targetUserId)) {
-    return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce profil.' });
+    return res.status(403).json({ error: 'You do not have permission to edit this profile.' });
   }
 
   const category = db.prepare('SELECT id, is_shared FROM categories WHERE id = ?').get(categoryId);
   if (!category) {
-    return res.status(404).json({ error: 'Catégorie introuvable.' });
+    return res.status(404).json({ error: 'Category not found.' });
   }
 
   const rawTabId = req.query?.tabId !== undefined && req.query?.tabId !== null ? Number(req.query.tabId) : null;
@@ -523,11 +530,11 @@ router.patch('/:id', (req, res) => {
   const categoryId = Number(req.params.id);
   const existing = db.prepare('SELECT * FROM categories WHERE id = ?').get(categoryId);
   if (!existing) {
-    return res.status(404).json({ error: 'Catégorie introuvable.' });
+    return res.status(404).json({ error: 'Category not found.' });
   }
 
   if (!canEditCategory(req.user, existing)) {
-    return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier cette catégorie.' });
+    return res.status(403).json({ error: 'You do not have permission to edit this category.' });
   }
 
   const updates = [];
@@ -536,7 +543,7 @@ router.patch('/:id', (req, res) => {
   if (req.body.name !== undefined) {
     const name = String(req.body.name).trim();
     if (name.length < 1 || name.length > 60) {
-      return res.status(400).json({ error: 'Nom de catégorie invalide.' });
+      return res.status(400).json({ error: 'Invalid category name.' });
     }
     updates.push('name = ?');
     params.push(name);
@@ -550,7 +557,7 @@ router.patch('/:id', (req, res) => {
   if (req.body.color !== undefined) {
     const color = parseColor(req.body.color);
     if (color === null) {
-      return res.status(400).json({ error: 'Couleur invalide (format #rrggbb).' });
+      return res.status(400).json({ error: 'Invalid color (expected #rrggbb format).' });
     }
     updates.push('color = ?');
     params.push(color);
@@ -558,11 +565,11 @@ router.patch('/:id', (req, res) => {
 
   if (req.body.min_age !== undefined) {
     if (req.user.role !== 'admin') {
-      return res.status(403).json({ error: 'Seul un administrateur peut définir l’âge minimum.' });
+      return res.status(403).json({ error: 'Only an administrator can set the minimum age.' });
     }
     const minAge = parseMinAge(req.body.min_age);
     if (Number.isNaN(minAge)) {
-      return res.status(400).json({ error: 'Âge minimum invalide (entier entre 0 et 99).' });
+      return res.status(400).json({ error: 'Invalid minimum age (integer between 0 and 99).' });
     }
     updates.push('min_age = ?');
     params.push(minAge);
@@ -572,7 +579,7 @@ router.patch('/:id', (req, res) => {
     const nextShared = Boolean(req.body.is_shared);
     if (nextShared !== Boolean(existing.is_shared)) {
       if (req.user.role !== 'admin') {
-        return res.status(403).json({ error: 'Seul un administrateur peut changer le statut partagé.' });
+        return res.status(403).json({ error: 'Only an administrator can change the shared status.' });
       }
       updates.push('is_shared = ?');
       params.push(nextShared ? 1 : 0);
@@ -606,11 +613,11 @@ router.delete('/:id', (req, res) => {
   const categoryId = Number(req.params.id);
   const existing = db.prepare('SELECT * FROM categories WHERE id = ?').get(categoryId);
   if (!existing) {
-    return res.status(404).json({ error: 'Catégorie introuvable.' });
+    return res.status(404).json({ error: 'Category not found.' });
   }
 
   if (!canEditCategory(req.user, existing)) {
-    return res.status(403).json({ error: 'Vous n’avez pas la permission de supprimer cette catégorie.' });
+    return res.status(403).json({ error: 'You do not have permission to delete this category.' });
   }
 
   const orphanIcons = [];

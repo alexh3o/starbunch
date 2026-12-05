@@ -3,13 +3,13 @@
     <!-- Titre personnalisé -->
     <div>
       <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-        Titre de la carte (optionnel)
+        {{ $t('widgets.form.titleLabel') }}
       </label>
       <input
         :value="modelValue.title"
         type="text"
         maxlength="60"
-        :placeholder="widgetType === 'clock' ? 'Horloge' : (modelValue.config?.city || 'Météo')"
+        :placeholder="widgetType === 'clock' ? $t('widgets.clock.defaultTitle') : (modelValue.config?.city || $t('widgets.weather.defaultTitle'))"
         class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
         @input="updateTitle($event.target.value)"
       />
@@ -19,7 +19,7 @@
     <template v-if="widgetType === 'clock'">
       <div>
         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-          Format d'affichage
+          {{ $t('widgets.clock.displayFormat') }}
         </label>
         <div class="grid grid-cols-2 gap-2">
           <button
@@ -32,7 +32,7 @@
             "
             @click="updateConfig({ format: 'digital' })"
           >
-            Digital
+            {{ $t('widgets.clock.formats.digital') }}
           </button>
           <button
             type="button"
@@ -44,14 +44,14 @@
             "
             @click="updateConfig({ format: 'analog' })"
           >
-            Analogique
+            {{ $t('widgets.clock.formats.analog') }}
           </button>
         </div>
       </div>
 
       <div class="space-y-2.5 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
         <label class="flex items-center justify-between gap-3 cursor-pointer">
-          <span class="text-sm text-slate-800 dark:text-slate-200">Afficher les secondes</span>
+          <span class="text-sm text-slate-800 dark:text-slate-200">{{ $t('widgets.clock.showSeconds') }}</span>
           <input
             type="checkbox"
             :checked="config.show_seconds"
@@ -61,7 +61,7 @@
         </label>
 
         <label class="flex items-center justify-between gap-3 cursor-pointer">
-          <span class="text-sm text-slate-800 dark:text-slate-200">Afficher la date</span>
+          <span class="text-sm text-slate-800 dark:text-slate-200">{{ $t('widgets.clock.showDate') }}</span>
           <input
             type="checkbox"
             :checked="config.show_date"
@@ -72,36 +72,36 @@
 
         <div v-if="config.show_date" class="pt-1">
           <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-            Format de la date
+            {{ $t('widgets.clock.dateFormat') }}
           </label>
           <select
             :value="config.date_format"
             class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
             @change="updateConfig({ date_format: $event.target.value })"
           >
-            <option value="short">Court (ex : 04/12/2026)</option>
-            <option value="medium">Moyen (ex : ven. 4 déc. 2026)</option>
-            <option value="long">Long (ex : vendredi 4 décembre 2026)</option>
+            <option value="short">{{ $t('widgets.clock.dateFormats.short') }}</option>
+            <option value="medium">{{ $t('widgets.clock.dateFormats.medium') }}</option>
+            <option value="long">{{ $t('widgets.clock.dateFormats.long') }}</option>
           </select>
         </div>
       </div>
 
       <div>
         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-          Fuseau horaire
+          {{ $t('widgets.clock.timezone') }}
         </label>
         <select
           :value="config.timezone || ''"
           class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
           @change="updateConfig({ timezone: $event.target.value })"
         >
-          <option value="">Automatique (heure locale du navigateur)</option>
-          <option value="Europe/Paris">Europe / Paris</option>
-          <option value="Europe/London">Europe / Londres</option>
-          <option value="America/New_York">Amérique / New York</option>
-          <option value="America/Montreal">Amérique / Montréal</option>
-          <option value="America/Los_Angeles">Amérique / Los Angeles</option>
-          <option value="Asia/Tokyo">Asie / Tokyo</option>
+          <option value="">{{ $t('widgets.clock.timezoneAuto') }}</option>
+          <option value="Europe/Paris">{{ $t('widgets.clock.timezones.europeParis') }}</option>
+          <option value="Europe/London">{{ $t('widgets.clock.timezones.europeLondon') }}</option>
+          <option value="America/New_York">{{ $t('widgets.clock.timezones.americaNewYork') }}</option>
+          <option value="America/Montreal">{{ $t('widgets.clock.timezones.americaMontreal') }}</option>
+          <option value="America/Los_Angeles">{{ $t('widgets.clock.timezones.americaLosAngeles') }}</option>
+          <option value="Asia/Tokyo">{{ $t('widgets.clock.timezones.asiaTokyo') }}</option>
           <option value="UTC">UTC</option>
         </select>
       </div>
@@ -111,13 +111,13 @@
     <template v-else-if="widgetType === 'weather'">
       <div>
         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-          Ville
+          {{ $t('widgets.weather.cityLabel') }}
         </label>
         <div class="relative">
           <input
             v-model="cityQuery"
             type="search"
-            placeholder="Rechercher une ville (ex : Paris, Lyon, Montréal...)"
+            :placeholder="$t('widgets.weather.cityPlaceholder')"
             class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
             @input="onCityInput"
           />
@@ -125,7 +125,7 @@
             v-if="searchingCity"
             class="absolute right-3 top-2.5 text-xs text-slate-400"
           >
-            Recherche...
+            {{ $t('widgets.weather.searching') }}
           </span>
         </div>
 
@@ -172,29 +172,29 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-            Affichage
+            {{ $t('widgets.weather.displayModeLabel') }}
           </label>
           <select
             :value="config.display_mode"
             class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
             @change="updateConfig({ display_mode: $event.target.value })"
           >
-            <option value="current">Météo actuelle uniquement</option>
-            <option value="forecast">Actuelle + Prévisions</option>
+            <option value="current">{{ $t('widgets.weather.displayModes.current') }}</option>
+            <option value="forecast">{{ $t('widgets.weather.displayModes.forecast') }}</option>
           </select>
         </div>
 
         <div>
           <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-            Unité
+            {{ $t('widgets.weather.unitLabel') }}
           </label>
           <select
             :value="config.unit"
             class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
             @change="updateConfig({ unit: $event.target.value })"
           >
-            <option value="celsius">Celsius (°C, km/h)</option>
-            <option value="fahrenheit">Fahrenheit (°F, mph)</option>
+            <option value="celsius">{{ $t('widgets.weather.units.celsius') }}</option>
+            <option value="fahrenheit">{{ $t('widgets.weather.units.fahrenheit') }}</option>
           </select>
         </div>
       </div>
@@ -202,7 +202,7 @@
       <div class="space-y-2.5 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
         <div v-if="config.display_mode === 'forecast'">
           <label class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">
-            Nombre de jours de prévisions
+            {{ $t('widgets.weather.forecastDaysLabel') }}
           </label>
           <div class="grid grid-cols-2 gap-2">
             <button
@@ -217,13 +217,13 @@
               "
               @click="updateConfig({ forecast_days: days })"
             >
-              {{ days }} jours
+              {{ $t('widgets.weather.daysCount', { count: days }) }}
             </button>
           </div>
         </div>
 
         <label class="flex items-center justify-between gap-3 cursor-pointer">
-          <span class="text-sm text-slate-800 dark:text-slate-200">Afficher ressenti, humidité et vent</span>
+          <span class="text-sm text-slate-800 dark:text-slate-200">{{ $t('widgets.weather.showDetails') }}</span>
           <input
             type="checkbox"
             :checked="config.show_details"
@@ -238,6 +238,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { MapPin } from 'lucide-vue-next';
 import { api } from '../api/client';
 
@@ -247,6 +248,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['update:modelValue']);
+const { t } = useI18n();
 
 const config = computed(() => props.modelValue?.config || {});
 
@@ -296,7 +298,7 @@ function onCityInput() {
       const data = await api.searchWeatherCities(q);
       cityResults.value = data.cities || [];
     } catch (err) {
-      cityError.value = err.message || 'Impossible de rechercher la ville.';
+      cityError.value = err.message || t('widgets.weather.errors.citySearchFailed');
       cityResults.value = [];
     } finally {
       searchingCity.value = false;

@@ -152,6 +152,9 @@ db.exec(`
 if (!columnExists('users', 'theme')) {
   db.exec("ALTER TABLE users ADD COLUMN theme TEXT NOT NULL DEFAULT 'dark'");
 }
+if (!columnExists('users', 'language')) {
+  db.exec("ALTER TABLE users ADD COLUMN language TEXT NOT NULL DEFAULT 'en'");
+}
 
 if (!columnExists('sites', 'is_shared')) {
   db.exec('ALTER TABLE sites ADD COLUMN is_shared INTEGER NOT NULL DEFAULT 1');
@@ -465,6 +468,13 @@ if (utpSchema && utpSchema.sql && !utpSchema.sql.includes("'tab'")) {
   db.pragma('foreign_keys = ON');
 }
 
+if (!columnExists('user_tile_preferences', 'height_mode')) {
+  db.exec("ALTER TABLE user_tile_preferences ADD COLUMN height_mode TEXT CHECK(height_mode IS NULL OR height_mode IN ('normal', 'large', 'auto')) DEFAULT NULL");
+}
+if (!columnExists('user_tile_preferences', 'max_items')) {
+  db.exec('ALTER TABLE user_tile_preferences ADD COLUMN max_items INTEGER DEFAULT NULL');
+}
+
 if (!columnExists('categories', 'tab_id')) {
   db.exec('ALTER TABLE categories ADD COLUMN tab_id INTEGER DEFAULT NULL REFERENCES user_tabs(id) ON DELETE CASCADE');
 }
@@ -529,14 +539,30 @@ if (!columnExists('user_card_preferences', 'tab_id')) {
   `);
 }
 
+function normalizeUiLanguage(value) {
+  if (value === undefined || value === null) return null;
+  const raw = String(value).trim();
+  if (!raw || !/^[a-zA-Z]{2,5}([-_][a-zA-Z0-9]{2,4})?$/.test(raw)) return null;
+  const parts = raw.replace('_', '-').split('-');
+  if (parts.length === 1) return parts[0].toLowerCase();
+  return `${parts[0].toLowerCase()}-${parts[1].toUpperCase()}`;
+}
+
+function getDefaultTabNameForUser(userId) {
+  const row = db.prepare('SELECT language FROM users WHERE id = ?').get(userId);
+  const lang = normalizeUiLanguage(row?.language) || 'en';
+  return lang === 'fr' || lang.startsWith('fr-') ? 'Accueil' : 'Home';
+}
+
 function ensureDefaultTab(userId) {
   let firstTab = db
     .prepare('SELECT * FROM user_tabs WHERE user_id = ? ORDER BY position ASC, id ASC LIMIT 1')
     .get(userId);
   if (!firstTab) {
+    const defaultName = getDefaultTabNameForUser(userId);
     const info = db
-      .prepare("INSERT INTO user_tabs (user_id, name, icon, position) VALUES (?, 'Accueil', 'Home', 0)")
-      .run(userId);
+      .prepare("INSERT INTO user_tabs (user_id, name, icon, position) VALUES (?, ?, 'Home', 0)")
+      .run(userId, defaultName);
     firstTab = db.prepare('SELECT * FROM user_tabs WHERE id = ?').get(info.lastInsertRowid);
   }
   return firstTab;
@@ -585,6 +611,103 @@ if (ucpSchema && ucpSchema.sql && !ucpSchema.sql.includes("'widget'")) {
     COMMIT;
     PRAGMA foreign_keys = ON;
   `);
+}
+
+if (!columnExists('user_card_preferences', 'height_mode')) {
+  db.exec("ALTER TABLE user_card_preferences ADD COLUMN height_mode TEXT CHECK(height_mode IS NULL OR height_mode IN ('normal', 'large', 'auto')) DEFAULT NULL");
+}
+
+// Migration idempotente : unifier les anciens liens (links) vers le catalogue (sites)
+const legacyLinkCount = db.prepare('SELECT COUNT(*) AS count FROM links').get().count;
+if (legacyLinkCount > 0) {
+  db.transaction(() => {
+    const legacyLinks = db.prepare('SELECT * FROM links ORDER BY id ASC').all();
+    const selectLinkCats = db.prepare(`
+      SELECT lc.category_id, lc.is_primary, c.is_shared, c.user_id
+      FROM link_categories lc
+      JOIN categories c ON c.id = lc.category_id
+      WHERE lc.link_id = ?
+      ORDER BY lc.is_primary DESC, lc.category_id ASC
+    `);
+    const selectFallbackCat = db.prepare('SELECT id AS category_id, 1 AS is_primary, is_shared, user_id FROM categories WHERE id = ?');
+    const insertSite = db.prepare(`
+      INSERT INTO sites (
+        category_id, name, url, min_age, favicon_file, created_at,
+        is_shared, owner_user_id, is_rss, languages, description, large_icon_file, screenshot_file
+      )
+      VALUES (?, ?, ?, NULL, ?, ?, ?, ?, 0, ?, ?, ?, ?)
+    `);
+    const insertSiteCat = db.prepare(`
+      INSERT OR IGNORE INTO site_categories (site_id, category_id, is_primary)
+      VALUES (?, ?, ?)
+    `);
+    const selectPinnedUsers = db.prepare('SELECT DISTINCT user_id FROM user_added_categories WHERE category_id = ?');
+    const insertUserSite = db.prepare(`
+      INSERT OR IGNORE INTO user_sites (user_id, site_id, category_id, position)
+      VALUES (?, ?, ?, ?)
+    `);
+    const selectLinkTilePrefs = db.prepare(`
+      SELECT user_id, category_id, tile_size
+      FROM user_tile_preferences
+      WHERE item_type = 'link' AND item_id = ?
+    `);
+    const insertSiteTilePref = db.prepare(`
+      INSERT OR IGNORE INTO user_tile_preferences (user_id, item_type, item_id, category_id, tile_size)
+      VALUES (?, 'site', ?, ?, ?)
+    `);
+    const deleteLinkTilePrefs = db.prepare(`
+      DELETE FROM user_tile_preferences WHERE item_type = 'link' AND item_id = ?
+    `);
+
+    for (const lnk of legacyLinks) {
+      let cats = selectLinkCats.all(lnk.id);
+      if (cats.length === 0 && lnk.category_id) {
+        const fb = selectFallbackCat.get(lnk.category_id);
+        if (fb) cats = [fb];
+      }
+      if (cats.length === 0) continue;
+
+      const primaryCat = cats.find((c) => c.is_primary) || cats[0];
+      const hasShared = cats.some((c) => Boolean(c.is_shared));
+      const isShared = hasShared ? 1 : 0;
+      const ownerUserId = hasShared ? null : (primaryCat.user_id || null);
+
+      const info = insertSite.run(
+        primaryCat.category_id,
+        lnk.title,
+        lnk.url,
+        lnk.favicon_file || null,
+        lnk.created_at || new Date().toISOString().replace('T', ' ').slice(0, 19),
+        isShared,
+        ownerUserId,
+        lnk.languages || '[]',
+        lnk.description || '',
+        lnk.large_icon_file || null,
+        lnk.screenshot_file || null
+      );
+      const newSiteId = Number(info.lastInsertRowid);
+
+      for (const cat of cats) {
+        insertSiteCat.run(newSiteId, cat.category_id, cat.category_id === primaryCat.category_id ? 1 : 0);
+        if (cat.is_shared) {
+          const users = selectPinnedUsers.all(cat.category_id);
+          for (const u of users) {
+            insertUserSite.run(u.user_id, newSiteId, cat.category_id, Number(lnk.position) || 0);
+          }
+        } else if (cat.user_id) {
+          insertUserSite.run(cat.user_id, newSiteId, cat.category_id, Number(lnk.position) || 0);
+        }
+      }
+
+      const prefs = selectLinkTilePrefs.all(lnk.id);
+      for (const pref of prefs) {
+        insertSiteTilePref.run(pref.user_id, newSiteId, pref.category_id, pref.tile_size);
+      }
+      deleteLinkTilePrefs.run(lnk.id);
+    }
+
+    db.prepare('DELETE FROM links').run();
+  })();
 }
 
 // Initialisation des étiquettes de langues par défaut si la table est vide
@@ -659,6 +782,7 @@ function parseMinAge(value) {
 const ALLOWED_THEMES = ['dark', 'light'];
 const ALLOWED_TILE_SIZES = ['mini', 'small', 'normal', 'large', 'xlarge'];
 const ALLOWED_SIDEBAR_MODES = ['always', 'hidden', 'auto'];
+const ALLOWED_TILE_HOVER_SCALES = ['none', 'light', 'normal'];
 const ALLOWED_LIGHT_THEME_COLORS = [
   'pure_white',
   'pearl_gray',
@@ -687,6 +811,9 @@ const DEFAULT_UI_PREFERENCES = {
   dark_bg_color: 'deep_black',
   dark_card_color: 'slate',
   card_opacity: 90,
+  tile_opacity: 100,
+  bars_opacity: 85,
+  tile_hover_scale: 'none',
   light_bg_image: null,
   dark_bg_image: null,
   bg_image_opacity: 100,
@@ -712,6 +839,20 @@ function normalizeCardOpacity(value, fallback) {
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(100, Math.max(20, Math.round(n)));
+}
+
+function normalizeTileOpacity(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(100, Math.max(0, Math.round(n)));
+}
+
+function normalizeBarsOpacity(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(100, Math.max(0, Math.round(n)));
 }
 
 function normalizeBgImageFilename(value) {
@@ -771,6 +912,11 @@ function normalizeUiPreferences(raw) {
       ? obj.dark_card_color
       : DEFAULT_UI_PREFERENCES.dark_card_color,
     card_opacity: normalizeCardOpacity(obj.card_opacity, DEFAULT_UI_PREFERENCES.card_opacity),
+    tile_opacity: normalizeTileOpacity(obj.tile_opacity, DEFAULT_UI_PREFERENCES.tile_opacity),
+    bars_opacity: normalizeBarsOpacity(obj.bars_opacity, DEFAULT_UI_PREFERENCES.bars_opacity),
+    tile_hover_scale: ALLOWED_TILE_HOVER_SCALES.includes(obj.tile_hover_scale)
+      ? obj.tile_hover_scale
+      : DEFAULT_UI_PREFERENCES.tile_hover_scale,
     light_bg_image: normalizeBgImageFilename(obj.light_bg_image),
     dark_bg_image: normalizeBgImageFilename(obj.dark_bg_image),
     bg_image_opacity: normalizeBgImageOpacity(obj.bg_image_opacity, DEFAULT_UI_PREFERENCES.bg_image_opacity),
@@ -843,6 +989,7 @@ function serializeUser(row) {
     search_engine: row.search_engine,
     birth_date: row.birth_date || null,
     theme: row.theme === 'light' ? 'light' : 'dark',
+    language: normalizeUiLanguage(row.language) || 'en',
     ui_preferences: normalizeUiPreferences(row.ui_preferences),
     created_at: row.created_at
   };
@@ -886,6 +1033,8 @@ function serializeSite(row, categoryMinAge = null, extra = {}) {
     categories: extra.categories || [],
     primary_category_id: extra.primaryCategoryId ?? null,
     tile_size: extra.tileSize || 'normal',
+    height_mode: extra.heightMode || 'normal',
+    max_items: extra.maxItems ?? (row.is_rss ? 5 : null),
     min_age: ownMin,
     effective_min_age: ownMin !== null ? ownMin : categoryMinAge,
     is_shared: row.is_shared === undefined ? true : Boolean(row.is_shared),
@@ -942,6 +1091,7 @@ module.exports = {
   ALLOWED_SIDEBAR_MODES,
   DEFAULT_UI_PREFERENCES,
   normalizeUiPreferences,
+  normalizeUiLanguage,
   ensureDefaultTab,
   serializeUser,
   serializeCategory,

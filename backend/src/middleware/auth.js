@@ -62,7 +62,7 @@ function getAuthenticatedUserFromRequest(req) {
 function requireAuth(req, res, next) {
   const user = getAuthenticatedUserFromRequest(req);
   if (!user) {
-    return res.status(401).json({ error: 'Authentification requise.' });
+    return res.status(401).json({ error: 'Authentication required.' });
   }
   req.user = user;
   req.sessionToken = req.cookies[SESSION_COOKIE_NAME];
@@ -71,7 +71,7 @@ function requireAuth(req, res, next) {
 
 function requireAdmin(req, res, next) {
   if (!req.user || req.user.role !== 'admin') {
-    return res.status(403).json({ error: 'Accès réservé aux administrateurs.' });
+    return res.status(403).json({ error: 'Administrator access required.' });
   }
   return next();
 }

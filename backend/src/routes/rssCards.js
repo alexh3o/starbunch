@@ -32,6 +32,7 @@ function serializeRssCard(row) {
     position: row.position,
     max_items: Number(row.max_items) || 15,
     col_span: Number(row.col_span) || 1,
+    height_mode: row.height_mode || 'normal',
     card_position: row.card_position ?? null,
     name: row.name,
     url: row.url,
@@ -48,14 +49,14 @@ router.get('/', (req, res) => {
   if (req.query.userId !== undefined && req.user.role === 'admin') {
     const parsedId = Number(req.query.userId);
     if (!Number.isInteger(parsedId) || parsedId <= 0) {
-      return res.status(400).json({ error: 'Paramètre userId invalide.' });
+      return res.status(400).json({ error: 'Invalid userId parameter.' });
     }
     targetUserId = parsedId;
   }
 
   const targetUser = db.prepare('SELECT * FROM users WHERE id = ?').get(targetUserId);
   if (!targetUser) {
-    return res.status(404).json({ error: 'Profil cible introuvable.' });
+    return res.status(404).json({ error: 'Target profile not found.' });
   }
 
   const rawTabId = req.query.tabId !== undefined ? Number(req.query.tabId) : null;
@@ -68,12 +69,13 @@ router.get('/', (req, res) => {
     .prepare(
       `SELECT urc.id, urc.user_id, urc.site_id, urc.position, urc.max_items, urc.created_at,
               COALESCE(ucp.col_span, 1) AS col_span,
+              COALESCE(ucp.height_mode, 'normal') AS height_mode,
               ucp.position AS card_position,
               s.name, s.url, s.min_age, s.favicon_file, s.is_shared, s.owner_user_id, s.is_rss
        FROM user_rss_cards urc
        JOIN sites s ON s.id = urc.site_id
        LEFT JOIN user_card_preferences ucp
-         ON ucp.user_id = urc.user_id AND ucp.card_type = 'rss' AND ucp.card_id = urc.id AND ucp.tab_id = ?
+         ON ucp.user_id = urc.user_id AND ucp.card_type = 'rss' AND ucp.card_id = urc.id AND ucp.tab_id = urc.tab_id AND ucp.tab_id = ?
        WHERE urc.user_id = ? AND urc.tab_id = ? AND s.is_rss = 1
          AND (s.is_shared = 1 OR s.owner_user_id = ?)
        ORDER BY urc.position ASC, urc.id ASC`
@@ -93,32 +95,32 @@ router.post('/', (req, res) => {
       : req.user.id;
 
   if (!Number.isInteger(siteId) || siteId <= 0) {
-    return res.status(400).json({ error: 'Flux RSS invalide.' });
+    return res.status(400).json({ error: 'Invalid RSS feed.' });
   }
   if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
-    return res.status(400).json({ error: 'Profil cible invalide.' });
+    return res.status(400).json({ error: 'Invalid target profile.' });
   }
   if (!canEditTargetUser(req.user, targetUserId)) {
-    return res.status(403).json({ error: 'Ce profil est verrouillé par un administrateur.' });
+    return res.status(403).json({ error: 'This profile is locked by an administrator.' });
   }
 
   const targetUser = db.prepare('SELECT * FROM users WHERE id = ?').get(targetUserId);
   if (!targetUser) {
-    return res.status(404).json({ error: 'Profil cible introuvable.' });
+    return res.status(404).json({ error: 'Target profile not found.' });
   }
 
   const site = db.prepare('SELECT * FROM sites WHERE id = ? AND is_rss = 1').get(siteId);
   if (!site) {
-    return res.status(404).json({ error: 'Flux RSS introuvable.' });
+    return res.status(404).json({ error: 'RSS feed not found.' });
   }
 
   if (!site.is_shared && Number(site.owner_user_id) !== targetUserId) {
-    return res.status(403).json({ error: 'Ce flux RSS est privé.' });
+    return res.status(403).json({ error: 'This RSS feed is private.' });
   }
 
   const age = getUserAge(targetUser);
   if (!isAllowed(age, getSiteEffectiveMinAge(site))) {
-    return res.status(403).json({ error: 'Ce flux RSS n’est pas autorisé pour ce profil.' });
+    return res.status(403).json({ error: 'This RSS feed is not allowed for this profile.' });
   }
 
   const rawTabId = req.body?.tab_id !== undefined && req.body?.tab_id !== null ? Number(req.body.tab_id) : null;
@@ -138,6 +140,7 @@ router.post('/', (req, res) => {
     .prepare(
       `SELECT urc.id, urc.user_id, urc.site_id, urc.position, urc.max_items, urc.created_at,
               1 AS col_span,
+              'normal' AS height_mode,
               s.name, s.url, s.min_age, s.favicon_file, s.is_shared
        FROM user_rss_cards urc
        JOIN sites s ON s.id = urc.site_id
@@ -152,22 +155,22 @@ router.post('/', (req, res) => {
 router.patch('/:id', (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({ error: 'Identifiant invalide.' });
+    return res.status(400).json({ error: 'Invalid ID.' });
   }
 
   const existing = db.prepare('SELECT * FROM user_rss_cards WHERE id = ?').get(id);
   if (!existing) {
-    return res.status(404).json({ error: 'Carte RSS introuvable.' });
+    return res.status(404).json({ error: 'RSS card not found.' });
   }
 
   if (!canEditTargetUser(req.user, existing.user_id)) {
-    return res.status(403).json({ error: 'Ce profil est verrouillé par un administrateur.' });
+    return res.status(403).json({ error: 'This profile is locked by an administrator.' });
   }
 
   if (req.body?.max_items !== undefined) {
     const maxItems = Number(req.body.max_items);
-    if (!Number.isInteger(maxItems) || maxItems < 1 || maxItems > 50) {
-      return res.status(400).json({ error: 'Le nombre d’articles doit être compris entre 1 et 50.' });
+    if (!Number.isInteger(maxItems) || maxItems < 1 || maxItems > 30) {
+      return res.status(400).json({ error: 'Number of items must be between 1 and 30.' });
     }
     db.prepare('UPDATE user_rss_cards SET max_items = ? WHERE id = ?').run(maxItems, id);
   }
@@ -176,12 +179,13 @@ router.patch('/:id', (req, res) => {
     .prepare(
       `SELECT urc.id, urc.user_id, urc.site_id, urc.position, urc.max_items, urc.created_at,
               COALESCE(ucp.col_span, 1) AS col_span,
+              COALESCE(ucp.height_mode, 'normal') AS height_mode,
               ucp.position AS card_position,
               s.name, s.url, s.min_age, s.favicon_file, s.is_shared
        FROM user_rss_cards urc
        JOIN sites s ON s.id = urc.site_id
        LEFT JOIN user_card_preferences ucp
-         ON ucp.user_id = urc.user_id AND ucp.card_type = 'rss' AND ucp.card_id = urc.id
+         ON ucp.user_id = urc.user_id AND ucp.card_type = 'rss' AND ucp.card_id = urc.id AND ucp.tab_id = urc.tab_id
        WHERE urc.id = ?`
     )
     .get(id);
@@ -193,16 +197,16 @@ router.patch('/:id', (req, res) => {
 router.delete('/:id', (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({ error: 'Identifiant invalide.' });
+    return res.status(400).json({ error: 'Invalid ID.' });
   }
 
   const existing = db.prepare('SELECT * FROM user_rss_cards WHERE id = ?').get(id);
   if (!existing) {
-    return res.status(404).json({ error: 'Carte RSS introuvable.' });
+    return res.status(404).json({ error: 'RSS card not found.' });
   }
 
   if (!canEditTargetUser(req.user, existing.user_id)) {
-    return res.status(403).json({ error: 'Ce profil est verrouillé par un administrateur.' });
+    return res.status(403).json({ error: 'This profile is locked by an administrator.' });
   }
 
   db.prepare('DELETE FROM user_rss_cards WHERE id = ?').run(id);
@@ -213,46 +217,46 @@ router.delete('/:id', (req, res) => {
 router.get('/site/:siteId/items', async (req, res) => {
   const siteId = Number(req.params.siteId);
   if (!Number.isInteger(siteId) || siteId <= 0) {
-    return res.status(400).json({ error: 'Identifiant de flux RSS invalide.' });
+    return res.status(400).json({ error: 'Invalid RSS feed ID.' });
   }
 
   let targetUserId = req.user.id;
   if (req.query.userId !== undefined && req.user.role === 'admin') {
     const parsedId = Number(req.query.userId);
     if (!Number.isInteger(parsedId) || parsedId <= 0) {
-      return res.status(400).json({ error: 'Paramètre userId invalide.' });
+      return res.status(400).json({ error: 'Invalid userId parameter.' });
     }
     targetUserId = parsedId;
   }
 
   const targetUser = db.prepare('SELECT * FROM users WHERE id = ?').get(targetUserId);
   if (!targetUser) {
-    return res.status(404).json({ error: 'Profil cible introuvable.' });
+    return res.status(404).json({ error: 'Target profile not found.' });
   }
 
   const site = db.prepare('SELECT * FROM sites WHERE id = ? AND is_rss = 1').get(siteId);
   if (!site) {
-    return res.status(404).json({ error: 'Flux RSS introuvable.' });
+    return res.status(404).json({ error: 'RSS feed not found.' });
   }
 
   if (!site.is_shared && Number(site.owner_user_id) !== Number(targetUserId)) {
-    return res.status(403).json({ error: 'Ce flux RSS est privé.' });
+    return res.status(403).json({ error: 'This RSS feed is private.' });
   }
 
   const age = getUserAge(targetUser);
   if (!isAllowed(age, getSiteEffectiveMinAge(site))) {
-    return res.status(403).json({ error: 'Ce flux RSS n’est pas autorisé pour ce profil.' });
+    return res.status(403).json({ error: 'This RSS feed is not allowed for this profile.' });
   }
 
   const rawMax = Number(req.query.maxItems);
-  const maxItems = Number.isInteger(rawMax) && rawMax >= 1 && rawMax <= 20 ? rawMax : 5;
+  const maxItems = Number.isInteger(rawMax) && rawMax >= 1 && rawMax <= 30 ? rawMax : 5;
 
   try {
     const forceRefresh = req.query.refresh === '1';
     const feed = await fetchRssFeed(site.url, { forceRefresh, maxItems });
     return res.json(feed);
   } catch (err) {
-    return res.status(502).json({ error: err.message || 'Impossible de charger le flux RSS.' });
+    return res.status(502).json({ error: err.message || 'Unable to load RSS feed.' });
   }
 });
 
@@ -260,7 +264,7 @@ router.get('/site/:siteId/items', async (req, res) => {
 router.get('/:id/items', async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({ error: 'Identifiant invalide.' });
+    return res.status(400).json({ error: 'Invalid ID.' });
   }
 
   const row = db
@@ -274,21 +278,21 @@ router.get('/:id/items', async (req, res) => {
     .get(id);
 
   if (!row) {
-    return res.status(404).json({ error: 'Carte RSS introuvable.' });
+    return res.status(404).json({ error: 'RSS card not found.' });
   }
 
   if (req.user.role !== 'admin' && Number(row.user_id) !== Number(req.user.id)) {
-    return res.status(403).json({ error: 'Accès refusé.' });
+    return res.status(403).json({ error: 'Access denied.' });
   }
 
   if (!row.is_shared && Number(row.owner_user_id) !== Number(row.user_id)) {
-    return res.status(403).json({ error: 'Ce flux RSS est privé.' });
+    return res.status(403).json({ error: 'This RSS feed is private.' });
   }
 
   const ownerUser = db.prepare('SELECT * FROM users WHERE id = ?').get(row.user_id);
   const age = getUserAge(ownerUser);
   if (!isAllowed(age, getSiteEffectiveMinAge(row))) {
-    return res.status(403).json({ error: 'Ce flux RSS n’est pas autorisé pour ce profil.' });
+    return res.status(403).json({ error: 'This RSS feed is not allowed for this profile.' });
   }
 
   try {
@@ -299,7 +303,7 @@ router.get('/:id/items', async (req, res) => {
     });
     return res.json(feed);
   } catch (err) {
-    return res.status(502).json({ error: err.message || 'Impossible de charger le flux RSS.' });
+    return res.status(502).json({ error: err.message || 'Unable to load RSS feed.' });
   }
 });
 

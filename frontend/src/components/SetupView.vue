@@ -1,71 +1,76 @@
 <template>
   <div class="min-h-screen flex items-center justify-center px-4 py-12 relative">
-    <button
-      type="button"
-      class="fixed top-4 right-4 p-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm transition-colors"
-      :title="store.theme === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'"
-      @click="toggleTheme"
-    >
-      <Sun v-if="store.theme === 'dark'" class="w-4 h-4" />
-      <Moon v-else class="w-4 h-4" />
-    </button>
+    <div class="fixed top-4 right-4 flex items-center gap-2">
+      <LanguageSelector compact :persist="false" />
+      <button
+        type="button"
+        class="p-2.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm transition-colors"
+        :title="store.theme === 'dark' ? $t('theme.switchToLight') : $t('theme.switchToDark')"
+        @click="toggleTheme"
+      >
+        <Sun v-if="store.theme === 'dark'" class="w-4 h-4" />
+        <Moon v-else class="w-4 h-4" />
+      </button>
+    </div>
 
     <div class="w-full max-w-md bg-white/95 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-2xl shadow-slate-900/10 dark:shadow-black/50">
       <div class="text-center mb-8">
         <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-600 dark:text-sky-400 mb-4">
           <Rocket class="w-7 h-7" />
         </div>
-        <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Bienvenue sur Starbunch</h1>
-        <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">
-          Créez le premier compte <span class="text-sky-600 dark:text-sky-400 font-medium">administrateur</span> pour initialiser votre startpage familiale.
-        </p>
+        <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">{{ $t('auth.setup.title') }}</h1>
+        <i18n-t keypath="auth.setup.subtitle" tag="p" class="text-sm text-slate-500 dark:text-slate-400 mt-2">
+          <template #role>
+            <span class="text-sky-600 dark:text-sky-400 font-medium">{{ $t('auth.setup.adminRole') }}</span>
+          </template>
+        </i18n-t>
       </div>
 
       <form class="space-y-4" @submit.prevent="submit">
         <div>
-          <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Identifiant de connexion</label>
+          <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{{ $t('auth.setup.username') }}</label>
           <input
             v-model="form.username"
             type="text"
             required
             autocomplete="username"
-            placeholder="ex: alex"
+            :placeholder="$t('auth.setup.usernamePlaceholder')"
             class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
           />
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Prénom / Nom affiché</label>
+          <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{{ $t('auth.setup.displayName') }}</label>
           <input
             v-model="form.display_name"
             type="text"
-            placeholder="ex: Alex"
+            :placeholder="$t('auth.setup.displayNamePlaceholder')"
             class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
           />
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Mot de passe</label>
+          <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{{ $t('auth.setup.password') }}</label>
           <input
             v-model="form.password"
             type="password"
             required
             minlength="4"
             autocomplete="new-password"
-            placeholder="Minimum 4 caractères"
+            :placeholder="$t('auth.setup.passwordPlaceholder')"
             class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
           />
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Confirmer le mot de passe</label>
+          <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{{ $t('auth.setup.confirmPassword') }}</label>
           <input
             v-model="form.confirmPassword"
             type="password"
             required
             minlength="4"
             autocomplete="new-password"
-            placeholder="Répétez le mot de passe"
+            :placeholder="$t('auth.setup.confirmPasswordPlaceholder')"
             class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500"
           />
         </div>
@@ -79,7 +84,7 @@
           :disabled="submitting"
           class="w-full py-2.5 px-4 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 font-semibold transition-colors"
         >
-          {{ submitting ? 'Création en cours...' : 'Créer le compte administrateur' }}
+          {{ submitting ? $t('auth.setup.submitting') : $t('auth.setup.submit') }}
         </button>
       </form>
     </div>
@@ -88,9 +93,13 @@
 
 <script setup>
 import { reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Moon, Rocket, Sun } from 'lucide-vue-next';
 import { api } from '../api/client';
 import { store, handleAuthSuccess, showToast, toggleTheme } from '../stores/app';
+import LanguageSelector from './LanguageSelector.vue';
+
+const { t } = useI18n();
 
 const form = reactive({
   username: '',
@@ -105,7 +114,7 @@ const submitting = ref(false);
 async function submit() {
   error.value = '';
   if (form.password !== form.confirmPassword) {
-    error.value = 'Les mots de passe ne correspondent pas.';
+    error.value = t('auth.setup.passwordMismatch');
     return;
   }
 
@@ -114,12 +123,13 @@ async function submit() {
     const res = await api.setupAdmin({
       username: form.username.trim(),
       display_name: form.display_name.trim() || form.username.trim(),
-      password: form.password
+      password: form.password,
+      language: store.language
     });
     await handleAuthSuccess(res.user);
-    showToast('Compte administrateur créé avec succès !', 'success');
+    showToast(t('auth.setup.success'), 'success');
   } catch (err) {
-    error.value = err.message || 'Erreur lors de la création du compte.';
+    error.value = err.message || t('auth.setup.error');
   } finally {
     submitting.value = false;
   }

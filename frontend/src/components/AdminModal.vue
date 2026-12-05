@@ -7,9 +7,9 @@
       <!-- Header -->
       <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
         <div>
-          <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Administration</h3>
+          <h3 class="text-lg font-semibold text-slate-900 dark:text-white">{{ $t('admin.title') }}</h3>
           <p class="text-xs text-slate-500 dark:text-slate-400">
-            Gérez les membres et les paramètres de la plateforme.
+            {{ $t('admin.subtitle') }}
           </p>
         </div>
         <button
@@ -36,7 +36,7 @@
           @click="activeTab = tab.id"
         >
           <component :is="tab.icon" class="w-4 h-4" />
-          <span>{{ tab.label }}</span>
+          <span>{{ $t(tab.labelKey) }}</span>
         </button>
       </div>
 
@@ -47,14 +47,14 @@
         <!-- Liste des utilisateurs -->
         <div class="space-y-2.5">
           <div class="flex items-center justify-between">
-            <h4 class="text-sm font-semibold text-slate-800 dark:text-slate-200">Membres ({{ store.users.length }})</h4>
+            <h4 class="text-sm font-semibold text-slate-800 dark:text-slate-200">{{ $t('admin.membersCount', { count: store.users.length }) }}</h4>
             <button
               v-if="editingUser"
               type="button"
               class="text-xs text-sky-600 dark:text-sky-400 hover:text-sky-500 dark:hover:text-sky-300"
               @click="resetForm"
             >
-              + Nouveau membre
+              {{ $t('admin.newMemberButton') }}
             </button>
           </div>
 
@@ -76,20 +76,20 @@
                         : 'bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
                     "
                   >
-                    {{ member.role === 'admin' ? 'Admin' : 'Utilisateur' }}
+                    {{ member.role === 'admin' ? $t('admin.roles.adminShort') : $t('admin.roles.userShort') }}
                   </span>
                   <span
                     v-if="member.is_locked"
                     class="inline-flex items-center gap-1 text-[0.6875rem] font-medium px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
                   >
                     <Lock class="w-3 h-3" />
-                    <span>Verrouillé</span>
+                    <span>{{ $t('admin.badges.locked') }}</span>
                   </span>
                   <span
                     v-if="member.parental_control"
                     class="inline-flex items-center gap-1 text-[0.6875rem] font-medium px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30"
                   >
-                    <span>Contrôle parental</span>
+                    <span>{{ $t('admin.badges.parentalControl') }}</span>
                   </span>
                 </div>
               </div>
@@ -106,7 +106,7 @@
                   "
                   @click="toggleLock(member)"
                 >
-                  {{ member.is_locked ? 'Déverrouiller' : 'Verrouiller' }}
+                  {{ member.is_locked ? $t('admin.actions.unlock') : $t('admin.actions.lock') }}
                 </button>
 
                 <button
@@ -115,7 +115,7 @@
                   @click="openMemberTransfer(member)"
                 >
                   <ArrowUpDown class="w-3.5 h-3.5" />
-                  <span>Import / Export</span>
+                  <span>{{ $t('admin.actions.importExport') }}</span>
                 </button>
 
                 <button
@@ -123,7 +123,7 @@
                   class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-sky-600 dark:text-sky-300 transition-colors"
                   @click="previewProfile(member)"
                 >
-                  Voir la page
+                  {{ $t('admin.actions.viewPage') }}
                 </button>
 
                 <button
@@ -131,7 +131,7 @@
                   class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 transition-colors"
                   @click="startEdit(member)"
                 >
-                  Modifier
+                  {{ $t('common.edit') }}
                 </button>
 
                 <button
@@ -140,7 +140,7 @@
                   class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-slate-300 dark:border-slate-700 hover:border-rose-500/40 text-xs text-rose-600 dark:text-rose-300 transition-colors"
                   @click="removeUser(member)"
                 >
-                  Supprimer
+                  {{ $t('common.delete') }}
                 </button>
               </div>
             </div>
@@ -153,60 +153,60 @@
           @submit.prevent="submitForm"
         >
           <h4 class="text-sm font-semibold text-slate-900 dark:text-white">
-            {{ editingUser ? `Modifier "${editingUser.display_name}"` : 'Ajouter un membre de la famille' }}
+            {{ editingUser ? $t('admin.form.editTitle', { name: editingUser.display_name }) : $t('admin.form.addTitle') }}
           </h4>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Identifiant</label>
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('admin.form.usernameLabel') }}</label>
               <input
                 v-model="form.username"
                 type="text"
                 required
-                placeholder="ex: lucas"
+                :placeholder="$t('admin.form.usernamePlaceholder')"
                 class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
               />
             </div>
 
             <div>
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nom affiché</label>
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('admin.form.displayNameLabel') }}</label>
               <input
                 v-model="form.display_name"
                 type="text"
                 required
-                placeholder="ex: Lucas"
+                :placeholder="$t('admin.form.displayNamePlaceholder')"
                 class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
               />
             </div>
 
             <div>
               <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                {{ editingUser ? 'Nouveau mot de passe (optionnel)' : 'Mot de passe' }}
+                {{ editingUser ? $t('admin.form.newPasswordLabel') : $t('admin.form.passwordLabel') }}
               </label>
               <input
                 v-model="form.password"
                 type="password"
                 :required="!editingUser"
                 minlength="4"
-                :placeholder="editingUser ? 'Laisser vide pour ne pas changer' : 'Minimum 4 caractères'"
+                :placeholder="editingUser ? $t('admin.form.newPasswordPlaceholder') : $t('admin.form.passwordPlaceholder')"
                 class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
               />
             </div>
 
             <div>
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Rôle</label>
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('admin.form.roleLabel') }}</label>
               <select
                 v-model="form.role"
                 class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
               >
-                <option value="user">Utilisateur standard</option>
-                <option value="admin">Administrateur</option>
+                <option value="user">{{ $t('admin.roles.user') }}</option>
+                <option value="admin">{{ $t('admin.roles.admin') }}</option>
               </select>
             </div>
           </div>
 
           <div class="max-w-xs">
-            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Date de naissance (optionnel)</label>
+            <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('admin.form.birthDateLabel') }}</label>
             <input
               v-model="form.birth_date"
               type="date"
@@ -214,7 +214,7 @@
               class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
             />
             <p class="text-[0.6875rem] text-slate-500 mt-1">
-              Sert à appliquer l’âge minimum des sites et catégories. Sans date, aucune restriction n’est appliquée.
+              {{ $t('admin.form.birthDateHint') }}
             </p>
           </div>
 
@@ -226,9 +226,16 @@
               :disabled="form.role === 'admin'"
               class="rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500 disabled:opacity-40"
             />
-            <label for="user-locked" class="text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
-              Verrouiller ce profil (<code class="text-xs text-amber-600 dark:text-amber-300">is_locked</code>) : empêche l’utilisateur de modifier sa page
-            </label>
+            <i18n-t
+              keypath="admin.form.isLockedLabel"
+              tag="label"
+              for="user-locked"
+              class="text-sm text-slate-700 dark:text-slate-300 cursor-pointer"
+            >
+              <template #code>
+                <code class="text-xs text-amber-600 dark:text-amber-300">is_locked</code>
+              </template>
+            </i18n-t>
           </div>
 
           <div class="flex items-center gap-2.5">
@@ -240,7 +247,7 @@
               class="rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500 disabled:opacity-40"
             />
             <label for="user-parental-control" class="text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
-              Contrôle parental : empêche ce membre de créer de nouveaux sites
+              {{ $t('admin.form.parentalControlLabel') }}
             </label>
           </div>
 
@@ -255,14 +262,14 @@
               class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
               @click="resetForm"
             >
-              Annuler l’édition
+              {{ $t('admin.form.cancelEdit') }}
             </button>
             <button
               type="submit"
               :disabled="submitting"
               class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
             >
-              {{ submitting ? 'Enregistrement...' : editingUser ? 'Mettre à jour' : 'Créer le profil' }}
+              {{ submitting ? $t('common.saving') : editingUser ? $t('common.update') : $t('admin.form.createSubmit') }}
             </button>
           </div>
         </form>
@@ -272,14 +279,14 @@
         <template v-else-if="activeTab === 'parametres'">
           <div class="space-y-2.5">
             <h4 class="text-sm font-semibold text-slate-800 dark:text-slate-200">
-              Étiquettes de langues ({{ store.languageTags.length }})
+              {{ $t('admin.languages.titleCount', { count: store.languageTags.length }) }}
             </h4>
 
             <div
               v-if="store.languageTags.length === 0"
               class="p-5 text-center text-xs text-slate-500 rounded-xl border border-dashed border-slate-300 dark:border-slate-800"
             >
-              Aucune étiquette de langue configurée.
+              {{ $t('admin.languages.empty') }}
             </div>
 
             <div
@@ -296,7 +303,7 @@
                 <button
                   type="button"
                   class="p-0.5 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-rose-500/10 transition-colors"
-                  :title="`Supprimer ${lang.name}`"
+                  :title="$t('admin.languages.deleteTooltip', { name: lang.name })"
                   @click="removeLanguage(lang)"
                 >
                   <X class="w-3.5 h-3.5" />
@@ -310,13 +317,13 @@
             @submit.prevent="submitLanguageForm"
           >
             <h4 class="text-sm font-semibold text-slate-900 dark:text-white">
-              Créer une étiquette de langue
+              {{ $t('admin.languages.createTitle') }}
             </h4>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Code (2 caractères)
+                  {{ $t('admin.languages.codeLabel') }}
                 </label>
                 <input
                   v-model="langForm.code"
@@ -325,21 +332,21 @@
                   minlength="2"
                   maxlength="2"
                   pattern="[A-Za-z]{2}"
-                  placeholder="ex: fr"
+                  :placeholder="$t('admin.languages.codePlaceholder')"
                   class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white uppercase focus:outline-none focus:border-sky-500"
                 />
               </div>
 
               <div class="sm:col-span-2">
                 <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Nom de la langue dans sa langue
+                  {{ $t('admin.languages.nameLabel') }}
                 </label>
                 <input
                   v-model="langForm.name"
                   type="text"
                   required
                   maxlength="50"
-                  placeholder="ex: Français, Deutsch, 日本語..."
+                  :placeholder="$t('admin.languages.namePlaceholder')"
                   class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
                 />
               </div>
@@ -355,7 +362,7 @@
                 :disabled="submittingLang"
                 class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
               >
-                {{ submittingLang ? 'Création...' : 'Créer l’étiquette' }}
+                {{ submittingLang ? $t('admin.languages.creating') : $t('admin.languages.createSubmit') }}
               </button>
             </div>
           </form>
@@ -376,6 +383,7 @@
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { ArrowUpDown, Lock, Settings, Users, X } from 'lucide-vue-next';
 import { api } from '../api/client';
 import {
@@ -392,11 +400,13 @@ import {
 } from '../stores/app';
 import SitesImportModal from './SitesImportModal.vue';
 
+const { t } = useI18n();
+
 const emit = defineEmits(['close']);
 
 const TABS = [
-  { id: 'membres', label: 'Membres', icon: Users },
-  { id: 'parametres', label: 'Paramètres', icon: Settings }
+  { id: 'membres', labelKey: 'admin.tabs.members', icon: Users },
+  { id: 'parametres', labelKey: 'admin.tabs.settings', icon: Settings }
 ];
 const activeTab = ref('membres');
 
@@ -445,11 +455,13 @@ async function toggleLock(member) {
     await api.updateUser(member.id, { is_locked: !member.is_locked });
     await loadUsers();
     showToast(
-      !member.is_locked ? `Profil de ${member.display_name} verrouillé.` : `Profil de ${member.display_name} déverrouillé.`,
+      !member.is_locked
+        ? t('admin.lockedToast', { name: member.display_name })
+        : t('admin.unlockedToast', { name: member.display_name }),
       'success'
     );
   } catch (err) {
-    showToast(err.message || 'Erreur lors de la mise à jour.', 'error');
+    showToast(err.message || t('common.updateError'), 'error');
   }
 }
 
@@ -484,21 +496,21 @@ async function openMemberTransfer(member) {
 async function onMemberImported({ createdCount, updatedCount = 0, skippedCount, layoutImported }) {
   const parts = [];
   if (createdCount > 0) {
-    parts.push(`${createdCount} créé${createdCount > 1 ? 's' : ''}`);
+    parts.push(t('admin.importSummaryCreated', { count: createdCount }, createdCount));
   }
   if (updatedCount > 0) {
-    parts.push(`${updatedCount} fusionné${updatedCount > 1 ? 's' : ''}`);
+    parts.push(t('admin.importSummaryUpdated', { count: updatedCount }, updatedCount));
   }
   if (skippedCount > 0) {
-    parts.push(`${skippedCount} ignoré${skippedCount > 1 ? 's' : ''}`);
+    parts.push(t('admin.importSummarySkipped', { count: skippedCount }, skippedCount));
   }
   if (layoutImported) {
-    parts.push('mise en page appliquée');
+    parts.push(t('admin.importSummaryLayout'));
   }
   if (parts.length === 0) {
-    parts.push('Aucun changement');
+    parts.push(t('common.noChanges'));
   }
-  showToast(`Import terminé : ${parts.join(' · ')}.`, 'success');
+  showToast(t('admin.importFinishedToast', { summary: parts.join(' · ') }), 'success');
 
   const targetId = importTargetUser.value?.id;
   if (targetId && (store.activeProfileId === targetId || store.user?.id === targetId)) {
@@ -510,7 +522,7 @@ async function onMemberImported({ createdCount, updatedCount = 0, skippedCount, 
 
 async function removeUser(member) {
   const ok = window.confirm(
-    `Supprimer définitivement le profil "${member.display_name}" et toutes ses catégories personnelles ?`
+    t('admin.deleteUserConfirm', { name: member.display_name })
   );
   if (!ok) return;
 
@@ -518,9 +530,9 @@ async function removeUser(member) {
     await api.deleteUser(member.id);
     await loadUsers();
     if (editingUser.value?.id === member.id) resetForm();
-    showToast('Profil supprimé.', 'success');
+    showToast(t('admin.userDeletedToast'), 'success');
   } catch (err) {
-    showToast(err.message || 'Erreur lors de la suppression.', 'error');
+    showToast(err.message || t('common.deleteError'), 'error');
   }
 }
 
@@ -545,7 +557,7 @@ async function submitForm() {
       if (res.user.id === store.user?.id) {
         store.user = res.user;
       }
-      showToast('Profil mis à jour.', 'success');
+      showToast(t('admin.userUpdatedToast'), 'success');
     } else {
       await api.createUser({
         username: form.username.trim(),
@@ -556,13 +568,13 @@ async function submitForm() {
         parental_control: form.role === 'admin' ? false : form.parental_control,
         birth_date: form.birth_date || null
       });
-      showToast('Nouveau profil créé.', 'success');
+      showToast(t('admin.userCreatedToast'), 'success');
     }
 
     await loadUsers();
     resetForm();
   } catch (err) {
-    error.value = err.message || 'Erreur lors de l’enregistrement.';
+    error.value = err.message || t('common.saveError');
   } finally {
     submitting.value = false;
   }
@@ -584,11 +596,11 @@ async function submitLanguageForm() {
   const name = langForm.name.trim();
 
   if (!/^[a-z]{2}$/.test(code)) {
-    langError.value = 'Le code doit contenir exactement 2 lettres (ex: fr, en, de).';
+    langError.value = t('admin.languages.invalidCodeError');
     return;
   }
   if (!name) {
-    langError.value = 'Le nom de la langue est requis.';
+    langError.value = t('admin.languages.nameRequiredError');
     return;
   }
 
@@ -598,24 +610,24 @@ async function submitLanguageForm() {
     await loadLanguageTags();
     langForm.code = '';
     langForm.name = '';
-    showToast('Étiquette de langue ajoutée.', 'success');
+    showToast(t('admin.languages.createdToast'), 'success');
   } catch (err) {
-    langError.value = err.message || 'Erreur lors de la création.';
+    langError.value = err.message || t('admin.languages.createError');
   } finally {
     submittingLang.value = false;
   }
 }
 
 async function removeLanguage(lang) {
-  const ok = window.confirm(`Supprimer l’étiquette de langue "${lang.code.toUpperCase()} · ${lang.name}" ?`);
+  const ok = window.confirm(t('admin.languages.deleteConfirm', { code: lang.code.toUpperCase(), name: lang.name }));
   if (!ok) return;
 
   try {
     await api.deleteLanguage(lang.code);
     await loadLanguageTags();
-    showToast('Étiquette de langue supprimée.', 'success');
+    showToast(t('admin.languages.deletedToast'), 'success');
   } catch (err) {
-    showToast(err.message || 'Erreur lors de la suppression.', 'error');
+    showToast(err.message || t('common.deleteError'), 'error');
   }
 }
 

@@ -85,7 +85,7 @@ app.get('/api/media/backgrounds/:filename', (req, res) => sendMediaFile(BACKGROU
 
 // Erreur 404 propre pour les routes API inexistantes
 app.use('/api', (req, res) => {
-  res.status(404).json({ error: 'Endpoint API introuvable.' });
+  res.status(404).json({ error: 'API endpoint not found.' });
 });
 
 // Service du frontend Vue 3 compilé (présent dans ./public en Docker ou ../../frontend/dist en local)
@@ -133,7 +133,7 @@ if (staticDir) {
 app.use((err, req, res, next) => {
   console.error('[Starbunch Error]', err);
   if (res.headersSent) return next(err);
-  return res.status(500).json({ error: 'Erreur interne du serveur.' });
+  return res.status(500).json({ error: 'Internal server error.' });
 });
 
 app.listen(PORT, '0.0.0.0', () => {

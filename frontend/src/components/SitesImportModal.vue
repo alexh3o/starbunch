@@ -8,13 +8,13 @@
       <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
         <div>
           <h3 class="text-lg font-semibold text-slate-900 dark:text-white">
-            {{ targetUser ? `Import / Export — ${targetUser.display_name}` : 'Importer des sites (JSON)' }}
+            {{ targetUser ? $t('sites.import.memberTitle', { name: targetUser.display_name }) : $t('sites.import.catalogTitle') }}
           </h3>
           <p class="text-xs text-slate-500 dark:text-slate-400">
             {{
               targetUser
-                ? 'Exportez ou importez les sites, flux RSS, moteurs de recherche et la mise en page de ce membre.'
-                : 'Chargez un fichier JSON contenant une liste de sites (ex : familylink-sites.json).'
+                ? $t('sites.import.memberSubtitle')
+                : $t('sites.import.catalogSubtitle')
             }}
           </p>
         </div>
@@ -43,7 +43,7 @@
           @click="activeMode = 'import'"
         >
           <Upload class="w-4 h-4" />
-          <span>Importer</span>
+          <span>{{ $t('common.import') }}</span>
         </button>
         <button
           type="button"
@@ -56,7 +56,7 @@
           @click="activeMode = 'export'"
         >
           <Download class="w-4 h-4" />
-          <span>Exporter</span>
+          <span>{{ $t('common.export') }}</span>
         </button>
       </div>
 
@@ -69,11 +69,17 @@
               <Download class="w-6 h-6" />
             </div>
             <h4 class="text-sm font-semibold text-slate-900 dark:text-white">
-              Exporter les données de {{ targetUser.display_name }}
+              {{ $t('sites.import.exportHeading', { name: targetUser.display_name }) }}
             </h4>
-            <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-              Le fichier JSON contiendra tous ses sites, flux RSS, moteurs de recherche (avec <code class="text-sky-600 dark:text-sky-300">%s</code>), ainsi que sa mise en page complète (onglets, cartes affichées, éléments, widgets et paramètres d’affichage).
-            </p>
+            <i18n-t
+              keypath="sites.import.exportDescription"
+              tag="p"
+              class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto"
+            >
+              <template #token>
+                <code class="text-sky-600 dark:text-sky-300">%s</code>
+              </template>
+            </i18n-t>
             <button
               type="button"
               :disabled="exporting"
@@ -81,7 +87,7 @@
               @click="exportMemberJson"
             >
               <Download class="w-4 h-4" />
-              <span>{{ exporting ? 'Export en cours...' : `Télécharger starbunch-${targetUser.username}.json` }}</span>
+              <span>{{ exporting ? $t('sites.import.exporting') : $t('sites.import.downloadFile', { filename: `starbunch-${targetUser.username}.json` }) }}</span>
             </button>
           </div>
         </div>
@@ -115,22 +121,38 @@
             </svg>
           </div>
           <p class="text-sm font-medium text-slate-900 dark:text-white">
-            Glissez-déposez votre fichier JSON ici
+            {{ $t('sites.import.dropTitle') }}
           </p>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            ou cliquez pour sélectionner un fichier sur votre ordinateur
+            {{ $t('sites.import.dropSubtitle') }}
           </p>
           <button
             type="button"
             class="mt-4 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
             @click.stop="triggerFilePicker"
           >
-            Choisir un fichier JSON
+            {{ $t('sites.import.chooseFile') }}
           </button>
-          <p class="text-[0.6875rem] text-slate-500 mt-4">
-            Format attendu : <code class="text-slate-700 dark:text-slate-300">[{ "nom": "...", "url": "..." }]</code>
-            (supporte aussi <code class="text-slate-700 dark:text-slate-300">name</code>, <code class="text-slate-700 dark:text-slate-300">categorie</code>/<code class="text-slate-700 dark:text-slate-300">categories</code>, <code class="text-slate-700 dark:text-slate-300">languages</code>, <code class="text-slate-700 dark:text-slate-300">min_age</code>)
-          </p>
+          <i18n-t keypath="sites.import.expectedFormat" tag="p" class="text-[0.6875rem] text-slate-500 mt-4">
+            <template #sample>
+              <code class="text-slate-700 dark:text-slate-300">[{ "nom": "...", "url": "..." }]</code>
+            </template>
+            <template #name>
+              <code class="text-slate-700 dark:text-slate-300">name</code>
+            </template>
+            <template #category>
+              <code class="text-slate-700 dark:text-slate-300">categorie</code>
+            </template>
+            <template #categories>
+              <code class="text-slate-700 dark:text-slate-300">categories</code>
+            </template>
+            <template #languages>
+              <code class="text-slate-700 dark:text-slate-300">languages</code>
+            </template>
+            <template #minAge>
+              <code class="text-slate-700 dark:text-slate-300">min_age</code>
+            </template>
+          </i18n-t>
         </div>
 
         <!-- Aperçu & Configuration -->
@@ -139,7 +161,7 @@
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <span class="font-semibold text-slate-900 dark:text-white">{{ fileName }}</span>
               <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                {{ readyCount }} prêt{{ readyCount > 1 ? 's' : '' }}
+                {{ $t('sites.import.readyCount', { count: readyCount }, readyCount) }}
               </span>
               <span
                 v-if="duplicateCount > 0"
@@ -150,13 +172,17 @@
                     : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
                 "
               >
-                {{ duplicateCount }} {{ duplicateMode === 'merge' ? `à fusionner` : `doublon${duplicateCount > 1 ? 's' : ''}` }}
+                {{
+                  duplicateMode === 'merge'
+                    ? $t('sites.import.toMergeCount', { count: duplicateCount }, duplicateCount)
+                    : $t('sites.import.duplicateCount', { count: duplicateCount }, duplicateCount)
+                }}
               </span>
               <span
                 v-if="invalidCount > 0"
                 class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30"
               >
-                {{ invalidCount }} invalide{{ invalidCount > 1 ? 's' : '' }}
+                {{ $t('sites.import.invalidCount', { count: invalidCount }, invalidCount) }}
               </span>
             </div>
 
@@ -165,20 +191,20 @@
               class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs text-slate-700 dark:text-slate-200 font-medium transition-colors"
               @click="triggerFilePicker"
             >
-              Changer de fichier
+              {{ $t('sites.import.changeFile') }}
             </button>
           </div>
 
           <!-- Options globales -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
             <div class="relative">
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Catégorie par défaut</label>
+              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('sites.import.defaultCategoryLabel') }}</label>
               <input
                 v-model="defaultCategory"
                 type="text"
                 maxlength="60"
                 autocomplete="off"
-                placeholder="ex: Éducation, Importés..."
+                :placeholder="$t('sites.import.defaultCategoryPlaceholder')"
                 class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
                 @focus="openCatSuggestions"
                 @input="openCatSuggestions"
@@ -203,26 +229,26 @@
                 >
                   <span class="truncate">{{ cat.icon }} {{ cat.name }}</span>
                   <span class="shrink-0 text-xs text-slate-500">
-                    {{ cat.site_count }} site{{ cat.site_count > 1 ? 's' : '' }}
+                    {{ $t('sites.import.categorySiteCount', { count: cat.site_count }, cat.site_count) }}
                   </span>
                 </li>
               </ul>
 
               <p v-if="isNewDefaultCategory" class="text-[0.6875rem] text-emerald-600 dark:text-emerald-400 mt-1">
-                Nouvelle catégorie : « {{ defaultCategory.trim() }} » sera créée.
+                {{ $t('sites.import.newCategoryHint', { name: defaultCategory.trim() }) }}
               </p>
             </div>
 
             <div>
               <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Âge minimum par défaut (optionnel)
+                {{ $t('sites.import.defaultMinAgeLabel') }}
               </label>
               <input
                 v-model="defaultMinAge"
                 type="number"
                 min="0"
                 max="99"
-                placeholder="Aucun (à définir ensuite par lot)"
+                :placeholder="$t('sites.import.defaultMinAgePlaceholder')"
                 class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
               />
               <div class="flex flex-wrap items-center gap-1.5 mt-2">
@@ -236,7 +262,7 @@
                   "
                   @click="defaultMinAge = ''"
                 >
-                  Aucun
+                  {{ $t('common.none') }}
                 </button>
                 <button
                   v-for="age in AGE_PRESETS"
@@ -264,7 +290,7 @@
                   class="border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500"
                   @change="onDuplicateModeChange"
                 />
-                <span>Fusionner les doublons par URL (Partagé, âge max, toutes catégories/langues, champs remplis)</span>
+                <span>{{ $t('sites.import.mergeDuplicates') }}</span>
               </label>
               <label class="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
                 <input
@@ -274,7 +300,7 @@
                   class="border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500"
                   @change="onDuplicateModeChange"
                 />
-                <span>Ignorer les doublons déjà présents</span>
+                <span>{{ $t('sites.import.skipDuplicates') }}</span>
               </label>
             </div>
 
@@ -289,9 +315,9 @@
                 class="mt-0.5 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500"
               />
               <label for="import-layout-checkbox" class="text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
-                <span class="font-semibold text-slate-900 dark:text-white block">Importer aussi la mise en page</span>
+                <span class="font-semibold text-slate-900 dark:text-white block">{{ $t('sites.import.importLayoutLabel') }}</span>
                 <span class="text-slate-500 dark:text-slate-400">
-                  Remplace les onglets, cartes affichées et leurs éléments, widgets, boîtes de recherche et paramètres d’affichage de {{ targetUser.display_name }}.
+                  {{ $t('sites.import.importLayoutHint', { name: targetUser.display_name }) }}
                 </span>
               </label>
             </div>
@@ -313,10 +339,10 @@
                         @change="toggleAllRows"
                       />
                     </th>
-                    <th class="py-2.5 px-2">Nom</th>
-                    <th class="py-2.5 px-2">URL</th>
-                    <th class="py-2.5 px-2 w-24">Âge min</th>
-                    <th class="py-2.5 pl-2 pr-3 w-32 text-right">Statut</th>
+                    <th class="py-2.5 px-2">{{ $t('sites.import.colName') }}</th>
+                    <th class="py-2.5 px-2">{{ $t('sites.import.colUrl') }}</th>
+                    <th class="py-2.5 px-2 w-24">{{ $t('sites.import.colMinAge') }}</th>
+                    <th class="py-2.5 pl-2 pr-3 w-32 text-right">{{ $t('sites.import.colStatus') }}</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200 dark:divide-slate-800/70">
@@ -362,7 +388,7 @@
                         class="inline-block px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/30"
                         :title="row.invalidReason"
                       >
-                        Invalide
+                        {{ $t('sites.import.statusInvalid') }}
                       </span>
                       <span
                         v-else-if="row.duplicateReason"
@@ -373,13 +399,13 @@
                             : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30'
                         "
                       >
-                        {{ duplicateMode === 'merge' ? 'À fusionner' : row.duplicateReason }}
+                        {{ duplicateMode === 'merge' ? $t('sites.import.statusToMerge') : row.duplicateReason }}
                       </span>
                       <span
                         v-else
                         class="inline-block px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
                       >
-                        Prêt
+                        {{ $t('sites.import.statusReady') }}
                       </span>
                     </td>
                   </tr>
@@ -402,7 +428,7 @@
           class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
           @click="$emit('close')"
         >
-          {{ targetUser && activeMode === 'export' ? 'Fermer' : 'Annuler' }}
+          {{ targetUser && activeMode === 'export' ? $t('common.close') : $t('common.cancel') }}
         </button>
         <button
           v-if="activeMode === 'import' && (rows.length > 0 || (targetUser && importLayout && parsedLayout))"
@@ -413,8 +439,8 @@
         >
           {{
             importing
-              ? 'Importation...'
-              : `Importer ${selectedRows.length} élément${selectedRows.length > 1 ? 's' : ''}`
+              ? $t('sites.import.importing')
+              : $t('sites.import.importCount', { count: selectedRows.length }, selectedRows.length)
           }}
         </button>
       </div>
@@ -424,9 +450,13 @@
 
 <script setup>
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Download, Upload, X } from 'lucide-vue-next';
 import { api } from '../api/client';
 import { showToast } from '../stores/app';
+import { getAppBcp47 } from '../i18n';
+
+const { t } = useI18n();
 
 const AGE_PRESETS = [6, 8, 10, 12, 14, 16, 18];
 
@@ -475,15 +505,15 @@ async function exportMemberJson() {
     a.remove();
     URL.revokeObjectURL(url);
     const count = Array.isArray(data?.sites) ? data.sites.length : 0;
-    showToast(`Exporté ${count} élément${count > 1 ? 's' : ''} pour ${props.targetUser.display_name}.`, 'success');
+    showToast(t('sites.import.exportedToast', { count, name: props.targetUser.display_name }, count), 'success');
   } catch (err) {
-    error.value = err.message || 'Erreur lors de l’export.';
+    error.value = err.message || t('sites.import.exportError');
   } finally {
     exporting.value = false;
   }
 }
 
-const defaultCategory = ref(props.categories[0]?.name || 'Importés');
+const defaultCategory = ref(props.categories[0]?.name || t('sites.import.defaultCategoryFallback'));
 const defaultMinAge = ref('');
 const duplicateMode = ref('merge');
 
@@ -523,7 +553,7 @@ const catSuggestions = computed(() => {
   return props.categories
     .filter((c) => !q || c.name.toLowerCase().includes(q))
     .slice()
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    .sort((a, b) => a.name.localeCompare(b.name, getAppBcp47()));
 });
 
 const isNewDefaultCategory = computed(() => {
@@ -588,12 +618,12 @@ async function parseFile(file) {
           : null;
 
     if (!items && !(props.targetUser && parsed?.layout)) {
-      error.value = 'Format JSON non reconnu : un tableau de sites est attendu.';
+      error.value = t('sites.import.invalidFormatError');
       return;
     }
     const list = Array.isArray(items) ? items : [];
     if (list.length === 0 && !(props.targetUser && parsed?.layout)) {
-      error.value = 'Le fichier JSON ne contient aucun site.';
+      error.value = t('sites.import.emptyFileError');
       return;
     }
 
@@ -642,20 +672,20 @@ async function parseFile(file) {
 
       let invalidReason = '';
       if (!item || typeof item !== 'object') {
-        invalidReason = 'Entrée invalide';
+        invalidReason = t('sites.import.invalidEntry');
       } else if (!normalizedUrl) {
-        invalidReason = 'URL invalide';
+        invalidReason = t('sites.import.invalidUrl');
       } else if (!name || name.length > 100) {
-        invalidReason = 'Nom invalide';
+        invalidReason = t('sites.import.invalidName');
       }
 
       let duplicateReason = '';
       if (!invalidReason) {
         const key = normalizeUrlKey(normalizedUrl);
         if (existingUrlKeys.value.has(key)) {
-          duplicateReason = 'Déjà présent';
+          duplicateReason = t('sites.import.alreadyExists');
         } else if (seenInFile.has(key)) {
-          duplicateReason = 'Doublon fichier';
+          duplicateReason = t('sites.import.duplicateInFile');
         } else {
           seenInFile.add(key);
         }
@@ -686,7 +716,7 @@ async function parseFile(file) {
     fileName.value = file.name;
     rows.value = parsedRows;
   } catch {
-    error.value = 'Impossible de lire ce fichier JSON (syntaxe invalide).';
+    error.value = t('sites.import.parseError');
   }
 }
 
@@ -738,7 +768,7 @@ async function submitImport() {
     (r) => !r.is_search && !r.category && (!r.categories || r.categories.length === 0)
   );
   if (needsDefaultCategory && !catName) {
-    error.value = 'Veuillez indiquer une catégorie par défaut.';
+    error.value = t('sites.import.defaultCategoryRequired');
     return;
   }
 
@@ -746,7 +776,7 @@ async function submitImport() {
   if (defaultMinAge.value !== '' && defaultMinAge.value !== null) {
     const n = Number(defaultMinAge.value);
     if (!Number.isInteger(n) || n < 0 || n > 99) {
-      error.value = 'L’âge minimum par défaut doit être un entier entre 0 et 99.';
+      error.value = t('sites.import.invalidDefaultMinAge');
       return;
     }
     parsedDefaultAge = n;
@@ -798,7 +828,7 @@ async function submitImport() {
     });
     emit('close');
   } catch (err) {
-    error.value = err.message || 'Erreur lors de l’importation.';
+    error.value = err.message || t('sites.import.importError');
   } finally {
     importing.value = false;
   }

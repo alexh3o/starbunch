@@ -20,15 +20,15 @@ router.post('/', requireAdmin, (req, res) => {
   const name = String(req.body?.name || '').trim();
 
   if (!/^[a-z]{2}$/.test(code)) {
-    return res.status(400).json({ error: 'Le code langue doit contenir exactement 2 lettres (ex: fr, en, de).' });
+    return res.status(400).json({ error: 'Language code must be exactly 2 letters (e.g. fr, en, de).' });
   }
   if (name.length < 1 || name.length > 50) {
-    return res.status(400).json({ error: 'Le nom de la langue doit contenir entre 1 et 50 caractères.' });
+    return res.status(400).json({ error: 'Language name must be between 1 and 50 characters.' });
   }
 
   const existing = db.prepare('SELECT code FROM language_tags WHERE code = ?').get(code);
   if (existing) {
-    return res.status(409).json({ error: `L’étiquette "${code.toUpperCase()}" existe déjà.` });
+    return res.status(409).json({ error: `Tag "${code.toUpperCase()}" already exists.` });
   }
 
   db.prepare('INSERT INTO language_tags (code, name) VALUES (?, ?)').run(code, name);
@@ -39,12 +39,12 @@ router.post('/', requireAdmin, (req, res) => {
 router.delete('/:code', requireAdmin, (req, res) => {
   const code = String(req.params.code || '').trim().toLowerCase();
   if (!code) {
-    return res.status(400).json({ error: 'Code langue invalide.' });
+    return res.status(400).json({ error: 'Invalid language code.' });
   }
 
   const result = db.prepare('DELETE FROM language_tags WHERE code = ?').run(code);
   if (result.changes === 0) {
-    return res.status(404).json({ error: 'Étiquette de langue introuvable.' });
+    return res.status(404).json({ error: 'Language tag not found.' });
   }
   return res.json({ deleted: true });
 });

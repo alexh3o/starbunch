@@ -142,18 +142,18 @@ function decodeDataUrlImage(dataUrl, maxBytes) {
   const str = String(dataUrl || '').trim();
   const match = str.match(/^data:image\/[^;]+;base64,([A-Za-z0-9+/=\s]+)$/i);
   if (!match) {
-    throw createBadRequestError('Format de fichier image invalide (data URL base64 attendue).');
+    throw createBadRequestError('Invalid image file format (base64 data URL expected).');
   }
 
   const buffer = Buffer.from(match[1].replace(/\s+/g, ''), 'base64');
   if (!buffer.length || buffer.length > maxBytes) {
     const maxMb = Math.round((maxBytes / (1024 * 1024)) * 10) / 10;
-    throw createBadRequestError(`L’image dépasse la taille maximale autorisée (${maxMb} Mo).`);
+    throw createBadRequestError(`Image exceeds the maximum allowed size (${maxMb} MB).`);
   }
 
   const ext = detectRasterFormat(buffer);
   if (!ext) {
-    throw createBadRequestError('Format d’image non supporté (PNG, JPEG, WebP ou GIF requis).');
+    throw createBadRequestError('Unsupported image format (PNG, JPEG, WebP, or GIF required).');
   }
 
   return { buffer, ext };
@@ -164,11 +164,11 @@ async function fetchExternalImage(rawUrl, maxBytes) {
   try {
     parsed = new URL(String(rawUrl || '').trim());
   } catch {
-    throw createBadRequestError('URL d’icône invalide.');
+    throw createBadRequestError('Invalid icon URL.');
   }
 
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw createBadRequestError('L’URL d’icône doit utiliser http:// ou https://.');
+    throw createBadRequestError('Icon URL must use http:// or https://.');
   }
 
   let response;
@@ -182,23 +182,23 @@ async function fetchExternalImage(rawUrl, maxBytes) {
       }
     });
   } catch {
-    throw createBadRequestError('Impossible de télécharger l’icône depuis cette URL.');
+    throw createBadRequestError('Unable to download the icon from this URL.');
   }
 
   if (!response.ok) {
-    throw createBadRequestError(`Échec du téléchargement de l’icône (HTTP ${response.status}).`);
+    throw createBadRequestError(`Failed to download icon (HTTP ${response.status}).`);
   }
 
   const arrayBuffer = await response.arrayBuffer();
   if (!arrayBuffer || arrayBuffer.byteLength < 16 || arrayBuffer.byteLength > maxBytes) {
     const maxMb = Math.round((maxBytes / (1024 * 1024)) * 10) / 10;
-    throw createBadRequestError(`L’icône téléchargée est invalide ou dépasse ${maxMb} Mo.`);
+    throw createBadRequestError(`Downloaded icon is invalid or exceeds ${maxMb} MB.`);
   }
 
   const buffer = Buffer.from(arrayBuffer);
   const ext = detectRasterFormat(buffer);
   if (!ext) {
-    throw createBadRequestError('Le fichier téléchargé n’est pas une image PNG, JPEG, WebP ou GIF valide.');
+    throw createBadRequestError('Downloaded file is not a valid PNG, JPEG, WebP, or GIF image.');
   }
 
   return { buffer, ext };
@@ -211,16 +211,16 @@ async function saveLargeIcon({ dataUrl, url }) {
 
   const dims = getImageDimensions(buffer, ext);
   if (!dims) {
-    throw createBadRequestError('Impossible de lire les dimensions de l’icône.');
+    throw createBadRequestError('Unable to read icon dimensions.');
   }
   if (dims.width !== dims.height) {
     throw createBadRequestError(
-      `L’icône grande taille doit être carrée (reçu : ${dims.width}×${dims.height} px).`
+      `Large icon must be square (received: ${dims.width}×${dims.height} px).`
     );
   }
   if (dims.width < LARGE_ICON_MIN_PX || dims.width > LARGE_ICON_MAX_PX) {
     throw createBadRequestError(
-      `L’icône grande taille doit mesurer entre ${LARGE_ICON_MIN_PX}×${LARGE_ICON_MIN_PX} et ${LARGE_ICON_MAX_PX}×${LARGE_ICON_MAX_PX} px (reçu : ${dims.width}×${dims.height} px).`
+      `Large icon must be between ${LARGE_ICON_MIN_PX}×${LARGE_ICON_MIN_PX} and ${LARGE_ICON_MAX_PX}×${LARGE_ICON_MAX_PX} px (received: ${dims.width}×${dims.height} px).`
     );
   }
 
@@ -233,7 +233,7 @@ function saveScreenshotFromDataUrl(dataUrl) {
   const { buffer, ext } = decodeDataUrlImage(dataUrl, MAX_SCREENSHOT_BYTES);
   const dims = getImageDimensions(buffer, ext);
   if (!dims || dims.width <= 0 || dims.height <= 0) {
-    throw createBadRequestError('Impossible de lire les dimensions du screenshot.');
+    throw createBadRequestError('Unable to read screenshot dimensions.');
   }
 
   const filename = `${crypto.randomBytes(16).toString('hex')}.${ext}`;
@@ -245,7 +245,7 @@ function saveBackgroundImageFromDataUrl(dataUrl) {
   const { buffer, ext } = decodeDataUrlImage(dataUrl, MAX_BG_IMAGE_BYTES);
   const dims = getImageDimensions(buffer, ext);
   if (!dims || dims.width <= 0 || dims.height <= 0) {
-    throw createBadRequestError('Impossible de lire les dimensions de l’image de fond.');
+    throw createBadRequestError('Unable to read background image dimensions.');
   }
 
   const filename = `${crypto.randomBytes(16).toString('hex')}.${ext}`;

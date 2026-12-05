@@ -43,21 +43,21 @@ router.get('/', (req, res) => {
         .all(req.user.id);
       return res.json({ searchEngines: rows.map(serializeSearchEngine) });
     }
-    return res.status(403).json({ error: 'Accès refusé.' });
+    return res.status(403).json({ error: 'Access denied.' });
   }
 
   let targetUserId = req.user.id;
   if (req.query.userId !== undefined && req.user.role === 'admin') {
     const parsedId = Number(req.query.userId);
     if (!Number.isInteger(parsedId) || parsedId <= 0) {
-      return res.status(400).json({ error: 'Paramètre userId invalide.' });
+      return res.status(400).json({ error: 'Invalid userId parameter.' });
     }
     targetUserId = parsedId;
   }
 
   const targetUser = db.prepare('SELECT * FROM users WHERE id = ?').get(targetUserId);
   if (!targetUser) {
-    return res.status(404).json({ error: 'Profil cible introuvable.' });
+    return res.status(404).json({ error: 'Target profile not found.' });
   }
 
   const rows = db
@@ -72,7 +72,7 @@ router.get('/', (req, res) => {
 // POST /api/search-engines - Ajouter un moteur de recherche (admin ou membre sans contrôle parental)
 router.post('/', async (req, res) => {
   if (req.user.role !== 'admin' && req.user.parental_control) {
-    return res.status(403).json({ error: 'Vous n’avez pas la permission de créer un moteur de recherche.' });
+    return res.status(403).json({ error: 'You do not have permission to create a search engine.' });
   }
 
   const name = String(req.body?.name || '').trim();
@@ -80,13 +80,13 @@ router.post('/', async (req, res) => {
   const minAge = req.body?.min_age === undefined ? null : parseMinAge(req.body.min_age);
 
   if (name.length < 1 || name.length > 60) {
-    return res.status(400).json({ error: 'Le nom du moteur doit contenir entre 1 et 60 caractères.' });
+    return res.status(400).json({ error: 'Search engine name must be between 1 and 60 characters.' });
   }
   if (!urlTemplate) {
-    return res.status(400).json({ error: 'L’URL doit être valide (http/https) et contenir %s.' });
+    return res.status(400).json({ error: 'URL must be valid (http/https) and contain %s.' });
   }
   if (Number.isNaN(minAge)) {
-    return res.status(400).json({ error: 'Âge minimum invalide (entier entre 0 et 99).' });
+    return res.status(400).json({ error: 'Invalid minimum age (integer between 0 and 99).' });
   }
 
   const isShared = req.body?.is_shared === undefined
@@ -110,19 +110,19 @@ router.post('/', async (req, res) => {
 router.patch('/:id', async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({ error: 'Identifiant invalide.' });
+    return res.status(400).json({ error: 'Invalid ID.' });
   }
 
   const existing = db.prepare('SELECT * FROM search_engines WHERE id = ?').get(id);
   if (!existing) {
-    return res.status(404).json({ error: 'Moteur de recherche introuvable.' });
+    return res.status(404).json({ error: 'Search engine not found.' });
   }
 
   const canEdit =
     req.user.role === 'admin' ||
     (!req.user.parental_control && !existing.is_shared && Number(existing.owner_user_id) === req.user.id);
   if (!canEdit) {
-    return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce moteur de recherche.' });
+    return res.status(403).json({ error: 'You do not have permission to edit this search engine.' });
   }
 
   const updates = [];
@@ -131,7 +131,7 @@ router.patch('/:id', async (req, res) => {
   if (req.body?.name !== undefined) {
     const name = String(req.body.name || '').trim();
     if (name.length < 1 || name.length > 60) {
-      return res.status(400).json({ error: 'Le nom du moteur doit contenir entre 1 et 60 caractères.' });
+      return res.status(400).json({ error: 'Search engine name must be between 1 and 60 characters.' });
     }
     updates.push('name = ?');
     params.push(name);
@@ -140,7 +140,7 @@ router.patch('/:id', async (req, res) => {
   if (req.body?.url_template !== undefined) {
     const urlTemplate = validateUrlTemplate(req.body.url_template);
     if (!urlTemplate) {
-      return res.status(400).json({ error: 'L’URL doit être valide (http/https) et contenir %s.' });
+      return res.status(400).json({ error: 'URL must be valid (http/https) and contain %s.' });
     }
     updates.push('url_template = ?');
     params.push(urlTemplate);
@@ -155,7 +155,7 @@ router.patch('/:id', async (req, res) => {
   if (req.body?.min_age !== undefined) {
     const minAge = parseMinAge(req.body.min_age);
     if (Number.isNaN(minAge)) {
-      return res.status(400).json({ error: 'Âge minimum invalide (entier entre 0 et 99).' });
+      return res.status(400).json({ error: 'Invalid minimum age (integer between 0 and 99).' });
     }
     updates.push('min_age = ?');
     params.push(minAge);
@@ -182,19 +182,19 @@ router.patch('/:id', async (req, res) => {
 router.delete('/:id', (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({ error: 'Identifiant invalide.' });
+    return res.status(400).json({ error: 'Invalid ID.' });
   }
 
   const existing = db.prepare('SELECT id, is_shared, owner_user_id FROM search_engines WHERE id = ?').get(id);
   if (!existing) {
-    return res.status(404).json({ error: 'Moteur de recherche introuvable.' });
+    return res.status(404).json({ error: 'Search engine not found.' });
   }
 
   const canDelete =
     req.user.role === 'admin' ||
     (!req.user.parental_control && !existing.is_shared && Number(existing.owner_user_id) === req.user.id);
   if (!canDelete) {
-    return res.status(403).json({ error: 'Vous n’avez pas la permission de supprimer ce moteur de recherche.' });
+    return res.status(403).json({ error: 'You do not have permission to delete this search engine.' });
   }
 
   db.prepare('DELETE FROM search_engines WHERE id = ?').run(id);

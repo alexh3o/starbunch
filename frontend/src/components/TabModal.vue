@@ -8,10 +8,10 @@
       <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
         <div>
           <h3 class="text-lg font-semibold text-slate-900 dark:text-white">
-            {{ isEditing ? `Modifier « ${tab.name} »` : 'Nouvel onglet' }}
+            {{ isEditing ? $t('tabs.modal.editTitle', { name: tab.name }) : $t('tabs.newTab') }}
           </h3>
           <p class="text-xs text-slate-500 dark:text-slate-400">
-            Choisissez le nom et une icône Lucide pour cet onglet.
+            {{ $t('tabs.modal.subtitle') }}
           </p>
         </div>
         <button
@@ -26,20 +26,20 @@
       <!-- Formulaire -->
       <form class="p-6 overflow-y-auto space-y-4" @submit.prevent="submit">
         <div>
-          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nom de l'onglet</label>
+          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('tabs.modal.nameLabel') }}</label>
           <input
             v-model="form.name"
             type="text"
             required
             maxlength="40"
-            placeholder="ex: Travail, Loisirs, Veille..."
+            :placeholder="$t('tabs.modal.namePlaceholder')"
             class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
           />
         </div>
 
         <div>
           <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-            Icône (nom Lucide)
+            {{ $t('tabs.modal.iconLabel') }}
           </label>
           <div class="flex items-center gap-2">
             <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0">
@@ -49,13 +49,22 @@
               v-model="form.icon"
               type="text"
               maxlength="60"
-              placeholder="ex: Home, Briefcase, Gamepad2..."
+              :placeholder="$t('tabs.modal.iconPlaceholder')"
               class="flex-1 px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
             />
           </div>
-          <p class="text-[0.6875rem] text-slate-500 mt-1">
-            Saisissez un nom d'icône Lucide (ex: <code class="font-mono">Home</code>, <code class="font-mono">Code2</code>) ou choisissez ci-dessous :
-          </p>
+          <i18n-t
+            keypath="tabs.modal.iconHint"
+            tag="p"
+            class="text-[0.6875rem] text-slate-500 mt-1"
+          >
+            <template #home>
+              <code class="font-mono">Home</code>
+            </template>
+            <template #code>
+              <code class="font-mono">Code2</code>
+            </template>
+          </i18n-t>
 
           <div class="grid grid-cols-6 gap-1.5 mt-2">
             <button
@@ -92,7 +101,7 @@
             @click="removeTab"
           >
             <Trash2 class="w-3.5 h-3.5" />
-            <span>Supprimer</span>
+            <span>{{ $t('common.delete') }}</span>
           </button>
           <span v-else />
 
@@ -102,14 +111,14 @@
               class="px-4 py-2 rounded-xl text-sm font-medium bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               @click="$emit('close')"
             >
-              Annuler
+              {{ $t('common.cancel') }}
             </button>
             <button
               type="submit"
               :disabled="submitting"
               class="px-4 py-2 rounded-xl text-sm font-semibold bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 disabled:opacity-50 transition-colors"
             >
-              {{ submitting ? 'Enregistrement...' : isEditing ? 'Enregistrer' : 'Créer' }}
+              {{ submitting ? $t('common.saving') : isEditing ? $t('common.save') : $t('common.create') }}
             </button>
           </div>
         </div>
@@ -120,6 +129,7 @@
 
 <script setup>
 import { computed, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import * as LucideIcons from 'lucide-vue-next';
 import { Trash2, X } from 'lucide-vue-next';
 import { api } from '../api/client';
@@ -130,6 +140,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close']);
+const { t } = useI18n();
 
 const QUICK_ICONS = [
   'Home',
@@ -180,7 +191,7 @@ const resolvedPreviewIcon = computed(() => resolveLucideIcon(form.icon));
 async function submit() {
   const trimmedName = form.name.trim();
   if (!trimmedName) {
-    error.value = "Veuillez saisir un nom d'onglet.";
+    error.value = t('tabs.errors.nameRequired');
     return;
   }
   submitting.value = true;
@@ -193,7 +204,7 @@ async function submit() {
         icon: form.icon.trim() || 'Folder'
       });
       await Promise.all([loadTabs(), loadCategories()]);
-      showToast('Onglet modifié.', 'success');
+      showToast(t('tabs.toast.updated'), 'success');
     } else {
       const res = await api.createTab({
         name: trimmedName,
@@ -204,11 +215,11 @@ async function submit() {
       if (res?.tab?.id) {
         await selectTab(res.tab.id);
       }
-      showToast(`Onglet « ${trimmedName} » créé.`, 'success');
+      showToast(t('tabs.toast.created', { name: trimmedName }), 'success');
     }
     emit('close');
   } catch (err) {
-    error.value = err.message || "Impossible d'enregistrer l'onglet.";
+    error.value = err.message || t('tabs.errors.saveFailed');
   } finally {
     submitting.value = false;
   }
@@ -216,7 +227,7 @@ async function submit() {
 
 async function removeTab() {
   if (!props.tab?.id) return;
-  if (!window.confirm(`Supprimer l'onglet « ${props.tab.name} » et toutes ses cartes ?`)) return;
+  if (!window.confirm(t('tabs.modal.confirmDelete', { name: props.tab.name }))) return;
   submitting.value = true;
   error.value = '';
   try {
@@ -228,10 +239,10 @@ async function removeTab() {
     } else {
       await loadCategories();
     }
-    showToast(`Onglet « ${props.tab.name} » supprimé.`, 'success');
+    showToast(t('tabs.toast.deleted', { name: props.tab.name }), 'success');
     emit('close');
   } catch (err) {
-    error.value = err.message || "Impossible de supprimer l'onglet.";
+    error.value = err.message || t('tabs.errors.deleteFailed');
   } finally {
     submitting.value = false;
   }

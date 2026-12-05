@@ -15,7 +15,7 @@ async function searchCities(query) {
   });
 
   if (!res.ok) {
-    throw new Error(`Erreur géocodage (${res.status})`);
+    throw new Error(`Geocoding error (${res.status}).`);
   }
 
   const data = await res.json();
@@ -35,7 +35,7 @@ async function fetchWeather({ latitude, longitude, unit = 'celsius', forceRefres
   const lat = Number(latitude);
   const lon = Number(longitude);
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-    throw new Error('Coordonnées géographiques invalides.');
+    throw new Error('Invalid geographic coordinates.');
   }
 
   const normalizedUnit = unit === 'fahrenheit' ? 'fahrenheit' : 'celsius';
@@ -64,7 +64,7 @@ async function fetchWeather({ latitude, longitude, unit = 'celsius', forceRefres
   });
 
   if (!res.ok) {
-    throw new Error(`Impossible de récupérer la météo (${res.status})`);
+    throw new Error(`Unable to fetch weather (${res.status}).`);
   }
 
   const raw = await res.json();

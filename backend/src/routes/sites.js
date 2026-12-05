@@ -91,6 +91,88 @@ function loadAdminSite(siteId) {
   return serializeAdminSiteRow(siteRow, metaMap.get(siteId));
 }
 
+function resolveSiteCategoriesFromRequest(reqUser, body, targetUserId) {
+  const rawIds = Array.isArray(body?.category_ids) ? [...new Set(body.category_ids.map(Number))] : [];
+  if (rawIds.some((id) => !Number.isInteger(id) || id <= 0)) {
+    return { status: 400, error: 'Invalid category IDs.' };
+  }
+  if (rawIds.length > 50) {
+    return { status: 400, error: 'Please select between 1 and 50 categories.' };
+  }
+
+  const selectCatStmt = db.prepare('SELECT * FROM categories WHERE id = ?');
+  const existingCategories = [];
+  for (const catId of rawIds) {
+    const cat = selectCatStmt.get(catId);
+    if (!cat) {
+      return { status: 404, error: 'Category not found.' };
+    }
+    if (!cat.is_shared && reqUser.role !== 'admin' && Number(cat.user_id) !== Number(reqUser.id)) {
+      return { status: 403, error: 'You do not have permission to use this category.' };
+    }
+    existingCategories.push(cat);
+  }
+
+  const catResolution = resolveSiteCategoriesInput(body, { allowEmpty: true });
+  if (catResolution.error) {
+    return { status: 400, error: catResolution.error };
+  }
+
+  let primaryId = null;
+  if (body?.primary_category_id !== undefined && body?.primary_category_id !== null && body?.primary_category_id !== '') {
+    const parsedPrimary = Number(body.primary_category_id);
+    if (!Number.isInteger(parsedPrimary) || parsedPrimary <= 0) {
+      return { status: 400, error: 'Invalid primary category.' };
+    }
+    primaryId = parsedPrimary;
+  }
+
+  return {
+    existingCategories,
+    extraNames: catResolution.names,
+    primaryName: catResolution.primaryName,
+    primaryId
+  };
+}
+
+function buildSiteCategoryRecords(resolved) {
+  const records = [];
+  const seenIds = new Set();
+
+  for (const cat of resolved.existingCategories) {
+    if (seenIds.has(cat.id)) continue;
+    seenIds.add(cat.id);
+    records.push({ category: cat, isPrimary: false });
+  }
+
+  for (const catName of resolved.extraNames) {
+    const alreadyMatched = records.some(
+      (r) => r.category.is_shared && r.category.name.toLowerCase() === catName.toLowerCase()
+    );
+    if (alreadyMatched) continue;
+    const cat = findOrCreateSharedCategory(catName);
+    if (!seenIds.has(cat.id)) {
+      seenIds.add(cat.id);
+      records.push({ category: cat, isPrimary: false });
+    }
+  }
+
+  if (records.length > 0) {
+    let primaryIdx = -1;
+    if (resolved.primaryId !== null) {
+      primaryIdx = records.findIndex((r) => r.category.id === resolved.primaryId);
+    } else if (resolved.primaryName) {
+      primaryIdx = records.findIndex(
+        (r) => r.category.name.toLowerCase() === resolved.primaryName.toLowerCase()
+      );
+    }
+    if (primaryIdx === -1) primaryIdx = 0;
+    records[primaryIdx].isPrimary = true;
+  }
+
+  return records;
+}
+
 // ---------------------------------------------------------------------------
 // Routes utilisateur : sélection des sites visibles
 // ---------------------------------------------------------------------------
@@ -101,14 +183,14 @@ router.get('/available', (req, res) => {
 
   if (req.query.userId !== undefined && Number(req.query.userId) !== req.user.id) {
     if (req.user.role !== 'admin') {
-      return res.status(403).json({ error: 'Accès refusé.' });
+      return res.status(403).json({ error: 'Access denied.' });
     }
     targetUserId = Number(req.query.userId);
   }
 
   const targetUser = db.prepare('SELECT * FROM users WHERE id = ?').get(targetUserId);
   if (!targetUser) {
-    return res.status(404).json({ error: 'Profil cible introuvable.' });
+    return res.status(404).json({ error: 'Target profile not found.' });
   }
 
   const age = getUserAge(targetUser);
@@ -120,16 +202,16 @@ router.get('/available', (req, res) => {
 
   const rssOnly = req.query.rss === '1' ? 1 : req.query.rss === 'all' ? null : 0;
   const rssClause = rssOnly === null ? '' : 'AND s.is_rss = ?';
-  const queryParams = rssOnly === null ? [targetUserId] : [targetUserId, rssOnly];
+  const queryParams = rssOnly === null ? [targetUserId, targetUserId] : [targetUserId, targetUserId, rssOnly];
 
   const rows = db.prepare(`
     SELECT s.*, sc.category_id AS join_category_id,
            c.name AS category_name, c.icon AS category_icon, c.color AS category_color,
-           c.min_age AS category_min_age, c.position AS category_position
+           c.min_age AS category_min_age, c.position AS category_position, c.is_shared AS category_is_shared
     FROM site_categories sc
     JOIN sites s ON s.id = sc.site_id
     JOIN categories c ON c.id = sc.category_id
-    WHERE c.is_shared = 1 AND (s.is_shared = 1 OR s.owner_user_id = ?) ${rssClause}
+    WHERE (c.is_shared = 1 OR c.user_id = ?) AND (s.is_shared = 1 OR s.owner_user_id = ?) ${rssClause}
     ORDER BY c.name COLLATE NOCASE ASC, c.id ASC, s.name COLLATE NOCASE ASC
   `).all(...queryParams);
 
@@ -152,6 +234,8 @@ router.get('/available', (req, res) => {
       allSitesMap.set(row.id, serialized);
     }
 
+    if (!row.category_is_shared) continue;
+
     const catId = row.join_category_id;
     if (!byCategory.has(catId)) {
       byCategory.set(catId, {
@@ -170,13 +254,14 @@ router.get('/available', (req, res) => {
   }
 
   // Inclure les sites sans catégorie (accessibles dans les cartes personnelles)
+  const uncategorizedParams = rssOnly === null ? [targetUserId] : [targetUserId, rssOnly];
   const uncategorizedRows = db.prepare(`
     SELECT s.*
     FROM sites s
     LEFT JOIN site_categories sc ON sc.site_id = s.id
     WHERE sc.site_id IS NULL AND (s.is_shared = 1 OR s.owner_user_id = ?) ${rssClause}
     ORDER BY s.name COLLATE NOCASE ASC
-  `).all(...queryParams);
+  `).all(...uncategorizedParams);
 
   for (const row of uncategorizedRows) {
     if (!isAllowed(age, row.min_age)) continue;
@@ -225,29 +310,29 @@ router.put('/selection', (req, res) => {
       : req.user.id;
 
   if (!Number.isInteger(categoryId) || categoryId <= 0) {
-    return res.status(400).json({ error: 'Catégorie invalide.' });
+    return res.status(400).json({ error: 'Invalid category.' });
   }
   if (!Array.isArray(siteIds) || siteIds.some((id) => !Number.isInteger(Number(id)))) {
-    return res.status(400).json({ error: 'Liste de sites invalide.' });
+    return res.status(400).json({ error: 'Invalid site list.' });
   }
   if (tabIds !== undefined && (!Array.isArray(tabIds) || tabIds.some((id) => !Number.isInteger(Number(id)) || Number(id) <= 0))) {
-    return res.status(400).json({ error: 'Liste d’onglets invalide.' });
+    return res.status(400).json({ error: 'Invalid tab list.' });
   }
   if (!canEditTargetUser(req.user, targetUserId)) {
-    return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce profil.' });
+    return res.status(403).json({ error: 'You do not have permission to edit this profile.' });
   }
 
   const targetUser = db.prepare('SELECT * FROM users WHERE id = ?').get(targetUserId);
   if (!targetUser) {
-    return res.status(404).json({ error: 'Profil cible introuvable.' });
+    return res.status(404).json({ error: 'Target profile not found.' });
   }
 
   const category = db.prepare('SELECT * FROM categories WHERE id = ?').get(categoryId);
   if (!category) {
-    return res.status(404).json({ error: 'Catégorie introuvable.' });
+    return res.status(404).json({ error: 'Category not found.' });
   }
   if (!category.is_shared && Number(category.user_id) !== targetUserId) {
-    return res.status(403).json({ error: 'Cette carte n’appartient pas à ce profil.' });
+    return res.status(403).json({ error: 'This card does not belong to this profile.' });
   }
 
   const age = getUserAge(targetUser);
@@ -277,7 +362,7 @@ router.put('/selection', (req, res) => {
 
   const wanted = [...new Set(siteIds.map(Number))];
   if (wanted.some((id) => !allowedIds.has(id))) {
-    return res.status(400).json({ error: 'Un ou plusieurs sites ne sont pas disponibles pour ce profil.' });
+    return res.status(400).json({ error: 'One or more sites are not available for this profile.' });
   }
 
   let wantedTabs = null;
@@ -287,7 +372,7 @@ router.put('/selection', (req, res) => {
     );
     wantedTabs = [...new Set(tabIds.map(Number))];
     if (wantedTabs.some((id) => !allowedTabIds.has(id))) {
-      return res.status(400).json({ error: 'Un ou plusieurs onglets ne sont pas disponibles pour ce profil.' });
+      return res.status(400).json({ error: 'One or more tabs are not available for this profile.' });
     }
   }
 
@@ -359,17 +444,17 @@ router.put('/reorder-tabs', (req, res) => {
       : req.user.id;
 
   if (!Number.isInteger(categoryId) || categoryId <= 0) {
-    return res.status(400).json({ error: 'Catégorie invalide.' });
+    return res.status(400).json({ error: 'Invalid category.' });
   }
   if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
-    return res.status(400).json({ error: 'Liste ordered_tab_ids invalide.' });
+    return res.status(400).json({ error: 'Invalid ordered_tab_ids list.' });
   }
   const tabIds = orderedIds.map(Number);
   if (tabIds.some((id) => !Number.isInteger(id) || id <= 0)) {
-    return res.status(400).json({ error: "Identifiants d'onglets invalides." });
+    return res.status(400).json({ error: 'Invalid tab IDs.' });
   }
   if (!canEditTargetUser(req.user, targetUserId)) {
-    return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce profil.' });
+    return res.status(403).json({ error: 'You do not have permission to edit this profile.' });
   }
 
   const updateStmt = db.prepare(
@@ -396,17 +481,17 @@ router.put('/reorder', (req, res) => {
       : req.user.id;
 
   if (!Number.isInteger(categoryId) || categoryId <= 0) {
-    return res.status(400).json({ error: 'Catégorie invalide.' });
+    return res.status(400).json({ error: 'Invalid category.' });
   }
   if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
-    return res.status(400).json({ error: 'Liste ordered_site_ids invalide.' });
+    return res.status(400).json({ error: 'Invalid ordered_site_ids list.' });
   }
   const siteIds = orderedIds.map(Number);
   if (siteIds.some((id) => !Number.isInteger(id) || id <= 0)) {
-    return res.status(400).json({ error: 'Identifiants de sites invalides.' });
+    return res.status(400).json({ error: 'Invalid site IDs.' });
   }
   if (!canEditTargetUser(req.user, targetUserId)) {
-    return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce profil.' });
+    return res.status(403).json({ error: 'You do not have permission to edit this profile.' });
   }
 
   const updateStmt = db.prepare(
@@ -427,7 +512,7 @@ router.put('/reorder', (req, res) => {
 router.post('/', async (req, res) => {
   if (req.user.role !== 'admin' && req.user.parental_control) {
     return res.status(403).json({
-      error: 'Votre profil est soumis au contrôle parental et ne peut pas créer de sites.'
+      error: 'Your profile has parental controls enabled and cannot create sites.'
     });
   }
 
@@ -447,27 +532,50 @@ router.post('/', async (req, res) => {
   const ownerUserId = isShared ? null : targetUserId;
 
   if (!isShared && (!Number.isInteger(ownerUserId) || ownerUserId <= 0)) {
-    return res.status(400).json({ error: 'Profil cible invalide.' });
+    return res.status(400).json({ error: 'Invalid target profile.' });
   }
   if (name.length < 1 || name.length > 100) {
-    return res.status(400).json({ error: 'Le nom du site doit contenir entre 1 et 100 caractères.' });
+    return res.status(400).json({ error: 'Site name must be between 1 and 100 characters.' });
   }
   if (!normalizedUrl) {
-    return res.status(400).json({ error: 'URL invalide (http:// ou https:// requis).' });
+    return res.status(400).json({ error: 'Invalid URL (http:// or https:// required).' });
   }
   if (Number.isNaN(minAge)) {
-    return res.status(400).json({ error: 'Âge minimum invalide (entier entre 0 et 99).' });
+    return res.status(400).json({ error: 'Invalid minimum age (integer between 0 and 99).' });
   }
   if (languages === null) {
-    return res.status(400).json({ error: 'Liste de langues invalide (codes ISO ex: fr, en).' });
+    return res.status(400).json({ error: 'Invalid language list (ISO codes, e.g. fr, en).' });
   }
   if (description === null) {
-    return res.status(400).json({ error: 'La description ne peut pas dépasser 4000 caractères.' });
+    return res.status(400).json({ error: 'Description cannot exceed 4000 characters.' });
   }
 
-  const catResolution = resolveSiteCategoriesInput(req.body, { allowEmpty: true });
-  if (catResolution.error) {
-    return res.status(400).json({ error: catResolution.error });
+  const resolvedCats = resolveSiteCategoriesFromRequest(req.user, req.body, targetUserId);
+  if (resolvedCats.error) {
+    return res.status(resolvedCats.status || 400).json({ error: resolvedCats.error });
+  }
+
+  let attachCatId = null;
+  let attachTargetUserId = req.user.id;
+  if (req.body?.attach_to_category_id !== undefined && req.body?.attach_to_category_id !== null && req.body?.attach_to_category_id !== '') {
+    attachCatId = Number(req.body.attach_to_category_id);
+    if (!Number.isInteger(attachCatId) || attachCatId <= 0) {
+      return res.status(400).json({ error: 'Invalid target category.' });
+    }
+    attachTargetUserId =
+      req.user.role === 'admin' && req.body?.user_id !== undefined && req.body?.user_id !== null
+        ? Number(req.body.user_id)
+        : req.user.id;
+    if (!canEditTargetUser(req.user, attachTargetUserId)) {
+      return res.status(403).json({ error: 'You do not have permission to edit this profile.' });
+    }
+    const attachCat = db.prepare('SELECT * FROM categories WHERE id = ?').get(attachCatId);
+    if (!attachCat) {
+      return res.status(404).json({ error: 'Category not found.' });
+    }
+    if (!attachCat.is_shared && Number(attachCat.user_id) !== attachTargetUserId) {
+      return res.status(403).json({ error: 'You do not have permission to add a site to this category.' });
+    }
   }
 
   let largeIconFile = null;
@@ -493,12 +601,7 @@ router.post('/', async (req, res) => {
 
   try {
     const siteId = db.transaction(() => {
-      const catRecords = catResolution.names.map((catName) => ({
-        category: findOrCreateSharedCategory(catName),
-        isPrimary:
-          catResolution.primaryName !== null &&
-          catName.toLowerCase() === catResolution.primaryName.toLowerCase()
-      }));
+      const catRecords = buildSiteCategoryRecords(resolvedCats);
 
       const primaryCat = catRecords.length > 0
         ? (catRecords.find((r) => r.isPrimary)?.category || catRecords[0].category)
@@ -530,6 +633,16 @@ router.post('/', async (req, res) => {
         insertJoin.run(info.lastInsertRowid, rec.category.id, rec.isPrimary ? 1 : 0);
       }
 
+      if (attachCatId) {
+        const { maxPos } = db.prepare(
+          'SELECT COALESCE(MAX(position), -1) AS maxPos FROM user_sites WHERE user_id = ? AND category_id = ?'
+        ).get(attachTargetUserId, attachCatId);
+        db.prepare(`
+          INSERT OR IGNORE INTO user_sites (user_id, site_id, category_id, position)
+          VALUES (?, ?, ?, ?)
+        `).run(attachTargetUserId, Number(info.lastInsertRowid), attachCatId, Number(maxPos) + 1);
+      }
+
       return Number(info.lastInsertRowid);
     })();
 
@@ -549,7 +662,7 @@ router.post('/', async (req, res) => {
 // GET /api/sites - Catalogue (admin: tous, membre sans contrôle parental: partagés + personnels)
 router.get('/', (req, res) => {
   if (req.user.role !== 'admin' && req.user.parental_control) {
-    return res.status(403).json({ error: 'Accès refusé.' });
+    return res.status(403).json({ error: 'Access denied.' });
   }
 
   const siteRows = req.user.role === 'admin'
@@ -557,13 +670,21 @@ router.get('/', (req, res) => {
     : db.prepare('SELECT * FROM sites WHERE is_shared = 1 OR owner_user_id = ? ORDER BY name COLLATE NOCASE ASC').all(req.user.id);
   const metaMap = loadSiteCategoriesMap();
 
-  const categoryRows = db.prepare(`
-    SELECT c.id, c.name, c.icon, c.color, c.min_age,
-           (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count
-    FROM categories c
-    WHERE c.is_shared = 1
-    ORDER BY c.name COLLATE NOCASE ASC
-  `).all();
+  const categoryRows = req.user.role === 'admin'
+    ? db.prepare(`
+        SELECT c.id, c.name, c.icon, c.color, c.min_age, c.is_shared,
+               (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count
+        FROM categories c
+        WHERE c.is_shared = 1 OR EXISTS (SELECT 1 FROM site_categories sc WHERE sc.category_id = c.id)
+        ORDER BY c.name COLLATE NOCASE ASC
+      `).all()
+    : db.prepare(`
+        SELECT c.id, c.name, c.icon, c.color, c.min_age, c.is_shared,
+               (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count
+        FROM categories c
+        WHERE c.is_shared = 1 OR c.user_id = ?
+        ORDER BY c.name COLLATE NOCASE ASC
+      `).all(req.user.id);
   categoryRows.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 
   const serializedSites = siteRows
@@ -578,6 +699,7 @@ router.get('/', (req, res) => {
       icon: c.icon || '',
       color: c.color || '',
       min_age: c.min_age,
+      is_shared: Boolean(c.is_shared),
       site_count: c.site_count
     }))
   });
@@ -588,13 +710,13 @@ router.post('/bulk', requireAdmin, (req, res) => {
   const rawSites = req.body?.sites;
   if (!Array.isArray(rawSites) || rawSites.length === 0 || rawSites.length > 1000) {
     return res.status(400).json({
-      error: 'La liste de sites doit contenir entre 1 et 1000 entrées.'
+      error: 'Site list must contain between 1 and 1000 entries.'
     });
   }
 
   const defaultMinAge = parseMinAge(req.body?.default_min_age);
   if (Number.isNaN(defaultMinAge)) {
-    return res.status(400).json({ error: 'Âge minimum par défaut invalide (entier entre 0 et 99).' });
+    return res.status(400).json({ error: 'Invalid default minimum age (integer between 0 and 99).' });
   }
 
   const rawDefaultCategory = req.body?.default_category;
@@ -604,7 +726,7 @@ router.post('/bulk', requireAdmin, (req, res) => {
     String(rawDefaultCategory).trim() !== '';
   const defaultCategory = hasDefaultCategory ? validateCategoryName(rawDefaultCategory) : null;
   if (hasDefaultCategory && !defaultCategory) {
-    return res.status(400).json({ error: 'La catégorie par défaut doit contenir entre 1 et 60 caractères.' });
+    return res.status(400).json({ error: 'Default category must be between 1 and 60 characters.' });
   }
 
   const duplicateMode = req.body?.duplicate_mode === 'skip'
@@ -644,21 +766,21 @@ router.post('/bulk', requireAdmin, (req, res) => {
 router.patch('/bulk-age', requireAdmin, (req, res) => {
   const siteIds = req.body?.site_ids;
   if (!Array.isArray(siteIds) || siteIds.length === 0) {
-    return res.status(400).json({ error: 'Veuillez sélectionner au moins un site.' });
+    return res.status(400).json({ error: 'Please select at least one site.' });
   }
 
   const parsedIds = siteIds.map(Number);
   if (parsedIds.some((id) => !Number.isInteger(id) || id <= 0)) {
-    return res.status(400).json({ error: 'Identifiants de sites invalides.' });
+    return res.status(400).json({ error: 'Invalid site IDs.' });
   }
   const uniqueIds = [...new Set(parsedIds)];
 
   if (req.body?.min_age === undefined) {
-    return res.status(400).json({ error: 'Âge minimum requis (null ou entier entre 0 et 99).' });
+    return res.status(400).json({ error: 'Minimum age required (null or integer between 0 and 99).' });
   }
   const minAge = parseMinAge(req.body.min_age);
   if (Number.isNaN(minAge)) {
-    return res.status(400).json({ error: 'Âge minimum invalide (entier entre 0 et 99).' });
+    return res.status(400).json({ error: 'Invalid minimum age (integer between 0 and 99).' });
   }
 
   const updateStmt = db.prepare('UPDATE sites SET min_age = ? WHERE id = ?');
@@ -688,10 +810,10 @@ router.patch('/bulk', requireAdmin, (req, res) => {
   const searchIds = [...new Set(rawSearchIds.map(Number))];
 
   if (siteIds.some((id) => !Number.isInteger(id) || id <= 0) || searchIds.some((id) => !Number.isInteger(id) || id <= 0)) {
-    return res.status(400).json({ error: 'Identifiants sélectionnés invalides.' });
+    return res.status(400).json({ error: 'Invalid selected IDs.' });
   }
   if (siteIds.length === 0 && searchIds.length === 0) {
-    return res.status(400).json({ error: 'Veuillez sélectionner au moins un élément.' });
+    return res.status(400).json({ error: 'Please select at least one item.' });
   }
 
   let hasMinAge = req.body?.min_age !== undefined;
@@ -702,7 +824,7 @@ router.patch('/bulk', requireAdmin, (req, res) => {
     } else {
       minAgeValue = parseMinAge(req.body.min_age);
       if (Number.isNaN(minAgeValue)) {
-        return res.status(400).json({ error: 'Âge minimum invalide (entier entre 0 et 99).' });
+        return res.status(400).json({ error: 'Invalid minimum age (integer between 0 and 99).' });
       }
     }
   }
@@ -720,11 +842,11 @@ router.patch('/bulk', requireAdmin, (req, res) => {
   const addLangs = rawAddLangs.length > 0 ? parseLanguages(rawAddLangs) : [];
   const removeLangs = rawRemoveLangs.length > 0 ? parseLanguages(rawRemoveLangs) : [];
   if (addLangs === null || removeLangs === null) {
-    return res.status(400).json({ error: 'Code langue invalide (2 lettres attendues, ex: fr).' });
+    return res.status(400).json({ error: 'Invalid language code (2 letters expected, e.g. fr).' });
   }
 
   if (!hasMinAge && !hasIsShared && addCatIds.length === 0 && removeCatIds.length === 0 && addLangs.length === 0 && removeLangs.length === 0) {
-    return res.status(400).json({ error: 'Aucune modification à appliquer.' });
+    return res.status(400).json({ error: 'No changes to apply.' });
   }
 
   let updatedSites = 0;
@@ -840,13 +962,13 @@ router.patch('/:id', async (req, res) => {
   const siteId = Number(req.params.id);
   const existing = db.prepare('SELECT * FROM sites WHERE id = ?').get(siteId);
   if (!existing) {
-    return res.status(404).json({ error: 'Site introuvable.' });
+    return res.status(404).json({ error: 'Site not found.' });
   }
   const canEditSite =
     req.user.role === 'admin' ||
     (!req.user.parental_control && !existing.is_shared && Number(existing.owner_user_id) === req.user.id);
   if (!canEditSite) {
-    return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce site.' });
+    return res.status(403).json({ error: 'You do not have permission to edit this site.' });
   }
 
   const updates = [];
@@ -855,7 +977,7 @@ router.patch('/:id', async (req, res) => {
   if (req.body.name !== undefined) {
     const name = String(req.body.name).trim();
     if (name.length < 1 || name.length > 100) {
-      return res.status(400).json({ error: 'Nom de site invalide.' });
+      return res.status(400).json({ error: 'Invalid site name.' });
     }
     updates.push('name = ?');
     params.push(name);
@@ -866,7 +988,7 @@ router.patch('/:id', async (req, res) => {
   if (req.body.url !== undefined) {
     const normalizedUrl = normalizeAndValidateUrl(req.body.url);
     if (!normalizedUrl) {
-      return res.status(400).json({ error: 'URL invalide (http:// ou https:// requis).' });
+      return res.status(400).json({ error: 'Invalid URL (http:// or https:// required).' });
     }
     if (normalizedUrl !== existing.url) {
       effectiveUrl = normalizedUrl;
@@ -879,7 +1001,7 @@ router.patch('/:id', async (req, res) => {
   if (req.body.min_age !== undefined) {
     const minAge = parseMinAge(req.body.min_age);
     if (Number.isNaN(minAge)) {
-      return res.status(400).json({ error: 'Âge minimum invalide (entier entre 0 et 99).' });
+      return res.status(400).json({ error: 'Invalid minimum age (integer between 0 and 99).' });
     }
     updates.push('min_age = ?');
     params.push(minAge);
@@ -888,7 +1010,7 @@ router.patch('/:id', async (req, res) => {
   if (req.body.languages !== undefined) {
     const languages = parseLanguages(req.body.languages);
     if (languages === null) {
-      return res.status(400).json({ error: 'Liste de langues invalide (codes ISO ex: fr, en).' });
+      return res.status(400).json({ error: 'Invalid language list (ISO codes, e.g. fr, en).' });
     }
     updates.push('languages = ?');
     params.push(JSON.stringify(languages));
@@ -897,7 +1019,7 @@ router.patch('/:id', async (req, res) => {
   if (req.body.description !== undefined) {
     const description = parseDescription(req.body.description);
     if (description === null) {
-      return res.status(400).json({ error: 'La description ne peut pas dépasser 4000 caractères.' });
+      return res.status(400).json({ error: 'Description cannot exceed 4000 characters.' });
     }
     updates.push('description = ?');
     params.push(description);
@@ -916,12 +1038,15 @@ router.patch('/:id', async (req, res) => {
     params.push(req.body.is_rss ? 1 : 0);
   }
 
-  const hasCategoryUpdate = req.body.categories !== undefined || req.body.category !== undefined;
-  let catResolution = null;
+  const hasCategoryUpdate =
+    req.body.category_ids !== undefined ||
+    req.body.categories !== undefined ||
+    req.body.category !== undefined;
+  let resolvedCats = null;
   if (hasCategoryUpdate) {
-    catResolution = resolveSiteCategoriesInput(req.body, { allowEmpty: true });
-    if (catResolution.error) {
-      return res.status(400).json({ error: catResolution.error });
+    resolvedCats = resolveSiteCategoriesFromRequest(req.user, req.body, existing.owner_user_id || req.user.id);
+    if (resolvedCats.error) {
+      return res.status(resolvedCats.status || 400).json({ error: resolvedCats.error });
     }
   }
 
@@ -972,16 +1097,11 @@ router.patch('/:id', async (req, res) => {
 
   try {
     const updateTx = db.transaction(() => {
-      if (catResolution) {
+      if (resolvedCats) {
         const oldRows = db.prepare('SELECT category_id, is_primary FROM site_categories WHERE site_id = ?').all(siteId);
         const oldPrimaryId = oldRows.find((r) => r.is_primary)?.category_id ?? existing.category_id;
 
-        const catRecords = catResolution.names.map((catName) => ({
-          category: findOrCreateSharedCategory(catName),
-          isPrimary:
-            catResolution.primaryName !== null &&
-            catName.toLowerCase() === catResolution.primaryName.toLowerCase()
-        }));
+        const catRecords = buildSiteCategoryRecords(resolvedCats);
 
         const nextPrimaryCat = catRecords.length > 0
           ? (catRecords.find((r) => r.isPrimary)?.category || catRecords[0].category)
@@ -1038,13 +1158,13 @@ router.delete('/:id', (req, res) => {
   const siteId = Number(req.params.id);
   const existing = db.prepare('SELECT id, is_shared, owner_user_id, large_icon_file, screenshot_file FROM sites WHERE id = ?').get(siteId);
   if (!existing) {
-    return res.status(404).json({ error: 'Site introuvable.' });
+    return res.status(404).json({ error: 'Site not found.' });
   }
   const canDeleteSite =
     req.user.role === 'admin' ||
     (!req.user.parental_control && !existing.is_shared && Number(existing.owner_user_id) === req.user.id);
   if (!canDeleteSite) {
-    return res.status(403).json({ error: 'Vous n’avez pas la permission de supprimer ce site.' });
+    return res.status(403).json({ error: 'You do not have permission to delete this site.' });
   }
 
   db.transaction(() => {

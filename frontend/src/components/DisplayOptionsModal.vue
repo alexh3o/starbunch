@@ -7,7 +7,7 @@
       class="w-full max-w-[440px] h-full flex flex-col bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-l border-slate-200 dark:border-slate-800 shadow-2xl"
       role="dialog"
       aria-modal="true"
-      aria-label="Options d'affichage"
+      :aria-label="$t('display.title')"
     >
       <!-- En-tête -->
       <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
@@ -17,16 +17,16 @@
           </div>
           <div class="min-w-0">
             <h3 class="text-base font-semibold text-slate-900 dark:text-white truncate">
-              Options d'affichage
+              {{ $t('display.title') }}
             </h3>
             <p class="text-[0.7rem] text-slate-500 dark:text-slate-400 truncate">
-              Aperçu en direct sur votre page
+              {{ $t('display.subtitle') }}
             </p>
           </div>
         </div>
         <button
           type="button"
-          title="Fermer"
+          :title="$t('common.close')"
           class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
           @click="cancel"
         >
@@ -50,7 +50,7 @@
             @click="activeTab = tab.id"
           >
             <component :is="tab.icon" class="w-3.5 h-3.5 shrink-0" />
-            <span class="truncate">{{ tab.label }}</span>
+            <span class="truncate">{{ $t(tab.labelKey) }}</span>
           </button>
         </div>
       </div>
@@ -63,10 +63,10 @@
           <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
-                Thème en cours d'édition
+                {{ $t('display.editingTheme') }}
               </span>
               <span class="text-[0.6875rem] text-slate-500 dark:text-slate-400">
-                Couleurs &amp; fond propres à chaque thème
+                {{ $t('display.themeSpecificHint') }}
               </span>
             </div>
             <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
@@ -81,7 +81,7 @@
                 @click="switchPreviewTheme('light')"
               >
                 <Sun class="w-3.5 h-3.5" />
-                <span>Thème clair</span>
+                <span>{{ $t('display.lightTheme') }}</span>
               </button>
               <button
                 type="button"
@@ -94,7 +94,7 @@
                 @click="switchPreviewTheme('dark')"
               >
                 <Moon class="w-3.5 h-3.5" />
-                <span>Thème sombre</span>
+                <span>{{ $t('display.darkTheme') }}</span>
               </button>
             </div>
           </div>
@@ -103,10 +103,10 @@
           <div class="space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Arrière-plan
+                {{ $t('display.backgroundLabel') }}
               </span>
               <span class="text-xs font-medium text-slate-700 dark:text-slate-200">
-                {{ activeBgColor.label }}
+                {{ $t('display.colors.' + activeBgColor.value) }}
               </span>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
@@ -114,7 +114,7 @@
                 v-for="color in activeThemeColors"
                 :key="`bg-${color.value}`"
                 type="button"
-                :title="color.label"
+                :title="$t('display.colors.' + color.value)"
                 class="relative w-9 h-9 rounded-full border transition-transform hover:scale-105 flex items-center justify-center"
                 :class="
                   draft[bgColorKey] === color.value
@@ -137,10 +137,10 @@
           <div class="space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Fond des cartes
+                {{ $t('display.cardBackgroundLabel') }}
               </span>
               <span class="text-xs font-medium text-slate-700 dark:text-slate-200">
-                {{ activeCardColor.label }}
+                {{ $t('display.colors.' + activeCardColor.value) }}
               </span>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
@@ -148,7 +148,7 @@
                 v-for="color in activeThemeColors"
                 :key="`card-${color.value}`"
                 type="button"
-                :title="color.label"
+                :title="$t('display.colors.' + color.value)"
                 class="relative w-9 h-9 rounded-full border transition-transform hover:scale-105 flex items-center justify-center"
                 :class="
                   draft[cardColorKey] === color.value
@@ -167,27 +167,75 @@
             </div>
           </div>
 
-          <!-- Opacité des cartes -->
-          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800/80 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <div class="text-xs font-medium text-slate-800 dark:text-slate-200">Opacité des cartes</div>
-                <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400">
-                  Laisse transparaître le fond derrière les cartes
-                </div>
-              </div>
-              <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
-                {{ draft.card_opacity }} %
-              </span>
+          <!-- Opacité (Cartes, Tuiles, Barres) -->
+          <div class="space-y-2.5">
+            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              {{ $t('display.opacity') }}
             </div>
-            <input
-              v-model.number="draft.card_opacity"
-              type="range"
-              min="20"
-              max="100"
-              step="1"
-              class="w-full accent-sky-500 cursor-pointer"
-            />
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800/80 space-y-3">
+              <!-- Cartes -->
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="inline-flex items-center gap-1.5" :title="$t('display.cardOpacityHint')">
+                    <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ $t('display.opacityCards') }}</span>
+                    <Info class="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-help shrink-0" />
+                  </div>
+                  <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
+                    {{ draft.card_opacity }} %
+                  </span>
+                </div>
+                <input
+                  v-model.number="draft.card_opacity"
+                  type="range"
+                  min="20"
+                  max="100"
+                  step="5"
+                  class="w-full accent-sky-500 cursor-pointer"
+                />
+              </div>
+
+              <!-- Tuiles -->
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="inline-flex items-center gap-1.5" :title="$t('display.tileOpacityHint')">
+                    <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ $t('display.opacityTiles') }}</span>
+                    <Info class="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-help shrink-0" />
+                  </div>
+                  <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
+                    {{ draft.tile_opacity }} %
+                  </span>
+                </div>
+                <input
+                  v-model.number="draft.tile_opacity"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  class="w-full accent-sky-500 cursor-pointer"
+                />
+              </div>
+
+              <!-- Barres -->
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="inline-flex items-center gap-1.5" :title="$t('display.barsOpacityHint')">
+                    <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ $t('display.opacityBars') }}</span>
+                    <Info class="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-help shrink-0" />
+                  </div>
+                  <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
+                    {{ draft.bars_opacity }} %
+                  </span>
+                </div>
+                <input
+                  v-model.number="draft.bars_opacity"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  class="w-full accent-sky-500 cursor-pointer"
+                />
+              </div>
+            </div>
           </div>
 
           <!-- Image de fond en mosaïque -->
@@ -195,10 +243,10 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="text-xs font-medium text-slate-800 dark:text-slate-200">
-                  Motif de fond ({{ store.theme === 'light' ? 'clair' : 'sombre' }})
+                  {{ $t(store.theme === 'light' ? 'display.bgPatternLight' : 'display.bgPatternDark') }}
                 </div>
                 <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400">
-                  PNG, JPG, GIF ou WebP · 4 Mo max.
+                  {{ $t('display.bgPatternFormats') }}
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -208,7 +256,7 @@
                   class="px-2 py-1 rounded-lg text-[0.7rem] font-medium bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                   @click="draft[bgImageKey] = null"
                 >
-                  Retirer
+                  {{ $t('common.remove') }}
                 </button>
                 <button
                   type="button"
@@ -217,7 +265,7 @@
                   @click="fileInputRef?.click()"
                 >
                   <ImagePlus class="w-3.5 h-3.5" />
-                  <span>{{ uploadingBg ? 'Envoi...' : 'Importer' }}</span>
+                  <span>{{ uploadingBg ? $t('display.uploading') : $t('common.import') }}</span>
                 </button>
                 <input
                   ref="fileInputRef"
@@ -230,7 +278,7 @@
             </div>
 
             <div v-if="loadingBgImages" class="text-xs text-slate-500 dark:text-slate-400 py-1">
-              Chargement des images...
+              {{ $t('display.loadingImages') }}
             </div>
             <div v-else-if="bgImages.length > 0" class="grid grid-cols-5 gap-2">
               <div
@@ -242,7 +290,7 @@
                     ? 'border-sky-500 ring-2 ring-sky-500/40'
                     : 'border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500'
                 "
-                :title="img.original_name || 'Sélectionner ce fond'"
+                :title="img.original_name || $t('display.selectBgTitle')"
                 :style="{
                   backgroundColor: activeBgColor.hex,
                   backgroundImage: `url('${img.url}')`,
@@ -253,7 +301,7 @@
               >
                 <button
                   type="button"
-                  title="Supprimer cette image"
+                  :title="$t('display.deleteBgTitle')"
                   class="absolute top-1 right-1 p-0.5 rounded bg-slate-950/75 text-white opacity-0 group-hover:opacity-100 hover:bg-rose-600 transition-opacity"
                   @click.stop="removeBgImage(img)"
                 >
@@ -262,14 +310,14 @@
               </div>
             </div>
             <p v-else class="text-[0.6875rem] text-slate-400 dark:text-slate-500 italic">
-              Aucune image importée pour le moment.
+              {{ $t('display.noImages') }}
             </p>
 
             <!-- Réglages du motif actif -->
             <div v-if="draft[bgImageKey]" class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
               <div class="space-y-1">
                 <div class="flex items-center justify-between text-[0.7rem]">
-                  <span class="font-medium text-slate-700 dark:text-slate-300">Opacité</span>
+                  <span class="font-medium text-slate-700 dark:text-slate-300">{{ $t('display.opacity') }}</span>
                   <span class="font-semibold tabular-nums text-sky-600 dark:text-sky-400">{{ draft.bg_image_opacity }} %</span>
                 </div>
                 <input
@@ -283,7 +331,7 @@
               </div>
               <div class="space-y-1">
                 <div class="flex items-center justify-between text-[0.7rem]">
-                  <span class="font-medium text-slate-700 dark:text-slate-300">Échelle</span>
+                  <span class="font-medium text-slate-700 dark:text-slate-300">{{ $t('display.scale') }}</span>
                   <span class="font-semibold tabular-nums text-sky-600 dark:text-sky-400">{{ draft.bg_image_scale }} px</span>
                 </div>
                 <input
@@ -305,16 +353,16 @@
           <div class="space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Style des arrondis
+                {{ $t('display.radiusStyle') }}
               </span>
               <span class="text-[0.6875rem] text-slate-500 dark:text-slate-400">
-                Cartes, tuiles &amp; boutons
+                {{ $t('display.radiusStyleHint') }}
               </span>
             </div>
             <div class="grid grid-cols-5 gap-2">
               <button
                 v-for="preset in PRESETS"
-                :key="preset.label"
+                :key="preset.labelKey"
                 type="button"
                 class="flex flex-col items-center gap-2 p-2.5 rounded-xl border transition-all"
                 :class="
@@ -335,7 +383,7 @@
                   :style="{ borderRadius: `${Math.min(14, Math.round(preset.card_radius * 0.55))}px` }"
                 />
                 <span class="text-[0.6875rem] font-medium leading-tight text-center">
-                  {{ preset.label }}
+                  {{ $t(preset.labelKey) }}
                 </span>
               </button>
             </div>
@@ -348,7 +396,7 @@
               class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950/60 flex items-center justify-between text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-colors"
               @click="showAdvancedRadius = !showAdvancedRadius"
             >
-              <span>Personnaliser chaque élément</span>
+              <span>{{ $t('display.customizeEachElement') }}</span>
               <ChevronDown
                 class="w-4 h-4 text-slate-400 transition-transform duration-200"
                 :class="{ 'rotate-180': showAdvancedRadius }"
@@ -359,8 +407,8 @@
               <div v-for="field in FIELDS" :key="field.key" class="space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
                   <div>
-                    <div class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ field.label }}</div>
-                    <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400">{{ field.description }}</div>
+                    <div class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ $t(field.labelKey) }}</div>
+                    <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400">{{ $t(field.descriptionKey) }}</div>
                   </div>
                   <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
                     {{ draft[field.key] }} px
@@ -383,10 +431,10 @@
             <div class="flex items-center justify-between gap-2">
               <div>
                 <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Taille du texte
+                  {{ $t('display.textSize') }}
                 </div>
                 <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Échelle globale de l'interface
+                  {{ $t('display.textSizeHint') }}
                 </div>
               </div>
               <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
@@ -411,7 +459,7 @@
                 <span class="font-semibold leading-none mb-1" :style="{ fontSize: scaleOpt.previewSize }">
                   Aa
                 </span>
-                <span class="text-[0.65rem] font-medium">{{ scaleOpt.label }}</span>
+                <span class="text-[0.65rem] font-medium">{{ $t(scaleOpt.labelKey) }}</span>
               </button>
             </div>
 
@@ -419,7 +467,7 @@
             <div class="flex items-center gap-2 pt-1">
               <button
                 type="button"
-                title="Réduire"
+                :title="$t('display.decreaseTextSize')"
                 :disabled="draft.text_scale <= 75"
                 class="p-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition-colors"
                 @click="draft.text_scale = Math.max(75, draft.text_scale - 5)"
@@ -436,7 +484,7 @@
               />
               <button
                 type="button"
-                title="Agrandir"
+                :title="$t('display.increaseTextSize')"
                 :disabled="draft.text_scale >= 135"
                 class="p-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition-colors"
                 @click="draft.text_scale = Math.min(135, draft.text_scale + 5)"
@@ -453,10 +501,10 @@
           <div class="space-y-2.5">
             <div>
               <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Barre latérale gauche
+                {{ $t('display.leftSidebar') }}
               </div>
               <div class="text-[0.7rem] text-slate-500 dark:text-slate-400 mt-0.5">
-                Comportement de la barre des onglets et de navigation
+                {{ $t('display.leftSidebarHint') }}
               </div>
             </div>
 
@@ -465,7 +513,7 @@
                 v-for="opt in SIDEBAR_MODES"
                 :key="opt.value"
                 type="button"
-                :title="opt.title"
+                :title="$t(opt.titleKey)"
                 class="flex flex-col items-center gap-2 p-2.5 rounded-xl border transition-all"
                 :class="
                   draft.sidebar_mode === opt.value
@@ -494,7 +542,7 @@
                     </div>
                   </div>
                 </div>
-                <span class="text-xs font-medium">{{ opt.label }}</span>
+                <span class="text-xs font-medium">{{ $t(opt.labelKey) }}</span>
               </button>
             </div>
           </div>
@@ -502,7 +550,7 @@
           <!-- Libellés de la barre du haut (Toggle switch) -->
           <div class="space-y-2.5">
             <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Barre supérieure
+              {{ $t('display.topBar') }}
             </div>
             <button
               type="button"
@@ -513,10 +561,10 @@
             >
               <div>
                 <div class="text-xs font-medium text-slate-900 dark:text-white">
-                  Afficher les libellés des boutons
+                  {{ $t('display.showTopbarLabels') }}
                 </div>
                 <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400 mt-0.5">
-                  Désactivez pour un mode icônes uniquement
+                  {{ $t('display.showTopbarLabelsHint') }}
                 </div>
               </div>
               <span
@@ -529,6 +577,34 @@
                 />
               </span>
             </button>
+          </div>
+
+          <!-- Zoom des tuiles au survol -->
+          <div class="space-y-2.5">
+            <div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {{ $t('display.tileHoverScaleLabel') }}
+              </div>
+              <div class="text-[0.7rem] text-slate-500 dark:text-slate-400 mt-0.5">
+                {{ $t('display.tileHoverScaleHint') }}
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button
+                v-for="opt in TILE_HOVER_SCALES"
+                :key="opt.value"
+                type="button"
+                class="py-2 px-2.5 rounded-xl border text-xs font-medium transition-colors"
+                :class="
+                  draft.tile_hover_scale === opt.value
+                    ? 'bg-sky-500/15 border-sky-500/60 text-sky-700 dark:text-sky-300 shadow-sm'
+                    : 'bg-slate-50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-400 dark:hover:border-slate-600'
+                "
+                @click="draft.tile_hover_scale = opt.value"
+              >
+                {{ $t(opt.labelKey) }}
+              </button>
+            </div>
           </div>
         </template>
 
@@ -553,7 +629,7 @@
           @click="handleResetClick"
         >
           <RotateCcw class="w-3.5 h-3.5" />
-          <span>{{ confirmReset ? 'Confirmer ?' : 'Réinitialiser' }}</span>
+          <span>{{ confirmReset ? $t('display.confirmReset') : $t('display.reset') }}</span>
         </button>
 
         <div class="flex items-center gap-2">
@@ -562,7 +638,7 @@
             class="px-3.5 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             @click="cancel"
           >
-            Annuler
+            {{ $t('common.cancel') }}
           </button>
           <button
             type="button"
@@ -570,7 +646,7 @@
             class="px-4 py-2 rounded-xl text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 disabled:opacity-50 transition-colors"
             @click="save"
           >
-            {{ saving ? 'Enregistrement...' : 'Enregistrer' }}
+            {{ saving ? $t('common.saving') : $t('common.save') }}
           </button>
         </div>
       </div>
@@ -580,10 +656,12 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   Check,
   ChevronDown,
   ImagePlus,
+  Info,
   Minus,
   Moon,
   Palette,
@@ -608,51 +686,59 @@ import {
   showToast
 } from '../stores/app';
 
+const { t } = useI18n();
+
 const emit = defineEmits(['close']);
 
 const TABS = [
-  { id: 'appearance', label: 'Couleurs', icon: Palette },
-  { id: 'shapes', label: 'Formes', icon: Shapes },
-  { id: 'layout', label: 'Disposition', icon: PanelLeft }
+  { id: 'appearance', labelKey: 'display.tabs.colors', icon: Palette },
+  { id: 'shapes', labelKey: 'display.tabs.shapes', icon: Shapes },
+  { id: 'layout', labelKey: 'display.tabs.layout', icon: PanelLeft }
 ];
 
 const SIDEBAR_MODES = [
-  { value: 'always', label: 'Affiché', title: 'Toujours affiché' },
-  { value: 'auto', label: 'Auto', title: 'Automatique (au survol du bord gauche)' },
-  { value: 'hidden', label: 'Masqué', title: 'Masqué (bouton chevron)' }
+  { value: 'always', labelKey: 'display.sidebarModes.alwaysLabel', titleKey: 'display.sidebarModes.alwaysTitle' },
+  { value: 'auto', labelKey: 'display.sidebarModes.autoLabel', titleKey: 'display.sidebarModes.autoTitle' },
+  { value: 'hidden', labelKey: 'display.sidebarModes.hiddenLabel', titleKey: 'display.sidebarModes.hiddenTitle' }
+];
+
+const TILE_HOVER_SCALES = [
+  { value: 'none', labelKey: 'display.tileHoverScales.none' },
+  { value: 'light', labelKey: 'display.tileHoverScales.light' },
+  { value: 'normal', labelKey: 'display.tileHoverScales.normal' }
 ];
 
 const FIELDS = [
   {
     key: 'card_radius',
-    label: 'Cartes et boîtes principales',
-    description: 'Catégories, recherche, météo, horloge, RSS et bandeaux'
+    labelKey: 'display.fields.cardRadiusLabel',
+    descriptionKey: 'display.fields.cardRadiusDesc'
   },
   {
     key: 'tile_radius',
-    label: 'Tuiles et cadres internes',
-    description: 'Tuiles de liens/sites, vignettes météo et cadres vides'
+    labelKey: 'display.fields.tileRadiusLabel',
+    descriptionKey: 'display.fields.tileRadiusDesc'
   },
   {
     key: 'control_radius',
-    label: 'Champs et boutons',
-    description: 'Zone de recherche, boutons d’action et sélecteurs'
+    labelKey: 'display.fields.controlRadiusLabel',
+    descriptionKey: 'display.fields.controlRadiusDesc'
   }
 ];
 
 const PRESETS = [
-  { label: 'Carré', card_radius: 0, tile_radius: 0, control_radius: 0 },
-  { label: 'Léger', card_radius: 6, tile_radius: 4, control_radius: 4 },
-  { label: 'Moyen', card_radius: 12, tile_radius: 8, control_radius: 8 },
-  { label: 'Défaut', ...DEFAULT_UI_PREFERENCES },
-  { label: 'Doux', card_radius: 24, tile_radius: 18, control_radius: 18 }
+  { labelKey: 'display.radiusPresets.square', card_radius: 0, tile_radius: 0, control_radius: 0 },
+  { labelKey: 'display.radiusPresets.slight', card_radius: 6, tile_radius: 4, control_radius: 4 },
+  { labelKey: 'display.radiusPresets.medium', card_radius: 12, tile_radius: 8, control_radius: 8 },
+  { labelKey: 'display.radiusPresets.default', ...DEFAULT_UI_PREFERENCES },
+  { labelKey: 'display.radiusPresets.soft', card_radius: 24, tile_radius: 18, control_radius: 18 }
 ];
 
 const TEXT_SCALE_PRESETS = [
-  { value: 85, label: 'Compact', previewSize: '0.75rem' },
-  { value: 100, label: 'Normal', previewSize: '0.9rem' },
-  { value: 115, label: 'Grand', previewSize: '1.05rem' },
-  { value: 130, label: 'Très grand', previewSize: '1.2rem' }
+  { value: 85, labelKey: 'display.textScale.compact', previewSize: '0.75rem' },
+  { value: 100, labelKey: 'display.textScale.normal', previewSize: '0.9rem' },
+  { value: 115, labelKey: 'display.textScale.large', previewSize: '1.05rem' },
+  { value: 130, labelKey: 'display.textScale.xlarge', previewSize: '1.2rem' }
 ];
 
 const initialTheme = store.theme;
@@ -725,7 +811,7 @@ function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(new Error("Impossible de lire le fichier sélectionné."));
+    reader.onerror = () => reject(new Error(t('display.readFileError')));
     reader.readAsDataURL(file);
   });
 }
@@ -736,7 +822,7 @@ async function onBgFileSelected(event) {
   if (!file) return;
 
   if (file.size > 4 * 1024 * 1024) {
-    error.value = "L'image ne doit pas dépasser 4 Mo.";
+    error.value = t('display.imageTooLarge');
     return;
   }
 
@@ -763,7 +849,7 @@ async function onBgFileSelected(event) {
       }
     }
   } catch (err) {
-    error.value = err.message || "Impossible de charger l'image.";
+    error.value = err.message || t('display.uploadError');
   } finally {
     uploadingBg.value = false;
   }
@@ -782,7 +868,7 @@ async function removeBgImage(img) {
       syncUserInStore(res.user);
     }
   } catch (err) {
-    error.value = err.message || "Impossible de supprimer l'image.";
+    error.value = err.message || t('display.deleteError');
   }
 }
 
@@ -848,6 +934,9 @@ function resetToDefaults() {
   draft.dark_bg_color = DEFAULT_UI_PREFERENCES.dark_bg_color;
   draft.dark_card_color = DEFAULT_UI_PREFERENCES.dark_card_color;
   draft.card_opacity = DEFAULT_UI_PREFERENCES.card_opacity;
+  draft.tile_opacity = DEFAULT_UI_PREFERENCES.tile_opacity;
+  draft.bars_opacity = DEFAULT_UI_PREFERENCES.bars_opacity;
+  draft.tile_hover_scale = DEFAULT_UI_PREFERENCES.tile_hover_scale;
   draft.light_bg_image = DEFAULT_UI_PREFERENCES.light_bg_image;
   draft.dark_bg_image = DEFAULT_UI_PREFERENCES.dark_bg_image;
   draft.bg_image_opacity = DEFAULT_UI_PREFERENCES.bg_image_opacity;
@@ -875,10 +964,10 @@ async function save() {
         // Ne pas bloquer la fermeture si seule la sauvegarde du thème échoue
       }
     }
-    showToast("Options d'affichage enregistrées.", 'success');
+    showToast(t('display.savedToast'), 'success');
     emit('close');
   } catch (err) {
-    error.value = err.message || "Impossible d'enregistrer les options d'affichage.";
+    error.value = err.message || t('display.saveError');
   } finally {
     saving.value = false;
   }

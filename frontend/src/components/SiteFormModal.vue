@@ -5,8 +5,8 @@
   >
     <div class="w-full max-w-2xl max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
-        <h3 class="text-lg font-semibold text-slate-900 dark:text-white">
-          Nouveau site
+        <h3 class="text-lg font-semibold text-slate-900 dark:text-white truncate">
+          {{ editingSite ? `${$t('common.edit')} — ${editingSite.name}` : $t('sites.formModal.title') }}
         </h3>
         <button
           type="button"
@@ -19,11 +19,15 @@
 
       <div class="p-6 overflow-y-auto">
         <SiteForm
+          :editing-site="editingSite"
           :categories="categories"
           :default-shared="defaultShared"
           :default-rss="defaultRss"
+          :forced-type="forcedType"
           :show-cancel="true"
           :target-user-id="targetUserId"
+          :default-category="defaultCategory"
+          :attach-to-category-id="attachToCategoryId"
           @saved="onSaved"
           @cancel="$emit('close')"
         />
@@ -37,6 +41,10 @@ import { X } from 'lucide-vue-next';
 import SiteForm from './SiteForm.vue';
 
 defineProps({
+  editingSite: {
+    type: Object,
+    default: null
+  },
   categories: {
     type: Array,
     default: () => []
@@ -50,6 +58,18 @@ defineProps({
     default: false
   },
   targetUserId: {
+    type: Number,
+    default: null
+  },
+  forcedType: {
+    type: String,
+    default: null
+  },
+  defaultCategory: {
+    type: Object,
+    default: null
+  },
+  attachToCategoryId: {
     type: Number,
     default: null
   }

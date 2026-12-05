@@ -1,9 +1,9 @@
 <template>
   <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
     <div>
-      <h2 class="text-xl font-bold text-slate-900 dark:text-white">Catégories</h2>
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white">{{ $t('categories.admin.title') }}</h2>
       <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-        Réglez le nom, l’icône, la couleur du cadre et l’âge minimum par défaut des catégories partagées.
+        {{ $t('categories.admin.subtitle') }}
       </p>
     </div>
 
@@ -13,29 +13,29 @@
       @submit.prevent="submit"
     >
       <h3 class="text-sm font-semibold text-slate-900 dark:text-white">
-        {{ editing ? `Modifier « ${editing.name} »` : 'Nouvelle catégorie' }}
+        {{ editing ? $t('categories.admin.editTitle', { name: editing.name }) : $t('categories.admin.newTitle') }}
       </h3>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nom</label>
+          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('categories.admin.nameLabel') }}</label>
           <input
             v-model="form.name"
             type="text"
             required
             maxlength="60"
-            placeholder="ex: Vidéos, Jeux, École..."
+            :placeholder="$t('categories.admin.namePlaceholder')"
             class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
           />
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Icône (emoji)</label>
+          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('categories.admin.iconEmojiLabel') }}</label>
           <input
             v-model="form.icon"
             type="text"
             maxlength="16"
-            placeholder="ex: 🎬"
+            :placeholder="$t('categories.admin.iconEmojiPlaceholder')"
             class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
           />
           <div class="flex flex-wrap gap-1.5 mt-2">
@@ -52,22 +52,22 @@
         </div>
 
         <div v-if="isAdmin">
-          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Âge minimum par défaut</label>
+          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('categories.admin.defaultMinAgeLabel') }}</label>
           <input
             v-model="form.min_age"
             type="number"
             min="0"
             max="99"
-            placeholder="Aucune restriction"
+            :placeholder="$t('categories.admin.noRestrictionPlaceholder')"
             class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
           />
           <p class="text-[0.6875rem] text-slate-500 mt-1">
-            S’applique aux sites de la catégorie dont l’âge minimum n’est pas renseigné.
+            {{ $t('categories.admin.defaultMinAgeHint') }}
           </p>
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Couleur du cadre</label>
+          <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('categories.admin.borderColorLabel') }}</label>
           <div class="flex items-center gap-2">
             <input
               type="color"
@@ -75,14 +75,14 @@
               class="h-10 w-14 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 cursor-pointer"
               @input="form.color = $event.target.value"
             />
-            <span class="text-xs text-slate-500 dark:text-slate-400 font-mono">{{ form.color || 'aucune' }}</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400 font-mono">{{ form.color || $t('common.noneFem') }}</span>
             <button
               v-if="form.color"
               type="button"
               class="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white underline underline-offset-2"
               @click="form.color = ''"
             >
-              Retirer
+              {{ $t('common.remove') }}
             </button>
           </div>
         </div>
@@ -90,7 +90,7 @@
 
       <!-- Aperçu -->
       <div>
-        <div class="text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Aperçu</div>
+        <div class="text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('common.preview') }}</div>
         <div
           class="max-w-xs rounded-2xl bg-white dark:bg-slate-900/75 border overflow-hidden"
           :class="form.color ? '' : 'border-slate-200 dark:border-slate-800'"
@@ -98,7 +98,7 @@
         >
           <div class="px-4 py-3 flex items-center gap-2 bg-slate-50 dark:bg-slate-900/90">
             <span v-if="form.icon" class="text-lg leading-none">{{ form.icon }}</span>
-            <span class="text-base font-semibold text-slate-900 dark:text-white truncate">{{ form.name || 'Nom de la catégorie' }}</span>
+            <span class="text-base font-semibold text-slate-900 dark:text-white truncate">{{ form.name || $t('categories.admin.previewPlaceholder') }}</span>
             <span
               v-if="form.min_age !== '' && form.min_age !== null"
               class="shrink-0 text-[0.6875rem] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
@@ -120,26 +120,26 @@
           class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
           @click="resetForm"
         >
-          Annuler
+          {{ $t('common.cancel') }}
         </button>
         <button
           type="submit"
           :disabled="submitting"
           class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
         >
-          {{ submitting ? 'Enregistrement...' : editing ? 'Mettre à jour' : 'Créer la catégorie' }}
+          {{ submitting ? $t('common.saving') : editing ? $t('common.update') : $t('categories.admin.createSubmit') }}
         </button>
       </div>
     </form>
 
     <!-- Liste -->
-    <div v-if="loading" class="text-sm text-slate-500 dark:text-slate-400">Chargement…</div>
+    <div v-if="loading" class="text-sm text-slate-500 dark:text-slate-400">{{ $t('common.loading') }}</div>
 
     <div
       v-else-if="categories.length === 0"
       class="text-center py-12 px-6 rounded-2xl bg-white/70 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400"
     >
-      Aucune catégorie partagée pour le moment.
+      {{ $t('categories.admin.empty') }}
     </div>
 
     <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -162,8 +162,8 @@
             </span>
           </div>
           <p class="text-xs text-slate-500 mt-0.5">
-            {{ cat.site_count }} site{{ cat.site_count > 1 ? 's' : '' }} ·
-            {{ cat.link_count }} lien{{ cat.link_count > 1 ? 's' : '' }}
+            {{ $t('common.siteCount', { count: cat.site_count }, cat.site_count) }} ·
+            {{ $t('common.linkCount', { count: cat.link_count }, cat.link_count) }}
           </p>
         </div>
 
@@ -174,21 +174,21 @@
               class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 transition-colors"
               @click="startEdit(cat)"
             >
-              Modifier
+              {{ $t('common.edit') }}
             </button>
             <button
               type="button"
               class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-slate-300 dark:border-slate-700 hover:border-rose-500/40 text-xs text-rose-600 dark:text-rose-300 transition-colors"
               @click="removeCategory(cat)"
             >
-              Supprimer
+              {{ $t('common.delete') }}
             </button>
           </template>
           <span
             v-else
             class="text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
           >
-            Partagée
+            {{ $t('common.sharedFem') }}
           </span>
         </div>
       </div>
@@ -198,8 +198,11 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { api } from '../api/client';
 import { store, isAdmin, showToast } from '../stores/app';
+
+const { t } = useI18n();
 
 function canEditCat(cat) {
   if (isAdmin.value) return true;
@@ -231,7 +234,7 @@ async function load() {
     const data = await api.getManagedCategories();
     categories.value = data.categories;
   } catch (err) {
-    showToast(err.message || 'Impossible de charger les catégories.', 'error');
+    showToast(err.message || t('categories.admin.loadError'), 'error');
   } finally {
     loading.value = false;
   }
@@ -274,19 +277,19 @@ async function submit() {
   try {
     if (editing.value) {
       await api.updateCategory(editing.value.id, payload);
-      showToast('Catégorie mise à jour.', 'success');
+      showToast(t('categories.admin.updatedToast'), 'success');
     } else {
       await api.createCategory({
         ...payload,
         is_shared: isAdmin.value,
         tab_id: isAdmin.value ? undefined : store.activeTabId
       });
-      showToast('Catégorie créée.', 'success');
+      showToast(t('categories.admin.createdToast'), 'success');
     }
     resetForm();
     await load();
   } catch (err) {
-    error.value = err.message || 'Erreur lors de l’enregistrement.';
+    error.value = err.message || t('common.saveError');
   } finally {
     submitting.value = false;
   }
@@ -294,17 +297,21 @@ async function submit() {
 
 async function removeCategory(cat) {
   const ok = window.confirm(
-    `Supprimer la catégorie « ${cat.name} » avec ses ${cat.site_count} site(s) et ${cat.link_count} lien(s) ?`
+    t('categories.admin.deleteConfirmWithCounts', {
+      name: cat.name,
+      siteCount: cat.site_count,
+      linkCount: cat.link_count
+    })
   );
   if (!ok) return;
 
   try {
     await api.deleteCategory(cat.id);
     if (editing.value?.id === cat.id) resetForm();
-    showToast('Catégorie supprimée.', 'success');
+    showToast(t('categories.admin.deletedToast'), 'success');
     await load();
   } catch (err) {
-    showToast(err.message || 'Erreur lors de la suppression.', 'error');
+    showToast(err.message || t('common.deleteError'), 'error');
   }
 }
 </script>

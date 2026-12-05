@@ -1,5 +1,6 @@
 import { reactive, computed } from 'vue';
 import { api } from '../api/client';
+import { i18n, getAppLocale, setAppLocale, detectBrowserLocale } from '../i18n';
 
 let toastTimer = null;
 const THEME_STORAGE_KEY = 'starbunch_theme';
@@ -37,6 +38,9 @@ export const DEFAULT_UI_PREFERENCES = {
   dark_bg_color: 'deep_black',
   dark_card_color: 'slate',
   card_opacity: 90,
+  tile_opacity: 100,
+  bars_opacity: 85,
+  tile_hover_scale: 'none',
   light_bg_image: null,
   dark_bg_image: null,
   bg_image_opacity: 100,
@@ -63,6 +67,26 @@ function normalizeCardOpacity(value, fallback) {
   if (!Number.isFinite(n)) return fallback;
   return Math.min(100, Math.max(20, Math.round(n)));
 }
+
+function normalizeTileOpacity(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(100, Math.max(0, Math.round(n)));
+}
+
+function normalizeBarsOpacity(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(100, Math.max(0, Math.round(n)));
+}
+
+const TILE_HOVER_SCALE_MAP = {
+  none: { mini: '1', small: '1', normal: '1', large: '1', xlarge: '1' },
+  light: { mini: '1.07', small: '1.035', normal: '1.02', large: '1.018', xlarge: '1.015' },
+  normal: { mini: '1.14', small: '1.07', normal: '1.035', large: '1.03', xlarge: '1.025' }
+};
 
 function normalizeBgImageFilename(value) {
   if (!value || typeof value !== 'string') return null;
@@ -110,6 +134,11 @@ export function normalizeUiPreferences(raw) {
       ? src.dark_card_color
       : DEFAULT_UI_PREFERENCES.dark_card_color,
     card_opacity: normalizeCardOpacity(src.card_opacity, DEFAULT_UI_PREFERENCES.card_opacity),
+    tile_opacity: normalizeTileOpacity(src.tile_opacity, DEFAULT_UI_PREFERENCES.tile_opacity),
+    bars_opacity: normalizeBarsOpacity(src.bars_opacity, DEFAULT_UI_PREFERENCES.bars_opacity),
+    tile_hover_scale: TILE_HOVER_SCALE_MAP[src.tile_hover_scale]
+      ? src.tile_hover_scale
+      : DEFAULT_UI_PREFERENCES.tile_hover_scale,
     light_bg_image: normalizeBgImageFilename(src.light_bg_image),
     dark_bg_image: normalizeBgImageFilename(src.dark_bg_image),
     bg_image_opacity: normalizeBgImageOpacity(src.bg_image_opacity, DEFAULT_UI_PREFERENCES.bg_image_opacity),
@@ -142,6 +171,7 @@ export const store = reactive({
   editMode: false,
   view: 'home',
   theme: readStoredTheme(),
+  language: getAppLocale(),
   uiPreferences: { ...DEFAULT_UI_PREFERENCES },
   toast: null
 });
@@ -159,6 +189,18 @@ export function applyUiPreferences(prefs) {
     rootStyle.setProperty('--sb-light-card-rgb', LIGHT_COLOR_MAP[normalized.light_card_color].rgb);
     rootStyle.setProperty('--sb-dark-card-rgb', DARK_COLOR_MAP[normalized.dark_card_color].rgb);
     rootStyle.setProperty('--sb-card-opacity', (normalized.card_opacity / 100).toFixed(2));
+    rootStyle.setProperty('--sb-tile-opacity', (normalized.tile_opacity / 100).toFixed(2));
+    rootStyle.setProperty('--sb-bars-opacity', (normalized.bars_opacity / 100).toFixed(2));
+    rootStyle.setProperty(
+      '--sb-tile-hover-opacity',
+      Math.min(1, normalized.tile_opacity / 100 + 0.12).toFixed(2)
+    );
+    const hoverScales = TILE_HOVER_SCALE_MAP[normalized.tile_hover_scale] || TILE_HOVER_SCALE_MAP.none;
+    rootStyle.setProperty('--sb-tile-hover-scale-mini', hoverScales.mini);
+    rootStyle.setProperty('--sb-tile-hover-scale-small', hoverScales.small);
+    rootStyle.setProperty('--sb-tile-hover-scale-normal', hoverScales.normal);
+    rootStyle.setProperty('--sb-tile-hover-scale-large', hoverScales.large);
+    rootStyle.setProperty('--sb-tile-hover-scale-xlarge', hoverScales.xlarge);
     rootStyle.setProperty(
       '--sb-light-bg-image',
       normalized.light_bg_image ? `url('/api/media/backgrounds/${normalized.light_bg_image}')` : 'none'
@@ -224,6 +266,26 @@ export async function toggleTheme() {
   }
 }
 
+export function applyLanguage(nextLang) {
+  const normalized = setAppLocale(nextLang);
+  store.language = normalized;
+  return normalized;
+}
+
+export async function changeLanguage(nextLang) {
+  const normalized = applyLanguage(nextLang);
+  if (store.user) {
+    try {
+      const res = await api.updateMyPreferences({ language: normalized });
+      if (res?.user) {
+        store.user = res.user;
+      }
+    } catch {
+      // Ne pas bloquer le changement visuel local si la sauvegarde échoue
+    }
+  }
+}
+
 export const isAdmin = computed(() => store.user?.role === 'admin');
 
 export const activeProfile = computed(() => {
@@ -273,6 +335,7 @@ export async function initApp() {
 
     if (store.user) {
       applyTheme(store.user.theme || 'dark');
+      applyLanguage(store.user.language || detectBrowserLocale());
       applyUiPreferences(store.user.ui_preferences);
       store.activeProfileId = store.user.id;
       if (store.user.role === 'admin') {
@@ -282,7 +345,7 @@ export async function initApp() {
       await Promise.all([loadCategories(), loadSearchBoxes(), loadRssCards(), loadWidgets(), loadLanguageTags()]);
     }
   } catch (err) {
-    showToast(err.message || 'Impossible de contacter le serveur.', 'error');
+    showToast(err.message || i18n.global.t('errors.serverUnreachable'), 'error');
   } finally {
     store.loading = false;
   }
@@ -332,7 +395,7 @@ export async function loadCategories() {
     const data = await api.getCategories(targetId, store.activeTabId);
     store.categories = data.categories;
   } catch (err) {
-    showToast(err.message || 'Erreur lors du chargement des liens.', 'error');
+    showToast(err.message || i18n.global.t('errors.loadLinksFailed'), 'error');
   } finally {
     store.loadingCategories = false;
   }
@@ -394,6 +457,7 @@ export async function handleAuthSuccess(user) {
   store.needsSetup = false;
   store.user = user;
   applyTheme(user.theme || 'dark');
+  applyLanguage(user.language || detectBrowserLocale());
   applyUiPreferences(user.ui_preferences);
   store.activeProfileId = user.id;
   store.activeTabId = null;

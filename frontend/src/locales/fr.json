@@ -1,0 +1,919 @@
+{
+  "app": {
+    "loading": "Chargement de Starbunch...",
+    "viewingProfilePrefix": "Vous consultez la page de",
+    "lockedProfileAdminNote": "(profil verrouillé — éditable par vous en tant qu’admin)",
+    "backToMyPage": "Revenir à ma page",
+    "editModeActive": "Mode édition actif",
+    "editModeHint": "Glissez-déposez les catégories, liens ou sites pour les réorganiser, ou masquez des catégories.",
+    "exitEditMode": "Quitter le mode édition"
+  },
+  "auth": {
+    "login": {
+      "subtitle": "Connectez-vous à votre espace familial",
+      "username": "Identifiant",
+      "usernamePlaceholder": "Votre identifiant",
+      "password": "Mot de passe",
+      "submit": "Se connecter",
+      "submitting": "Connexion...",
+      "invalidCredentials": "Identifiant ou mot de passe incorrect."
+    },
+    "setup": {
+      "title": "Bienvenue sur Starbunch",
+      "subtitle": "Créez le premier compte {role} pour initialiser votre startpage familiale.",
+      "adminRole": "administrateur",
+      "username": "Identifiant de connexion",
+      "usernamePlaceholder": "ex: alex",
+      "displayName": "Prénom / Nom affiché",
+      "displayNamePlaceholder": "ex: Alex",
+      "password": "Mot de passe",
+      "passwordPlaceholder": "Minimum 4 caractères",
+      "confirmPassword": "Confirmer le mot de passe",
+      "confirmPasswordPlaceholder": "Répétez le mot de passe",
+      "submit": "Créer le compte administrateur",
+      "submitting": "Création en cours...",
+      "passwordMismatch": "Les mots de passe ne correspondent pas.",
+      "success": "Compte administrateur créé avec succès !",
+      "error": "Erreur lors de la création du compte."
+    }
+  },
+  "topbar": {
+    "connectedAs": "Connecté :",
+    "profile": "Profil :",
+    "lockedTag": "verrouillé",
+    "meTag": "moi",
+    "addCard": "Ajouter une carte",
+    "displayOptions": "Options d'affichage",
+    "edit": "Éditer",
+    "done": "Terminer",
+    "finishEdit": "Terminer l’édition",
+    "home": "Accueil",
+    "logout": "Se déconnecter",
+    "logoutShort": "Quitter"
+  },
+  "theme": {
+    "light": "Clair",
+    "dark": "Sombre",
+    "switchToLight": "Passer au thème clair",
+    "switchToDark": "Passer au thème sombre"
+  },
+  "errors": {
+    "serverUnreachable": "Impossible de contacter le serveur.",
+    "loadLinksFailed": "Erreur lors du chargement des liens.",
+    "serverStatus": "Erreur serveur ({status})"
+  },
+  "common": {
+    "language": "Langue",
+    "add": "Ajouter",
+    "adding": "Ajout...",
+    "all": "Tout",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "create": "Créer",
+    "creating": "Création...",
+    "delete": "Supprimer",
+    "deleteError": "Erreur lors de la suppression.",
+    "edit": "Modifier",
+    "export": "Exporter",
+    "import": "Importer",
+    "linkCount": "{count} lien | {count} liens",
+    "loading": "Chargement…",
+    "noChanges": "Aucun changement",
+    "none": "aucun",
+    "noneFem": "aucune",
+    "preview": "Aperçu",
+    "private": "Privé",
+    "remove": "Retirer",
+    "retry": "Réessayer",
+    "rss": "RSS",
+    "rssFeed": "Flux RSS",
+    "save": "Enregistrer",
+    "saveError": "Erreur lors de l’enregistrement.",
+    "saving": "Enregistrement...",
+    "searchEngine": "Moteur de recherche",
+    "selectAll": "Tout cocher",
+    "shared": "Partagé",
+    "sharedFem": "Partagée",
+    "siteCount": "{count} site | {count} sites",
+    "uncategorized": "Sans catégorie",
+    "unselectAll": "Tout décocher",
+    "update": "Mettre à jour",
+    "updateError": "Erreur lors de la mise à jour."
+  },
+  "tabs": {
+    "newTab": "Nouvel onglet",
+    "sidebar": {
+      "showBar": "Afficher la barre des onglets",
+      "expandBar": "Déplier la barre",
+      "collapseBar": "Replier la barre",
+      "moveUp": "Monter l'onglet",
+      "moveDown": "Descendre l'onglet",
+      "editTab": "Modifier l'onglet",
+      "contents": "Contenus",
+      "admin": "Administration"
+    },
+    "modal": {
+      "editTitle": "Modifier « {name} »",
+      "subtitle": "Choisissez le nom et une icône Lucide pour cet onglet.",
+      "nameLabel": "Nom de l'onglet",
+      "namePlaceholder": "ex: Travail, Loisirs, Veille...",
+      "iconLabel": "Icône (nom Lucide)",
+      "iconPlaceholder": "ex: Home, Briefcase, Gamepad2...",
+      "iconHint": "Saisissez un nom d'icône Lucide (ex: {home}, {code}) ou choisissez ci-dessous :",
+      "confirmDelete": "Supprimer l'onglet « {name} » et toutes ses cartes ?"
+    },
+    "toast": {
+      "created": "Onglet « {name} » créé.",
+      "updated": "Onglet modifié.",
+      "deleted": "Onglet « {name} » supprimé."
+    },
+    "errors": {
+      "reorderFailed": "Impossible de réordonner les onglets.",
+      "nameRequired": "Veuillez saisir un nom d'onglet.",
+      "saveFailed": "Impossible d'enregistrer l'onglet.",
+      "deleteFailed": "Impossible de supprimer l'onglet."
+    }
+  },
+  "cards": {
+    "addModal": {
+      "backToTypes": "Retour au choix du type de carte",
+      "types": {
+        "links": {
+          "label": "Liens",
+          "description": "Créez une carte personnalisée avec une sélection de sites."
+        },
+        "category": {
+          "label": "Catégorie",
+          "description": "Ajoutez une catégorie existante du catalogue à votre page."
+        },
+        "searchBox": {
+          "label": "Boîte de recherche",
+          "description": "Ajoutez une barre de recherche liée à un moteur."
+        },
+        "rss": {
+          "label": "Flux RSS",
+          "description": "Suivez les derniers articles d’un flux RSS dans une carte."
+        },
+        "clock": {
+          "label": "Widget Horloge",
+          "description": "Horloge digitale ou analogique avec date et secondes."
+        },
+        "weather": {
+          "label": "Widget Météo",
+          "description": "Température actuelle et prévisions pour la ville de votre choix."
+        }
+      },
+      "headers": {
+        "default": {
+          "title": "Ajouter une carte",
+          "subtitle": "Choisissez le type de carte à ajouter sur votre page."
+        },
+        "links": {
+          "title": "Nouvelle carte de liens",
+          "subtitle": "Nommez votre carte et sélectionnez les sites à y inclure."
+        },
+        "category": {
+          "title": "Ajouter une catégorie",
+          "subtitle": "Choisissez une catégorie du catalogue à afficher sur votre page."
+        },
+        "searchBox": {
+          "title": "Ajouter une boîte de recherche",
+          "subtitle": "Choisissez un moteur de recherche à ajouter sur votre page."
+        },
+        "rss": {
+          "title": "Ajouter un flux RSS",
+          "subtitle": "Choisissez un flux RSS à afficher dans une carte dédiée."
+        },
+        "clock": {
+          "title": "Ajouter un widget Horloge",
+          "subtitle": "Personnalisez le format, la date et les secondes."
+        },
+        "weather": {
+          "title": "Ajouter un widget Météo",
+          "subtitle": "Choisissez une ville et les options d’affichage."
+        }
+      },
+      "links": {
+        "nameLabel": "Nom de la carte",
+        "namePlaceholder": "ex: Mes favoris, École, Jeux...",
+        "iconLabel": "Icône (emoji / Lucide)",
+        "iconPlaceholder": "ex: ⭐ ou Star",
+        "allCategories": "Toutes les catégories",
+        "filterSitesPlaceholder": "Filtrer les sites...",
+        "newSite": "Nouveau site",
+        "loadingSites": "Chargement des sites…",
+        "noMatchingSites": "Aucun site disponible pour ces critères.",
+        "selectionCount": "{selected} site(s) sélectionné(s) · {shown} affiché(s)",
+        "createCard": "Créer la carte"
+      },
+      "category": {
+        "filterPlaceholder": "Filtrer les catégories...",
+        "loading": "Chargement des catégories disponibles...",
+        "empty": "Aucune catégorie disponible.",
+        "minAge": "Âge minimum : {age}+"
+      },
+      "searchBox": {
+        "loading": "Chargement des moteurs disponibles...",
+        "empty": "Aucun moteur de recherche disponible pour ce profil.",
+        "emptyAdminHint": "Ajoutez-en dans Admin → Recherche."
+      },
+      "rss": {
+        "filterPlaceholder": "Filtrer les flux RSS...",
+        "newFeed": "Nouveau flux RSS",
+        "loading": "Chargement des flux RSS disponibles...",
+        "empty": "Aucun flux RSS disponible pour ce profil."
+      },
+      "widget": {
+        "addWidget": "Ajouter le widget"
+      },
+      "toast": {
+        "cardCreated": "Carte créée.",
+        "categoryAdded": "Catégorie \"{name}\" ajoutée à votre page.",
+        "searchBoxAdded": "Boîte de recherche \"{name}\" ajoutée.",
+        "rssCardAdded": "Carte RSS \"{name}\" ajoutée.",
+        "clockWidgetAdded": "Widget Horloge ajouté.",
+        "weatherWidgetAdded": "Widget Météo ajouté."
+      },
+      "errors": {
+        "loadDataFailed": "Impossible de charger les données.",
+        "loadEnginesFailed": "Impossible de charger les moteurs de recherche.",
+        "loadFeedsFailed": "Impossible de charger les flux RSS.",
+        "cardNameRequired": "Veuillez saisir un nom pour la carte.",
+        "createCardFailed": "Erreur lors de la création de la carte.",
+        "addCategoryFailed": "Impossible d’ajouter cette catégorie.",
+        "addSearchBoxFailed": "Impossible d’ajouter la boîte de recherche.",
+        "addRssCardFailed": "Impossible d’ajouter la carte RSS.",
+        "addWidgetFailed": "Impossible d’ajouter le widget."
+      }
+    }
+  },
+  "widgets": {
+    "form": {
+      "titleLabel": "Titre de la carte (optionnel)"
+    },
+    "modal": {
+      "configureClock": "Configurer l’horloge",
+      "configureWeather": "Configurer la météo",
+      "subtitle": "Modifiez les options d'affichage du widget.",
+      "toast": {
+        "updated": "Widget mis à jour."
+      },
+      "errors": {
+        "updateFailed": "Impossible de mettre à jour le widget."
+      }
+    },
+    "clock": {
+      "defaultTitle": "Horloge",
+      "displayFormat": "Format d'affichage",
+      "formats": {
+        "digital": "Digital",
+        "analog": "Analogique"
+      },
+      "showSeconds": "Afficher les secondes",
+      "showDate": "Afficher la date",
+      "dateFormat": "Format de la date",
+      "dateFormats": {
+        "short": "Court (ex : 04/12/2026)",
+        "medium": "Moyen (ex : ven. 4 déc. 2026)",
+        "long": "Long (ex : vendredi 4 décembre 2026)"
+      },
+      "timezone": "Fuseau horaire",
+      "timezoneAuto": "Automatique (heure locale du navigateur)",
+      "timezones": {
+        "europeParis": "Europe / Paris",
+        "europeLondon": "Europe / Londres",
+        "americaNewYork": "Amérique / New York",
+        "americaMontreal": "Amérique / Montréal",
+        "americaLosAngeles": "Amérique / Los Angeles",
+        "asiaTokyo": "Asie / Tokyo"
+      }
+    },
+    "weather": {
+      "defaultTitle": "Météo",
+      "loading": "Chargement de la météo...",
+      "refresh": "Actualiser la météo",
+      "feelsLike": "Ress. {temp}°",
+      "todayShort": "Auj.",
+      "conditions": {
+        "clearDay": "Ciel dégagé",
+        "clearNight": "Nuit claire",
+        "partlyCloudy": "Partiellement nuageux",
+        "overcast": "Couvert",
+        "fog": "Brouillard",
+        "drizzle": "Bruine",
+        "rain": "Pluie",
+        "snow": "Neige",
+        "thunderstorm": "Orage",
+        "variable": "Variable"
+      },
+      "cityLabel": "Ville",
+      "cityPlaceholder": "Rechercher une ville (ex : Paris, Lyon, Montréal...)",
+      "searching": "Recherche...",
+      "displayModeLabel": "Affichage",
+      "displayModes": {
+        "current": "Météo actuelle uniquement",
+        "forecast": "Actuelle + Prévisions"
+      },
+      "unitLabel": "Unité",
+      "units": {
+        "celsius": "Celsius (°C, km/h)",
+        "fahrenheit": "Fahrenheit (°F, mph)"
+      },
+      "forecastDaysLabel": "Nombre de jours de prévisions",
+      "daysCount": "{count} jours",
+      "showDetails": "Afficher ressenti, humidité et vent",
+      "errors": {
+        "loadFailed": "Impossible de charger la météo.",
+        "cityRequired": "Veuillez sélectionner une ville.",
+        "citySearchFailed": "Impossible de rechercher la ville."
+      }
+    }
+  },
+  "grid": {
+    "emptyTitle": "Aucune carte pour le moment",
+    "emptyHintEditable": "Commencez par ajouter une carte personnalisée ou une catégorie existante.",
+    "emptyHintReadonly": "Votre administrateur n’a pas encore ajouté de cartes à ce profil.",
+    "addCard": "Ajouter une carte",
+    "moveCardUp": "Monter la carte",
+    "moveCardDown": "Descendre la carte",
+    "clickToEditOrder": "Cliquer pour saisir l'ordre",
+    "cardOptions": "Options de la carte",
+    "widgetOptions": "Options du widget",
+    "searchPlaceholder": "Rechercher...",
+    "searchButton": "Rechercher",
+    "refreshRss": "Actualiser le flux RSS",
+    "rssLoading": "Chargement des articles...",
+    "rssEmpty": "Aucun article disponible dans ce flux.",
+    "widgetClockDefault": "Horloge",
+    "widgetWeatherDefault": "Météo",
+    "emptyCategoryEditable": "Glissez un lien ici ou cliquez sur \"+ Lien\"",
+    "emptyCategoryShared": "Cliquez sur \"+\" pour choisir les sites à afficher",
+    "emptyCategoryReadonly": "Aucun lien dans cette catégorie",
+    "changeTileSize": "Changer la taille de la tuile",
+    "editLink": "Modifier le lien",
+    "deleteLink": "Supprimer le lien",
+    "dragToReorder": "Glisser pour réordonner",
+    "dragToReorderTab": "Glisser pour réordonner l'onglet",
+    "tabBadge": "Onglet",
+    "switchToTab": "Basculer vers l'onglet",
+    "dragToReorderSite": "Glisser pour réordonner le site",
+    "dragToMoveLink": "Glisser pour déplacer le lien",
+    "minAgeTitle": "Âge minimum : {age} ans",
+    "noDescription": "Aucune description",
+    "screenshotAlt": "Screenshot {title}",
+    "noScreenshot": "Aucun screenshot disponible",
+    "enlargeScreenshot": "Agrandir le screenshot",
+    "enlarge": "Agrandir",
+    "sizeMenuCategoryTitle": "Taille pour toute la catégorie",
+    "sizeMenuItemTitle": "Taille de la tuile",
+    "untitled": "Sans nom",
+    "goToTab": "Aller à l'onglet « {name} »",
+    "confirmDeleteCategory": "Supprimer la catégorie \"{name}\" et tous ses liens ({count}) ?",
+    "confirmDeleteLink": "Supprimer le lien \"{title}\" ?",
+    "cardType": {
+      "category": "Catégorie",
+      "links": "Liens",
+      "searchBox": "Boîte de recherche",
+      "searchDefaultName": "Recherche",
+      "rss": "Flux RSS",
+      "widgetClock": "Widget Horloge",
+      "widgetWeather": "Widget Météo"
+    },
+    "tileSize": {
+      "miniLabel": "Mini",
+      "miniHint": "Icône seule",
+      "smallLabel": "Petit",
+      "smallHint": "2 par ligne",
+      "normalLabel": "Normal",
+      "normalHint": "Icône + URL",
+      "largeLabel": "Large",
+      "largeHint": "Icône ×2 + desc.",
+      "xlargeLabel": "Extra-large",
+      "xlargeHint": "+ Screenshot"
+    },
+    "menu": {
+      "contentSection": "Contenu",
+      "configureWidget": "Configurer le widget",
+      "selectContent": "Choix du contenu",
+      "addLink": "Ajouter un lien",
+      "editCategory": "Modifier la catégorie",
+      "rssItemCount": "Nombre d'articles ({count})",
+      "articlesCount": "{count} articles",
+      "customCount": "Perso (1-30)",
+      "appearanceSection": "Apparence",
+      "tileSize": "Format des tuiles",
+      "hideHeader": "Masquer l'en-tête",
+      "width": "Largeur",
+      "height": "Hauteur",
+      "heightNormal": "Normal",
+      "heightLarge": "Grand",
+      "heightAuto": "Auto",
+      "columnsCount": "{count} colonne | {count} colonnes",
+      "organizationSection": "Organisation",
+      "duplicate": "Dupliquer",
+      "moveTo": "Déplacer vers...",
+      "removeFromTab": "Retirer de l’onglet"
+    },
+    "toast": {
+      "searchBoxRemoved": "Boîte de recherche \"{name}\" supprimée.",
+      "widgetRemoved": "Widget supprimé.",
+      "rssCardRemoved": "Carte RSS \"{name}\" supprimée.",
+      "cardRemoved": "Carte \"{name}\" retirée de la page.",
+      "cardDuplicated": "Carte dupliquée.",
+      "cardMoved": "Carte déplacée vers « {tab} ».",
+      "categoryDeleted": "Catégorie supprimée.",
+      "linkDeleted": "Lien supprimé."
+    },
+    "errors": {
+      "reorderCards": "Impossible de réorganiser les cartes.",
+      "removeSearchBox": "Impossible de supprimer la boîte de recherche.",
+      "loadRss": "Impossible de charger le flux RSS.",
+      "removeWidget": "Impossible de supprimer le widget.",
+      "removeRssCard": "Impossible de supprimer la carte RSS.",
+      "updateSize": "Impossible de modifier la taille.",
+      "updateMinimalMode": "Impossible de modifier le mode minimal.",
+      "updateWidth": "Impossible de modifier la largeur.",
+      "updateHeight": "Impossible de modifier la hauteur.",
+      "updateRssMaxItems": "Impossible de modifier le nombre d’articles.",
+      "removeCard": "Impossible de retirer cette carte.",
+      "duplicateCard": "Impossible de dupliquer cette carte.",
+      "moveCard": "Impossible de déplacer cette carte.",
+      "updateTileSize": "Impossible de modifier la taille de la tuile.",
+      "delete": "Erreur lors de la suppression.",
+      "reorderCategories": "Impossible de réordonner les catégories.",
+      "reorderSites": "Impossible de réordonner les sites.",
+      "reorderTabs": "Impossible de réordonner les onglets.",
+      "moveLink": "Impossible de déplacer le lien."
+    }
+  },
+  "categories": {
+    "modal": {
+      "editTitle": "Modifier la catégorie",
+      "createTitle": "Nouvelle catégorie",
+      "nameLabel": "Nom de la catégorie",
+      "namePlaceholder": "ex: Homelab, École, Divertissement...",
+      "iconLabel": "Icône (emoji ou nom Lucide)",
+      "iconPlaceholder": "ex: 🏠 ou Gamepad2",
+      "sharedLabel": "Catégorie partagée avec toute la famille",
+      "sharedHint": "Visible sur tous les profils (modifiable uniquement par les administrateurs).",
+      "updated": "Catégorie mise à jour.",
+      "created": "Catégorie créée.",
+      "saveError": "Erreur lors de l’enregistrement."
+    },
+    "picker": {
+      "primaryActive": "Catégorie principale (cliquer pour retirer)",
+      "setPrimary": "Définir comme catégorie principale",
+      "removeTag": "Retirer cette catégorie",
+      "placeholder": "Ajouter une catégorie...",
+      "siteCount": "{count} site | {count} sites",
+      "createQuery": "+ Créer « {name} »",
+      "primaryHintPrefix": "Cliquez sur",
+      "primaryHintSuffix": "pour définir la catégorie principale. Vous pouvez associer plusieurs catégories."
+    },
+    "admin": {
+      "title": "Catégories partagées",
+      "subtitle": "Gérez les catégories familiales et leur âge minimum par défaut.",
+      "empty": "Aucune catégorie partagée pour le moment.",
+      "newTitle": "Nouvelle catégorie",
+      "editTitle": "Modifier « {name} »",
+      "nameLabel": "Nom",
+      "namePlaceholder": "ex: Vidéos, Jeux, École...",
+      "iconEmojiLabel": "Icône (emoji ou nom Lucide)",
+      "iconEmojiPlaceholder": "ex: 🎬 ou Film",
+      "defaultMinAgeLabel": "Âge minimum par défaut",
+      "noRestrictionPlaceholder": "Aucune restriction",
+      "defaultMinAgeHint": "S’applique aux sites de la catégorie dont l’âge minimum n’est pas renseigné.",
+      "borderColorLabel": "Couleur du cadre",
+      "previewPlaceholder": "Nom de la catégorie",
+      "createSubmit": "Créer la catégorie",
+      "loadError": "Impossible de charger les catégories.",
+      "createdToast": "Catégorie créée.",
+      "updatedToast": "Catégorie mise à jour.",
+      "deletedToast": "Catégorie supprimée.",
+      "deleteConfirmWithCounts": "Supprimer la catégorie « {name} » ({siteCount} site(s), {linkCount} lien(s)) ?"
+    }
+  },
+  "links": {
+    "modal": {
+      "editTitle": "Modifier le lien",
+      "createTitle": "Ajouter un lien",
+      "titleLabel": "Titre",
+      "titlePlaceholder": "ex: Dockge, Wikipédia, YouTube...",
+      "urlLabel": "URL",
+      "urlPlaceholder": "https://exemple.com ou http://192.168.1.105:5001",
+      "categoriesLabel": "Catégories",
+      "languagesLabel": "Langues",
+      "refreshFavicon": "Retélécharger le favicon dans le cache local",
+      "categoryRequired": "Veuillez sélectionner au moins une catégorie.",
+      "updated": "Lien mis à jour.",
+      "created": "Lien ajouté.",
+      "saveError": "Erreur lors de l’enregistrement du lien."
+    }
+  },
+  "rss": {
+    "modal": {
+      "title": "Ajouter un flux RSS",
+      "subtitle": "Choisissez un flux RSS à afficher dans une carte dédiée sur votre page.",
+      "filterPlaceholder": "Filtrer les flux RSS...",
+      "newFeed": "Nouveau flux RSS",
+      "loading": "Chargement des flux RSS disponibles...",
+      "empty": "Aucun flux RSS disponible pour ce profil.",
+      "loadError": "Impossible de charger les flux RSS.",
+      "added": "Carte RSS \"{name}\" ajoutée.",
+      "addError": "Impossible d’ajouter la carte RSS."
+    }
+  },
+  "searchBox": {
+    "modal": {
+      "title": "Ajouter une boîte de recherche",
+      "subtitle": "Choisissez un moteur de recherche à ajouter sur votre page.",
+      "loading": "Chargement des moteurs disponibles...",
+      "empty": "Aucun moteur de recherche disponible pour ce profil.",
+      "emptyAdminHint": "Ajoutez-en dans Admin → Recherche.",
+      "loadError": "Impossible de charger les moteurs de recherche.",
+      "added": "Boîte de recherche \"{name}\" ajoutée.",
+      "addError": "Impossible d’ajouter la boîte de recherche."
+    }
+  },
+  "languages": {
+    "picker": {
+      "otherPlaceholder": "Autre code (ex: pl, sv, pt-br)",
+      "addCustom": "+ Ajouter"
+    }
+  },
+  "admin": {
+    "title": "Administration",
+    "subtitle": "Gérez les membres de la famille, leurs droits et les langues de contenu.",
+    "tabs": {
+      "members": "Membres",
+      "settings": "Langues"
+    },
+    "membersCount": "Membres ({count})",
+    "newMemberButton": "Nouveau membre",
+    "roles": {
+      "admin": "Administrateur",
+      "adminShort": "Admin",
+      "user": "Membre",
+      "userShort": "Membre"
+    },
+    "badges": {
+      "locked": "Verrouillé",
+      "parentalControl": "Contrôle parental"
+    },
+    "actions": {
+      "viewPage": "Voir sa page",
+      "importExport": "Importer / Exporter",
+      "lock": "Verrouiller le profil",
+      "unlock": "Déverrouiller le profil"
+    },
+    "form": {
+      "addTitle": "Nouveau membre",
+      "editTitle": "Modifier {name}",
+      "cancelEdit": "Annuler l’édition",
+      "usernameLabel": "Identifiant",
+      "usernamePlaceholder": "ex: emma",
+      "displayNameLabel": "Nom affiché",
+      "displayNamePlaceholder": "ex: Emma",
+      "roleLabel": "Rôle",
+      "passwordLabel": "Mot de passe",
+      "passwordPlaceholder": "Minimum 4 caractères",
+      "newPasswordLabel": "Nouveau mot de passe (optionnel)",
+      "newPasswordPlaceholder": "Laisser vide pour ne pas changer",
+      "birthDateLabel": "Date de naissance (optionnel)",
+      "birthDateHint": "Sert au filtrage par âge. Laissez vide pour un accès adulte.",
+      "isLockedLabel": "Verrouiller le profil (empêche de modifier les cartes et la mise en page)",
+      "parentalControlLabel": "Contrôle parental (masque la gestion du catalogue)",
+      "createSubmit": "Créer le membre"
+    },
+    "languages": {
+      "titleCount": "Langues de contenu ({count})",
+      "empty": "Aucune étiquette de langue définie.",
+      "createTitle": "Ajouter une étiquette de langue",
+      "codeLabel": "Code",
+      "codePlaceholder": "ex: pt-br",
+      "nameLabel": "Nom",
+      "namePlaceholder": "ex: Português (Brasil)",
+      "createSubmit": "Ajouter la langue",
+      "creating": "Ajout...",
+      "deleteTooltip": "Supprimer {name}",
+      "deleteConfirm": "Supprimer l’étiquette de langue {code} ({name}) ?",
+      "invalidCodeError": "Code langue invalide (2 à 5 lettres, ex: fr, pt-br).",
+      "nameRequiredError": "Veuillez saisir un nom de langue.",
+      "createError": "Impossible d’ajouter l’étiquette de langue.",
+      "createdToast": "Étiquette de langue ajoutée.",
+      "deletedToast": "Étiquette de langue supprimée."
+    },
+    "lockedToast": "Profil de {name} verrouillé.",
+    "unlockedToast": "Profil de {name} déverrouillé.",
+    "userCreatedToast": "Membre créé.",
+    "userUpdatedToast": "Membre mis à jour.",
+    "userDeletedToast": "Membre supprimé.",
+    "deleteUserConfirm": "Supprimer le membre « {name} » et toutes ses données personnelles ?",
+    "importSummaryCreated": "{count} site créé | {count} sites créés",
+    "importSummaryUpdated": "{count} site fusionné | {count} sites fusionnés",
+    "importSummarySkipped": "{count} doublon ignoré | {count} doublons ignorés",
+    "importSummaryLayout": "mise en page importée",
+    "importFinishedToast": "Import terminé : {summary}."
+  },
+  "display": {
+    "title": "Options d’affichage",
+    "subtitle": "Personnalisez l’apparence, les couleurs, les formes et la mise en page.",
+    "tabs": {
+      "colors": "Couleurs",
+      "shapes": "Formes & Texte",
+      "layout": "Disposition"
+    },
+    "editingTheme": "Édition du thème :",
+    "lightTheme": "Clair",
+    "darkTheme": "Sombre",
+    "themeSpecificHint": "Les couleurs et le motif de fond sont enregistrés séparément pour les thèmes clair et sombre.",
+    "backgroundLabel": "Fond de page",
+    "cardBackgroundLabel": "Cartes",
+    "cardOpacityLabel": "Opacité des cartes",
+    "cardOpacityHint": "Une opacité réduite laisse apparaître le motif de fond.",
+    "tileOpacityLabel": "Opacité des tuiles",
+    "tileOpacityHint": "Contrôle la transparence du fond des tuiles dans les cartes.",
+    "barsOpacityLabel": "Opacité des barres",
+    "barsOpacityHint": "Contrôle la transparence de la barre supérieure et de la barre latérale.",
+    "opacityCards": "Cartes",
+    "opacityTiles": "Tuiles",
+    "opacityBars": "Barres",
+    "bgPatternFormats": "Motif répétable (PNG, JPEG, WebP, GIF)",
+    "bgPatternLight": "Motif de thème Clair",
+    "bgPatternDark": "Motif de thème Sombre",
+    "uploading": "Envoi...",
+    "loadingImages": "Chargement des images...",
+    "noImages": "Aucune image de fond importée pour le moment.",
+    "selectBgTitle": "Sélectionner cette image",
+    "deleteBgTitle": "Supprimer cette image",
+    "opacity": "Opacité",
+    "scale": "Échelle",
+    "radiusStyle": "Arrondis des bordures",
+    "radiusStyleHint": "Choisissez un préréglage ou personnalisez chaque élément.",
+    "customizeEachElement": "Personnaliser chaque élément",
+    "textSize": "Taille du texte",
+    "textSizeHint": "Ajuste l’échelle de la police de l’interface.",
+    "decreaseTextSize": "Réduire la taille du texte",
+    "increaseTextSize": "Agrandir la taille du texte",
+    "leftSidebar": "Barre latérale gauche",
+    "leftSidebarHint": "Contrôle l’affichage de la barre des onglets.",
+    "topBar": "Barre supérieure",
+    "showTopbarLabels": "Afficher le texte des boutons",
+    "showTopbarLabelsHint": "Décochez pour une barre compacte avec icônes seules.",
+    "tileHoverScaleLabel": "Grossissement des tuiles au survol",
+    "tileHoverScaleHint": "Agrandit légèrement les tuiles lorsque le curseur passe dessus.",
+    "tileHoverScales": {
+      "none": "Désactivé",
+      "light": "Léger",
+      "normal": "Normal"
+    },
+    "reset": "Réinitialiser",
+    "confirmReset": "Confirmer la réinitialisation ?",
+    "savedToast": "Options d’affichage enregistrées.",
+    "saveError": "Impossible d’enregistrer les options d’affichage.",
+    "imageTooLarge": "L’image est trop volumineuse (max 4 Mo).",
+    "readFileError": "Impossible de lire le fichier.",
+    "uploadError": "Impossible d’envoyer l’image.",
+    "deleteError": "Impossible de supprimer l’image.",
+    "colors": {
+      "pure_white": "Blanc pur",
+      "pearl_gray": "Gris perle",
+      "cream": "Crème",
+      "ice_blue": "Bleu glacier",
+      "pale_sage": "Vert sauge très pâle",
+      "powder_pink": "Rose poudré",
+      "slate": "Ardoise",
+      "deep_black": "Noir profond",
+      "midnight_blue": "Bleu nuit",
+      "forest_green": "Vert forêt",
+      "dark_burgundy": "Bordeaux sombre",
+      "midnight_purple": "Violet nuit"
+    },
+    "sidebarModes": {
+      "alwaysLabel": "Toujours visible",
+      "alwaysTitle": "Garder la barre latérale visible en permanence",
+      "autoLabel": "Automatique",
+      "autoTitle": "Afficher automatiquement s’il y a plusieurs onglets",
+      "hiddenLabel": "Masquée",
+      "hiddenTitle": "Garder la barre latérale repliée par défaut"
+    },
+    "fields": {
+      "cardRadiusLabel": "Cartes",
+      "cardRadiusDesc": "Arrondis des cartes du tableau de bord",
+      "tileRadiusLabel": "Tuiles",
+      "tileRadiusDesc": "Arrondis des tuiles de sites et de liens",
+      "controlRadiusLabel": "Contrôles",
+      "controlRadiusDesc": "Boutons, champs de saisie et badges"
+    },
+    "radiusPresets": {
+      "square": "Carré",
+      "slight": "Léger",
+      "medium": "Moyen",
+      "default": "Par défaut",
+      "soft": "Doux"
+    },
+    "textScale": {
+      "compact": "Compact",
+      "normal": "Normal",
+      "large": "Grand",
+      "xlarge": "Très grand"
+    }
+  },
+  "sites": {
+    "formModal": {
+      "title": "Ajouter au catalogue"
+    },
+    "admin": {
+      "title": "Catalogue de contenus",
+      "subtitle": "Gérez les sites, flux RSS, moteurs de recherche et catégories du catalogue.",
+      "emptyCatalog": "Aucun contenu dans le catalogue pour le moment.",
+      "tabSites": "Sites",
+      "tabRss": "Flux RSS",
+      "tabSearch": "Moteurs de recherche",
+      "tabCategories": "Catégories",
+      "searchPlaceholder": "Rechercher un élément, une URL...",
+      "byCategory": "Par catégorie",
+      "alphabetical": "Alphabétique",
+      "selectAllCount": "Tout sélectionner ({count})",
+      "allAges": "Tous les âges",
+      "allPublic": "Tout public",
+      "allPublicCount": "Tout public ({count})",
+      "allVisibilities": "Toutes visibilités",
+      "sharedCount": "Partagés ({count})",
+      "privateCount": "Privés ({count})",
+      "allCategories": "Toutes les catégories",
+      "uncategorizedCount": "Sans catégorie ({count})",
+      "allLanguages": "Toutes les langues",
+      "selectedCount": "{count} élément sélectionné | {count} éléments sélectionnés",
+      "unselect": "Désélectionner",
+      "batchAgeHint": "Saisir 0 pour retirer l'âge minimum",
+      "minAgeShort": "Âge min :",
+      "categoryLabel": "Catégorie",
+      "noCategoryAvailable": "Aucune catégorie disponible",
+      "addThisCategory": "Ajouter cette catégorie",
+      "removeThisCategory": "Retirer cette catégorie",
+      "batchLangHint": "Code langue sur 2 lettres (ex: fr). Préfixez par - pour supprimer (ex: -fr). Séparez par des virgules pour plusieurs.",
+      "batchLangHintShort": "Code langue sur 2 lettres (ex: fr). Préfixez par - pour supprimer (ex: -fr).",
+      "languageLabel": "Langue :",
+      "apply": "Appliquer",
+      "applying": "Application...",
+      "batchTip": "Astuce : cochez plusieurs éléments (ou cliquez avec {shift} pour une plage) pour leur appliquer des modifications par lot, ou saisissez directement l’âge sur chaque ligne.",
+      "noMatchingItems": "Aucun élément ne correspond aux filtres actuels.",
+      "categoryDefaultAgeTitle": "Âge minimum par défaut pour les sites de cette catégorie",
+      "minAgeDefaultBadge": "{age}+ par défaut",
+      "editCategory": "Modifier la catégorie",
+      "deleteCategory": "Supprimer la catégorie",
+      "searchBadge": "Recherche",
+      "privateItemTitle": "Élément privé (non partagé)",
+      "siteMinAgeTitle": "Âge minimum du site",
+      "inheritedMinAgeTitle": "Âge minimum hérité de la catégorie",
+      "inheritedTag": "hérité",
+      "hasDescriptionTitle": "Description Markdown renseignée",
+      "hasScreenshotTitle": "Screenshot attaché",
+      "ageInheritedClickHint": "Âge hérité de la catégorie — cliquer pour modifier",
+      "ageSetClickHint": "Cliquer pour définir l’âge minimum",
+      "inheritedWithAge": "Hérité ({age}+)",
+      "customAgePlaceholder": "Âge libre...",
+      "openInNewTab": "Ouvrir le lien dans un nouvel onglet",
+      "editCategoryModalTitle": "Modifier la catégorie « {name} »",
+      "editItemModalTitle": "Modifier « {name} »",
+      "addCatalogTitle": "Ajouter au catalogue",
+      "typeLabel": "Type :",
+      "catNameLabel": "Nom",
+      "catNamePlaceholder": "ex: Vidéos, Jeux, École...",
+      "loadError": "Impossible de charger le catalogue.",
+      "invalidMinAgeError": "L’âge minimum doit être un entier entre 0 et 99.",
+      "invalidRemoveLangError": "Code langue invalide : \"{token}\" (2 lettres attendues, ex: -fr).",
+      "invalidAddLangError": "Code langue invalide : \"{token}\" (2 lettres attendues, ex: fr).",
+      "batchUpdatedToast": "Modifications appliquées à {count} élément. | Modifications appliquées à {count} éléments.",
+      "batchUpdateError": "Erreur lors de la mise à jour par lot.",
+      "ageResetToast": "Âge réinitialisé pour « {name} ».",
+      "ageAllPublicToast": "« {name} » défini en Tout public.",
+      "ageSavedToast": "Âge {age}+ enregistré pour « {name} ».",
+      "deleteCategoryConfirm": "Supprimer la catégorie « {name} » ? Les sites qui n’appartiennent qu’à cette catégorie passeront en « Sans catégorie ».",
+      "deleteSearchEngineConfirm": "Supprimer le moteur de recherche « {name} » ?",
+      "searchEngineDeletedToast": "Moteur de recherche supprimé.",
+      "deleteSiteConfirm": "Supprimer « {name} » du catalogue ? Il disparaîtra de tous les profils.",
+      "siteDeletedToast": "Site supprimé."
+    },
+    "form": {
+      "typeLabel": "Type :",
+      "typeSite": "Site",
+      "engineNameLabel": "Nom du moteur",
+      "engineNamePlaceholder": "ex: Google, DuckDuckGo, Wikipédia...",
+      "siteNameLabel": "Nom",
+      "siteNamePlaceholder": "ex: YouTube, Wikipédia, GitHub...",
+      "searchUrlLabel": "URL de recherche (template)",
+      "searchUrlPlaceholder": "https://duckduckgo.com/?q=%s",
+      "searchUrlMissingPlaceholder": "L’URL doit contenir %s",
+      "searchUrlHint": "Utilisez %s à l’emplacement du terme recherché.",
+      "urlLabel": "URL",
+      "rssHint": "URL d’un flux RSS 2.0 ou Atom.",
+      "categoriesLabel": "Catégories",
+      "categoriesPlaceholder": "Ajouter ou créer une catégorie...",
+      "minAgeLabel": "Âge minimum",
+      "minAgeHint": "Laissez vide pour hériter de la catégorie principale ({age}).",
+      "categoryAgeHint": "{age}+",
+      "languagesLabel": "Langues",
+      "shareLabel": "Partager avec la famille",
+      "shareSharedHint": "Visible dans le catalogue partagé pour tous les profils.",
+      "sharePrivateHint": "Élément privé visible uniquement par vous.",
+      "addEngineSubmit": "Ajouter le moteur",
+      "addSiteSubmit": "Ajouter le site",
+      "engineCreatedToast": "Moteur de recherche ajouté.",
+      "engineUpdatedToast": "Moteur de recherche modifié.",
+      "siteCreatedToast": "Site ajouté.",
+      "siteUpdatedToast": "Site mis à jour."
+    },
+    "media": {
+      "largeIconLabel": "Icône grande taille (optionnel)",
+      "modeFile": "Fichier",
+      "modeUrl": "URL",
+      "noneIcon": "Aucune grande icône",
+      "largeIconAlt": "Grande icône",
+      "iconUrlPlaceholder": "https://exemple.com/icone.png",
+      "importImage": "Importer une image",
+      "croppedDims": "Recadrée en {width}×{height} px",
+      "screenshotLabel": "Screenshot (optionnel)",
+      "screenshotAlt": "Screenshot",
+      "chooseFile": "Choisir un fichier",
+      "descriptionLabel": "Description (Markdown, optionnel)",
+      "writeTab": "Écrire",
+      "descriptionPlaceholder": "Markdown supporté : **gras**, *italique*, listes, [liens](https://...)...",
+      "noDescription": "Aucune description.",
+      "fileReadError": "Impossible de lire le fichier.",
+      "invalidOrUnreadableImage": "Image invalide ou illisible.",
+      "invalidImage": "Image invalide.",
+      "invalidImageDimensions": "Dimensions de l’image invalides.",
+      "iconTooLarge": "L’icône est trop volumineuse (max 4 Mo).",
+      "screenshotTooLarge": "Le screenshot est trop volumineux (max 8 Mo).",
+      "canvasError": "Impossible de traiter l’image dans le navigateur."
+    },
+    "selection": {
+      "sitesAndRss": "Sites & RSS",
+      "tabs": "Onglets",
+      "filterPlaceholder": "Filtrer...",
+      "newSite": "Nouveau site",
+      "checkAll": "Tout cocher",
+      "uncheckAll": "Tout décocher",
+      "empty": "Aucun élément disponible pour ce profil.",
+      "tabBadge": "Onglet",
+      "switchToTab": "Basculer vers l’onglet",
+      "selectedCount": "{selected} / {total} sélectionné(s)",
+      "loadError": "Impossible de charger les éléments.",
+      "updatedToast": "Sélection mise à jour."
+    },
+    "import": {
+      "memberTitle": "Importer / Exporter — {name}",
+      "catalogTitle": "Importer un catalogue (JSON)",
+      "memberSubtitle": "Exportez ou importez les sites, flux RSS et la mise en page.",
+      "catalogSubtitle": "Importez des sites et flux RSS depuis un fichier JSON.",
+      "exportHeading": "Exporter la configuration de {name}",
+      "exportDescription": "Télécharge un fichier JSON avec les sites, flux RSS, catégories et mise en page.",
+      "exporting": "Export en cours...",
+      "downloadFile": "Télécharger {filename}",
+      "exportedToast": "{count} site exporté pour {name}. | {count} sites exportés pour {name}.",
+      "exportError": "Impossible d’exporter la configuration.",
+      "dropTitle": "Cliquez ou déposez un fichier JSON ici",
+      "dropSubtitle": "Format d’export Starbunch ou tableau de sites",
+      "expectedFormat": "Format attendu : tableau JSON de sites ou objet d’export Starbunch.",
+      "chooseFile": "Choisir un fichier JSON",
+      "changeFile": "Changer de fichier",
+      "emptyFileError": "Le fichier JSON ne contient aucun site ni mise en page.",
+      "invalidFormatError": "Format JSON invalide.",
+      "parseError": "Impossible de lire le fichier JSON.",
+      "defaultCategoryLabel": "Catégorie par défaut",
+      "defaultCategoryPlaceholder": "ex: Importés",
+      "defaultCategoryFallback": "Importés",
+      "defaultCategoryRequired": "Veuillez saisir un nom de catégorie par défaut.",
+      "newCategoryHint": "La catégorie « {name} » sera créée automatiquement si besoin.",
+      "categorySiteCount": "{count} site | {count} sites",
+      "defaultMinAgeLabel": "Âge minimum par défaut",
+      "defaultMinAgePlaceholder": "Optionnel (0-99)",
+      "invalidDefaultMinAge": "Âge minimum par défaut invalide (0-99).",
+      "mergeDuplicates": "Fusionner les doublons",
+      "skipDuplicates": "Ignorer les doublons",
+      "importLayoutLabel": "Importer aussi la mise en page",
+      "importLayoutHint": "Restaure les onglets, cartes et positions pour {name}.",
+      "readyCount": "{count} prêt | {count} prêts",
+      "toMergeCount": "{count} à fusionner | {count} à fusionner",
+      "duplicateCount": "{count} doublon | {count} doublons",
+      "invalidCount": "{count} invalide | {count} invalides",
+      "colName": "Nom",
+      "colUrl": "URL",
+      "colMinAge": "Âge min",
+      "colStatus": "Statut",
+      "statusReady": "Prêt",
+      "statusToMerge": "À fusionner",
+      "statusInvalid": "Invalide",
+      "alreadyExists": "Déjà dans le catalogue",
+      "duplicateInFile": "Doublon dans le fichier",
+      "invalidEntry": "Entrée invalide",
+      "invalidName": "Nom invalide",
+      "invalidUrl": "URL invalide",
+      "importing": "Import en cours...",
+      "importCount": "Importer {count} élément | Importer {count} éléments",
+      "importError": "Erreur lors de l’import."
+    }
+  }
+}

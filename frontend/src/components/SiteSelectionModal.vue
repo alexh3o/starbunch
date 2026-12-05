@@ -11,7 +11,7 @@
             <span class="truncate">{{ category.name }}</span>
           </h3>
           <p class="text-xs text-slate-500 dark:text-slate-400">
-            Cochez les sites, flux RSS ou onglets à afficher dans cette {{ category.is_shared ? 'catégorie' : 'carte' }}.
+            {{ $t(category.is_shared ? 'sites.selection.subtitleCategory' : 'sites.selection.subtitleCard') }}
           </p>
         </div>
         <button
@@ -31,10 +31,10 @@
             v-model="selectedCategoryId"
             class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
           >
-            <option value="">Tous</option>
-            <option v-if="tabs.length > 0" value="tabs">Onglets</option>
+            <option value="">{{ $t('common.all') }}</option>
+            <option v-if="tabs.length > 0" value="tabs">{{ $t('sites.selection.tabs') }}</option>
             <template v-if="!category.is_shared">
-              <option value="uncategorized">Sans catégorie</option>
+              <option value="uncategorized">{{ $t('common.uncategorized') }}</option>
               <option v-for="cat in availableCategories" :key="cat.id" :value="String(cat.id)">
                 {{ cat.icon && !isLucideIconName(cat.icon) ? `${cat.icon} ` : '' }}{{ cat.name }}
               </option>
@@ -44,7 +44,7 @@
           <input
             v-model="searchQuery"
             type="search"
-            placeholder="Filtrer les sites, flux RSS et onglets..."
+            :placeholder="$t('sites.selection.filterPlaceholder')"
             class="flex-1 min-w-[150px] px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
           />
 
@@ -55,24 +55,24 @@
             @click="showNewSiteModal = true"
           >
             <Plus class="w-3.5 h-3.5" />
-            <span>Nouveau site</span>
+            <span>{{ $t('sites.selection.newSite') }}</span>
           </button>
         </div>
 
-        <div v-if="loading" class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">Chargement…</div>
+        <div v-if="loading" class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">{{ $t('common.loading') }}</div>
 
         <p
           v-else-if="filteredSites.length === 0 && filteredTabs.length === 0"
           class="py-8 text-center text-sm text-slate-500"
         >
-          Aucun élément disponible.
+          {{ $t('sites.selection.empty') }}
         </p>
 
         <template v-else>
           <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 pb-1">
-            <span>{{ selectedIds.size + selectedTabIds.size }} / {{ sites.length + tabs.length }} sélectionné(s)</span>
+            <span>{{ $t('sites.selection.selectedCount', { selected: selectedIds.size + selectedTabIds.size, total: sites.length + tabs.length }) }}</span>
             <button type="button" class="text-sky-600 dark:text-sky-400 hover:text-sky-500 dark:hover:text-sky-300" @click="toggleAll">
-              {{ allFilteredSelected ? 'Tout décocher' : 'Tout cocher' }}
+              {{ allFilteredSelected ? $t('sites.selection.uncheckAll') : $t('sites.selection.checkAll') }}
             </button>
           </div>
 
@@ -81,7 +81,7 @@
               v-if="filteredSites.length > 0"
               class="text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 pt-1"
             >
-              Onglets
+              {{ $t('sites.selection.tabs') }}
             </div>
             <label
               v-for="tab in filteredTabs"
@@ -106,10 +106,10 @@
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ tab.name }}</span>
                   <span class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">
-                    Onglet
+                    {{ $t('sites.selection.tabBadge') }}
                   </span>
                 </div>
-                <div class="text-xs text-slate-500 truncate">Basculer vers cet onglet</div>
+                <div class="text-xs text-slate-500 truncate">{{ $t('sites.selection.switchToTab') }}</div>
               </div>
             </label>
           </template>
@@ -118,7 +118,7 @@
             v-if="filteredTabs.length > 0 && filteredSites.length > 0"
             class="text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 pt-2"
           >
-            Sites & flux RSS
+            {{ $t('sites.selection.sitesAndRss') }}
           </div>
 
           <label
@@ -144,13 +144,13 @@
                   v-if="site.is_rss"
                   class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30"
                 >
-                  RSS
+                  {{ $t('common.rss') }}
                 </span>
                 <span
                   v-if="site.is_shared === false"
                   class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
                 >
-                  Privé
+                  {{ $t('common.private') }}
                 </span>
                 <span
                   v-for="lang in (site.languages || [])"
@@ -182,7 +182,7 @@
           class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
           @click="$emit('close')"
         >
-          Annuler
+          {{ $t('common.cancel') }}
         </button>
         <button
           type="button"
@@ -190,7 +190,7 @@
           class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
           @click="save"
         >
-          {{ saving ? 'Enregistrement...' : 'Enregistrer' }}
+          {{ saving ? $t('common.saving') : $t('common.save') }}
         </button>
       </div>
     </div>
@@ -208,12 +208,15 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Plus, X } from 'lucide-vue-next';
 import { api } from '../api/client';
 import { store, isAdmin, canCreateSites, loadCategories, showToast } from '../stores/app';
 import SiteFormModal from './SiteFormModal.vue';
 import CategoryIcon from './CategoryIcon.vue';
 import { isLucideIconName } from '../utils/icons';
+
+const { t } = useI18n();
 
 const props = defineProps({
   category: {
@@ -332,7 +335,7 @@ async function loadData(preserveSelection = false) {
       }
     }
   } catch (err) {
-    error.value = err.message || 'Impossible de charger les sites.';
+    error.value = err.message || t('sites.selection.loadError');
   } finally {
     loading.value = false;
   }
@@ -360,10 +363,10 @@ async function save() {
       tab_ids: [...selectedTabIds.value]
     });
     await loadCategories();
-    showToast('Éléments mis à jour.', 'success');
+    showToast(t('sites.selection.updatedToast'), 'success');
     emit('close');
   } catch (err) {
-    error.value = err.message || 'Erreur lors de l’enregistrement.';
+    error.value = err.message || t('common.saveError');
   } finally {
     saving.value = false;
   }

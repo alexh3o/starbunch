@@ -10,8 +10,8 @@
   <button
     v-if="!isWideScreen && sidebarMode === 'hidden' && !hiddenOpen"
     type="button"
-    class="fixed left-0 top-24 z-30 w-8 h-24 flex items-center justify-center rounded-r-xl bg-white/95 dark:bg-slate-900/95 border border-l-0 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 shadow-lg transition-colors"
-    title="Afficher la barre des onglets"
+    class="fixed left-0 top-24 z-30 w-8 h-24 flex items-center justify-center rounded-r-xl sb-sidebar-surface border border-l-0 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 shadow-lg transition-colors"
+    :title="$t('tabs.sidebar.showBar')"
     @click="hiddenOpen = true"
   >
     <ChevronRight class="w-4 h-4" />
@@ -47,7 +47,7 @@
           v-if="sidebarMode === 'hidden'"
           type="button"
           class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 transition-colors"
-          title="Déplier la barre"
+          :title="$t('tabs.sidebar.expandBar')"
           @click="hiddenOpen = true"
         >
           <ChevronRight class="w-4 h-4" />
@@ -56,7 +56,7 @@
           v-else-if="store.editMode && canEditCurrentProfile"
           type="button"
           class="p-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 dark:text-sky-300 transition-colors"
-          title="Nouvel onglet"
+          :title="$t('tabs.newTab')"
           @click="$emit('create-tab')"
         >
           <Plus class="w-4 h-4" />
@@ -67,17 +67,17 @@
           v-if="store.editMode && canEditCurrentProfile"
           type="button"
           class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 dark:text-sky-300 text-xs font-medium transition-colors"
-          title="Nouvel onglet"
+          :title="$t('tabs.newTab')"
           @click="$emit('create-tab')"
         >
           <Plus class="w-3.5 h-3.5" />
-          <span>Nouvel onglet</span>
+          <span>{{ $t('tabs.newTab') }}</span>
         </button>
         <button
           v-if="sidebarMode === 'hidden' && hiddenOpen"
           type="button"
           class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors"
-          title="Replier la barre"
+          :title="$t('tabs.sidebar.collapseBar')"
           @click="hiddenOpen = false"
         >
           <ChevronLeft class="w-4 h-4" />
@@ -117,7 +117,7 @@
             type="button"
             :disabled="idx === 0"
             class="p-1 rounded text-slate-400 hover:text-slate-800 dark:hover:text-white disabled:opacity-25 disabled:pointer-events-none"
-            title="Monter l'onglet"
+            :title="$t('tabs.sidebar.moveUp')"
             @click.stop="moveTab(idx, -1)"
           >
             <ChevronUp class="w-3.5 h-3.5" />
@@ -126,7 +126,7 @@
             type="button"
             :disabled="idx === store.tabs.length - 1"
             class="p-1 rounded text-slate-400 hover:text-slate-800 dark:hover:text-white disabled:opacity-25 disabled:pointer-events-none"
-            title="Descendre l'onglet"
+            :title="$t('tabs.sidebar.moveDown')"
             @click.stop="moveTab(idx, 1)"
           >
             <ChevronDown class="w-3.5 h-3.5" />
@@ -134,7 +134,7 @@
           <button
             type="button"
             class="p-1 rounded text-slate-400 hover:text-sky-600 dark:hover:text-sky-300"
-            title="Modifier l'onglet"
+            :title="$t('tabs.sidebar.editTab')"
             @click.stop="$emit('edit-tab', tab)"
           >
             <Pencil class="w-3.5 h-3.5" />
@@ -158,11 +158,11 @@
               ? 'bg-sky-500/15 border-sky-500/35 text-sky-700 dark:text-sky-200'
               : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
           ]"
-          :title="isRail ? 'Contenus' : undefined"
+          :title="isRail ? $t('tabs.sidebar.contents') : undefined"
           @click="goTo('sites')"
         >
           <Layers class="w-4 h-4 shrink-0" />
-          <span v-if="!isRail" class="truncate">Contenus</span>
+          <span v-if="!isRail" class="truncate">{{ $t('tabs.sidebar.contents') }}</span>
         </button>
       </template>
 
@@ -171,11 +171,11 @@
         type="button"
         class="w-full flex items-center text-left text-sm font-medium sb-control border border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors"
         :class="isRail ? 'justify-center px-0 py-2.5' : 'gap-2.5 px-2.5 py-2'"
-        :title="isRail ? 'Administration' : undefined"
+        :title="isRail ? $t('tabs.sidebar.admin') : undefined"
         @click="openAdmin"
       >
         <Settings class="w-4 h-4 shrink-0" />
-        <span v-if="!isRail" class="truncate">Administration</span>
+        <span v-if="!isRail" class="truncate">{{ $t('tabs.sidebar.admin') }}</span>
       </button>
     </div>
   </aside>
@@ -183,6 +183,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import * as LucideIcons from 'lucide-vue-next';
 import {
   ChevronDown,
@@ -206,6 +207,7 @@ import {
 } from '../stores/app';
 
 const emit = defineEmits(['create-tab', 'edit-tab', 'open-admin']);
+const { t } = useI18n();
 
 const autoHovered = ref(false);
 const hiddenOpen = ref(false);
@@ -236,7 +238,7 @@ const isRail = computed(() => isWideScreen.value && !isExpanded.value);
 
 const asideClasses = computed(() => {
   const base =
-    'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-r border-slate-200 dark:border-slate-800/80 flex flex-col transition-all duration-200';
+    'sb-sidebar-surface border-r border-slate-200 dark:border-slate-800/80 flex flex-col transition-all duration-200';
   if (sidebarMode.value === 'always') {
     return `${base} w-56 shrink-0 sticky top-[61px] h-[calc(100vh-61px)] z-20`;
   }
@@ -320,7 +322,7 @@ async function moveTab(index, delta) {
     });
   } catch (err) {
     await loadTabs();
-    showToast(err.message || 'Impossible de réordonner les onglets.', 'error');
+    showToast(err.message || t('tabs.errors.reorderFailed'), 'error');
   }
 }
 </script>

@@ -1,3 +1,5 @@
+import { i18n } from '../i18n';
+
 async function request(path, options = {}) {
   const config = {
     credentials: 'same-origin',
@@ -19,7 +21,7 @@ async function request(path, options = {}) {
     : null;
 
   if (!response.ok) {
-    const message = data?.error || `Erreur serveur (${response.status})`;
+    const message = data?.error || i18n.global.t('errors.serverStatus', { status: response.status });
     const error = new Error(message);
     error.status = response.status;
     error.data = data;

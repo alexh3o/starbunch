@@ -6,7 +6,7 @@
     <div class="w-full max-w-2xl max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
         <h3 class="text-lg font-semibold text-slate-900 dark:text-white">
-          {{ link ? 'Modifier le lien' : 'Ajouter un lien' }}
+          {{ link ? $t('links.modal.editTitle') : $t('links.modal.createTitle') }}
         </h3>
         <button
           type="button"
@@ -20,41 +20,41 @@
       <form class="p-6 space-y-4 overflow-y-auto flex-1" @submit.prevent="submit">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Titre</label>
+            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{{ $t('links.modal.titleLabel') }}</label>
             <input
               v-model="form.title"
               type="text"
               required
               maxlength="100"
-              placeholder="ex: Dockge, Wikipédia, YouTube..."
+              :placeholder="$t('links.modal.titlePlaceholder')"
               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
             />
           </div>
 
           <div>
-            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">URL</label>
+            <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{{ $t('links.modal.urlLabel') }}</label>
             <input
               v-model="form.url"
               type="text"
               required
-              placeholder="https://exemple.com ou http://192.168.1.105:5001"
+              :placeholder="$t('links.modal.urlPlaceholder')"
               class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
             />
           </div>
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Catégories</label>
+          <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{{ $t('links.modal.categoriesLabel') }}</label>
           <CategoryTagPicker
             v-model="form.categoryTags"
             :available-categories="editableCategories"
             :allow-create="false"
-            placeholder="Ajouter une catégorie..."
+            :placeholder="$t('categories.picker.placeholder')"
           />
         </div>
 
         <div>
-          <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Langues</label>
+          <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">{{ $t('links.modal.languagesLabel') }}</label>
           <LanguagePicker v-model="form.languages" />
         </div>
 
@@ -78,7 +78,7 @@
             class="rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500"
           />
           <label for="refresh-favicon" class="text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
-            Retélécharger le favicon dans le cache local
+            {{ $t('links.modal.refreshFavicon') }}
           </label>
         </div>
 
@@ -92,14 +92,14 @@
             class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
             @click="$emit('close')"
           >
-            Annuler
+            {{ $t('common.cancel') }}
           </button>
           <button
             type="submit"
             :disabled="submitting || mediaHasError"
             class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
           >
-            {{ submitting ? 'Enregistrement...' : 'Enregistrer' }}
+            {{ submitting ? $t('common.saving') : $t('common.save') }}
           </button>
         </div>
       </form>
@@ -109,12 +109,16 @@
 
 <script setup>
 import { computed, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { X } from 'lucide-vue-next';
 import { api } from '../api/client';
 import { store, canEditCategory, loadCategories, showToast } from '../stores/app';
+import { getAppBcp47 } from '../i18n';
 import CategoryTagPicker from './CategoryTagPicker.vue';
 import LanguagePicker from './LanguagePicker.vue';
 import SiteMediaFields from './SiteMediaFields.vue';
+
+const { t } = useI18n();
 
 const props = defineProps({
   link: {
@@ -133,7 +137,7 @@ const editableCategories = computed(() =>
   store.categories
     .filter((cat) => canEditCategory(cat))
     .slice()
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+    .sort((a, b) => a.name.localeCompare(b.name, getAppBcp47()))
 );
 
 function buildInitialCategoryTags() {
@@ -174,7 +178,7 @@ const mediaHasError = ref(false);
 async function submit() {
   error.value = '';
   if (form.categoryTags.length === 0) {
-    error.value = 'Veuillez sélectionner au moins une catégorie.';
+    error.value = t('links.modal.categoryRequired');
     return;
   }
 
@@ -203,15 +207,15 @@ async function submit() {
         ...payload,
         refresh_favicon: form.refresh_favicon
       });
-      showToast('Lien mis à jour.', 'success');
+      showToast(t('links.modal.updated'), 'success');
     } else {
       await api.createLink(payload);
-      showToast('Lien ajouté.', 'success');
+      showToast(t('links.modal.created'), 'success');
     }
     await loadCategories();
     emit('close');
   } catch (err) {
-    error.value = err.message || 'Erreur lors de l’enregistrement du lien.';
+    error.value = err.message || t('links.modal.saveError');
   } finally {
     submitting.value = false;
   }

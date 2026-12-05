@@ -90,6 +90,7 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { getAppBcp47 } from '../i18n';
 
 const props = defineProps({
   widget: { type: Object, required: true }
@@ -127,7 +128,7 @@ const timeParts = computed(() => {
     options.timeZone = config.value.timezone;
   }
   try {
-    const parts = new Intl.DateTimeFormat('fr-FR', options).formatToParts(now.value);
+    const parts = new Intl.DateTimeFormat(getAppBcp47(), options).formatToParts(now.value);
     const get = (type) => Number(parts.find((p) => p.type === type)?.value || 0);
     return {
       hours: get('hour') % 24,
@@ -181,9 +182,9 @@ const formattedDate = computed(() => {
     options.timeZone = config.value.timezone;
   }
   try {
-    return new Intl.DateTimeFormat('fr-FR', options).format(now.value);
+    return new Intl.DateTimeFormat(getAppBcp47(), options).format(now.value);
   } catch {
-    return now.value.toLocaleDateString('fr-FR');
+    return now.value.toLocaleDateString(getAppBcp47());
   }
 });
 </script>

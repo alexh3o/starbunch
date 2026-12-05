@@ -43,6 +43,18 @@
   --sb-light-card-rgb: 255, 255, 255;
   --sb-dark-card-rgb: 15, 23, 42;
   --sb-card-opacity: 0.9;
+  --sb-tile-bg-rgb: 248, 250, 252;
+  --sb-tile-hover-bg-rgb: 241, 245, 249;
+  --sb-tile-opacity: 1;
+  --sb-tile-hover-opacity: 1;
+  --sb-tile-hover-scale-mini: 1;
+  --sb-tile-hover-scale-small: 1;
+  --sb-tile-hover-scale-normal: 1;
+  --sb-tile-hover-scale-large: 1;
+  --sb-tile-hover-scale-xlarge: 1;
+  --sb-topbar-bg-rgb: 255, 255, 255;
+  --sb-sidebar-bg-rgb: 255, 255, 255;
+  --sb-bars-opacity: 0.85;
   --sb-bg-color: var(--sb-light-bg-color);
   --sb-card-rgb: var(--sb-light-card-rgb);
   --sb-light-bg-image: none;
@@ -56,6 +68,10 @@
   --sb-bg-color: var(--sb-dark-bg-color);
   --sb-card-rgb: var(--sb-dark-card-rgb);
   --sb-bg-image: var(--sb-dark-bg-image);
+  --sb-tile-bg-rgb: 2, 6, 23;
+  --sb-tile-hover-bg-rgb: 30, 41, 59;
+  --sb-topbar-bg-rgb: 2, 6, 23;
+  --sb-sidebar-bg-rgb: 15, 23, 42;
 }
 
 .sb-card {
@@ -86,6 +102,47 @@
 
 .sb-tile {
   border-radius: var(--sb-tile-radius);
+}
+
+.sb-tile-surface {
+  background-color: rgba(var(--sb-tile-bg-rgb), var(--sb-tile-opacity));
+}
+
+.sb-tile-surface:hover {
+  background-color: rgba(var(--sb-tile-hover-bg-rgb), var(--sb-tile-hover-opacity));
+}
+
+.sb-tile-hover:hover {
+  transform: scale(var(--sb-tile-hover-scale-normal));
+  z-index: 10;
+}
+
+.sb-tile-hover--mini:hover {
+  transform: scale(var(--sb-tile-hover-scale-mini));
+}
+
+.sb-tile-hover--small:hover {
+  transform: scale(var(--sb-tile-hover-scale-small));
+}
+
+.sb-tile-hover--normal:hover {
+  transform: scale(var(--sb-tile-hover-scale-normal));
+}
+
+.sb-tile-hover--large:hover {
+  transform: scale(var(--sb-tile-hover-scale-large));
+}
+
+.sb-tile-hover--xlarge:hover {
+  transform: scale(var(--sb-tile-hover-scale-xlarge));
+}
+
+.sb-topbar-surface {
+  background-color: rgba(var(--sb-topbar-bg-rgb), var(--sb-bars-opacity));
+}
+
+.sb-sidebar-surface {
+  background-color: rgba(var(--sb-sidebar-bg-rgb), var(--sb-bars-opacity));
 }
 
 .sb-control {

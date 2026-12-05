@@ -2,7 +2,7 @@
   <form class="space-y-4" @submit.prevent="submit">
     <!-- Sélecteur de type (Lien / Flux RSS / Moteur de recherche) -->
     <div v-if="!editingSite && !forcedType" class="flex flex-wrap items-center gap-2">
-      <span class="text-xs font-medium text-slate-600 dark:text-slate-400">Type :</span>
+      <span class="text-xs font-medium text-slate-600 dark:text-slate-400">{{ $t('sites.form.typeLabel') }}</span>
       <div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 p-0.5">
         <button
           type="button"
@@ -14,7 +14,7 @@
           "
           @click="setItemType('link')"
         >
-          Site
+          {{ $t('sites.form.typeSite') }}
         </button>
         <button
           type="button"
@@ -26,7 +26,7 @@
           "
           @click="setItemType('rss')"
         >
-          Flux RSS
+          {{ $t('common.rssFeed') }}
         </button>
         <button
           type="button"
@@ -38,7 +38,7 @@
           "
           @click="setItemType('search')"
         >
-          Moteur de recherche
+          {{ $t('common.searchEngine') }}
         </button>
       </div>
     </div>
@@ -46,62 +46,69 @@
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div>
         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-          {{ itemType === 'search' ? 'Nom du moteur' : 'Nom du site' }}
+          {{ itemType === 'search' ? $t('sites.form.engineNameLabel') : $t('sites.form.siteNameLabel') }}
         </label>
         <input
           v-model="form.name"
           type="text"
           required
           :maxlength="itemType === 'search' ? 60 : 100"
-          :placeholder="itemType === 'search' ? 'ex: Qwant, Wikipédia...' : 'ex: YouTube'"
+          :placeholder="itemType === 'search' ? $t('sites.form.engineNamePlaceholder') : $t('sites.form.siteNamePlaceholder')"
           class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
         />
       </div>
 
       <div>
         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-          {{ itemType === 'search' ? 'URL de recherche (avec %s)' : 'URL' }}
+          {{ itemType === 'search' ? $t('sites.form.searchUrlLabel') : $t('sites.form.urlLabel') }}
         </label>
         <input
           v-model="form.url"
           type="text"
           required
-          :placeholder="itemType === 'search' ? 'https://www.qwant.com/?q=%s' : 'https://www.youtube.com'"
+          :placeholder="itemType === 'search' ? $t('sites.form.searchUrlPlaceholder') : 'https://www.youtube.com'"
           class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
         />
-        <p v-if="itemType === 'search'" class="text-[0.6875rem] text-slate-500 mt-1">
-          Utilisez <code class="text-sky-600 dark:text-sky-300">%s</code> à l’endroit où le texte cherché doit être inséré.
-        </p>
+        <i18n-t
+          v-if="itemType === 'search'"
+          keypath="sites.form.searchUrlHint"
+          tag="p"
+          class="text-[0.6875rem] text-slate-500 mt-1"
+        >
+          <template #token>
+            <code class="text-sky-600 dark:text-sky-300">%s</code>
+          </template>
+        </i18n-t>
       </div>
 
       <div v-if="itemType !== 'search'">
-        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Catégories</label>
+        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('sites.form.categoriesLabel') }}</label>
         <CategoryTagPicker
           v-model="form.categoryTags"
           :available-categories="categories"
           :allow-create="true"
-          placeholder="Choisir ou créer une catégorie..."
+          :placeholder="$t('sites.form.categoriesPlaceholder')"
         />
       </div>
 
       <div>
-        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Âge minimum requis</label>
+        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('sites.form.minAgeLabel') }}</label>
         <input
           v-model="form.min_age"
           type="number"
           min="0"
           max="99"
-          :placeholder="itemType === 'search' ? 'Aucun' : categoryDefaultHint"
+          :placeholder="itemType === 'search' ? $t('common.none') : categoryDefaultHint"
           class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
         />
         <p v-if="itemType !== 'search'" class="text-[0.6875rem] text-slate-500 mt-1">
-          Laissez vide pour utiliser l’âge minimum de la catégorie principale.
+          {{ $t('sites.form.minAgeHint') }}
         </p>
       </div>
     </div>
 
     <div v-if="itemType !== 'search'">
-      <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">Langues du site</label>
+      <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">{{ $t('sites.form.languagesLabel') }}</label>
       <LanguagePicker v-model="form.languages" />
     </div>
 
@@ -114,12 +121,12 @@
           class="mt-0.5 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500"
         />
         <label :for="shareCheckboxId" class="text-xs cursor-pointer">
-          <span class="font-semibold text-slate-800 dark:text-slate-200 block">Partager</span>
+          <span class="font-semibold text-slate-800 dark:text-slate-200 block">{{ $t('sites.form.shareLabel') }}</span>
           <span class="text-slate-500 dark:text-slate-400">
             {{
               form.is_shared
-                ? 'Accessible à tous les membres ayant l’âge minimum défini.'
-                : 'Créé uniquement pour le compte du membre actif.'
+                ? $t('sites.form.shareSharedHint')
+                : $t('sites.form.sharePrivateHint')
             }}
           </span>
         </label>
@@ -136,9 +143,9 @@
           class="mt-0.5 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-orange-500 focus:ring-orange-500"
         />
         <label :for="rssCheckboxId" class="text-xs cursor-pointer">
-          <span class="font-semibold text-slate-800 dark:text-slate-200 block">Flux RSS</span>
+          <span class="font-semibold text-slate-800 dark:text-slate-200 block">{{ $t('common.rssFeed') }}</span>
           <span class="text-slate-500 dark:text-slate-400">
-            Affiché sur une carte RSS dédiée listant les articles récents.
+            {{ $t('sites.form.rssHint') }}
           </span>
         </label>
       </div>
@@ -168,7 +175,7 @@
         class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
         @click="onCancel"
       >
-        Annuler
+        {{ $t('common.cancel') }}
       </button>
       <button
         type="submit"
@@ -177,12 +184,12 @@
       >
         {{
           submitting
-            ? 'Enregistrement...'
+            ? $t('common.saving')
             : editingSite
-              ? 'Mettre à jour'
+              ? $t('common.update')
               : itemType === 'search'
-                ? 'Ajouter le moteur'
-                : 'Ajouter le site'
+                ? $t('sites.form.addEngineSubmit')
+                : $t('sites.form.addSiteSubmit')
         }}
       </button>
     </div>
@@ -191,11 +198,14 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { api } from '../api/client';
 import { store, showToast } from '../stores/app';
 import CategoryTagPicker from './CategoryTagPicker.vue';
 import LanguagePicker from './LanguagePicker.vue';
 import SiteMediaFields from './SiteMediaFields.vue';
+
+const { t } = useI18n();
 
 const props = defineProps({
   editingSite: {
@@ -223,6 +233,14 @@ const props = defineProps({
     default: null
   },
   targetUserId: {
+    type: Number,
+    default: null
+  },
+  defaultCategory: {
+    type: Object,
+    default: null
+  },
+  attachToCategoryId: {
     type: Number,
     default: null
   }
@@ -266,7 +284,16 @@ function populateFromSite(site) {
     form.name = '';
     form.url = '';
     form.min_age = '';
-    form.categoryTags = [];
+    form.categoryTags = props.defaultCategory
+      ? [{
+          id: props.defaultCategory.id,
+          name: props.defaultCategory.name,
+          icon: props.defaultCategory.icon || '',
+          color: props.defaultCategory.color || '',
+          is_shared: props.defaultCategory.is_shared,
+          is_primary: true
+        }]
+      : [];
     form.languages = [];
     form.is_shared = props.defaultShared;
     form.is_rss = nextType === 'rss';
@@ -322,12 +349,12 @@ const primaryTag = computed(
 );
 
 const categoryDefaultHint = computed(() => {
-  if (!primaryTag.value) return 'Aucun';
+  if (!primaryTag.value) return t('common.none');
   const matched = props.categories.find(
     (c) => c.name.toLowerCase() === primaryTag.value.name.toLowerCase()
   );
   const age = matched?.min_age;
-  return age !== null && age !== undefined ? `Catégorie : ${age} ans` : 'Aucun';
+  return age !== null && age !== undefined ? t('sites.form.categoryAgeHint', { age }) : t('common.none');
 });
 
 function onCancel() {
@@ -341,7 +368,7 @@ async function submit() {
   if (itemType.value === 'search') {
     const urlTemplate = form.url.trim();
     if (!urlTemplate.includes('%s')) {
-      error.value = 'L’URL doit contenir "%s" qui sera remplacé par le texte à chercher.';
+      error.value = t('sites.form.searchUrlMissingPlaceholder');
       return;
     }
 
@@ -358,16 +385,16 @@ async function submit() {
       if (props.editingSite) {
         const res = await api.updateSearchEngine(props.editingSite.id, payload);
         savedEngine = res?.searchEngine || null;
-        showToast('Moteur de recherche mis à jour.', 'success');
+        showToast(t('sites.form.engineUpdatedToast'), 'success');
       } else {
         const res = await api.createSearchEngine(payload);
         savedEngine = res?.searchEngine || null;
-        showToast('Moteur de recherche ajouté.', 'success');
+        showToast(t('sites.form.engineCreatedToast'), 'success');
       }
       populateFromSite(null);
       emit('saved', savedEngine);
     } catch (err) {
-      error.value = err.message || 'Erreur lors de l’enregistrement.';
+      error.value = err.message || t('common.saveError');
     } finally {
       submitting.value = false;
     }
@@ -375,18 +402,28 @@ async function submit() {
   }
 
   submitting.value = true;
-  const primary = form.categoryTags.find((t) => t.is_primary);
+  const primary = form.categoryTags.find((t) => t.is_primary) || form.categoryTags[0] || null;
+  const categoryIds = form.categoryTags
+    .map((t) => Number(t.id))
+    .filter((id) => Number.isInteger(id) && id > 0);
+  const extraCategoryNames = form.categoryTags
+    .filter((t) => !t.id)
+    .map((t) => t.name.trim())
+    .filter(Boolean);
 
   const payload = {
     name: form.name.trim(),
     url: form.url.trim(),
-    categories: form.categoryTags.map((t) => t.name.trim()),
-    primary_category: primary ? primary.name.trim() : null,
+    category_ids: categoryIds,
+    primary_category_id: primary?.id ? Number(primary.id) : null,
+    categories: extraCategoryNames,
+    primary_category: primary && !primary.id ? primary.name.trim() : null,
     min_age: form.min_age === '' || form.min_age === null ? null : Number(form.min_age),
     languages: form.languages,
     is_shared: form.is_shared,
     is_rss: form.is_rss,
     user_id: props.targetUserId ?? store.activeProfileId ?? undefined,
+    attach_to_category_id: !props.editingSite && props.attachToCategoryId ? props.attachToCategoryId : undefined,
     description: form.description,
     large_icon_data: form.large_icon_data || undefined,
     large_icon_url: form.large_icon_url || undefined,
@@ -400,16 +437,16 @@ async function submit() {
     if (props.editingSite) {
       const res = await api.updateSite(props.editingSite.id, payload);
       savedSite = res?.site || null;
-      showToast('Site mis à jour.', 'success');
+      showToast(t('sites.form.siteUpdatedToast'), 'success');
     } else {
       const res = await api.createSite(payload);
       savedSite = res?.site || null;
-      showToast('Site ajouté.', 'success');
+      showToast(t('sites.form.siteCreatedToast'), 'success');
     }
     populateFromSite(null);
     emit('saved', savedSite);
   } catch (err) {
-    error.value = err.message || 'Erreur lors de l’enregistrement.';
+    error.value = err.message || t('common.saveError');
   } finally {
     submitting.value = false;
   }

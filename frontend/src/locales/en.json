@@ -1,0 +1,919 @@
+{
+  "app": {
+    "loading": "Loading Starbunch...",
+    "viewingProfilePrefix": "You are viewing",
+    "lockedProfileAdminNote": "(locked profile — editable by you as an admin)",
+    "backToMyPage": "Back to my page",
+    "editModeActive": "Edit mode active",
+    "editModeHint": "Drag and drop categories, links, or sites to reorder them, or hide categories.",
+    "exitEditMode": "Exit edit mode"
+  },
+  "auth": {
+    "login": {
+      "subtitle": "Sign in to your family space",
+      "username": "Username",
+      "usernamePlaceholder": "Your username",
+      "password": "Password",
+      "submit": "Sign in",
+      "submitting": "Signing in...",
+      "invalidCredentials": "Invalid username or password."
+    },
+    "setup": {
+      "title": "Welcome to Starbunch",
+      "subtitle": "Create the first {role} account to initialize your family startpage.",
+      "adminRole": "administrator",
+      "username": "Login username",
+      "usernamePlaceholder": "e.g. alex",
+      "displayName": "First name / Display name",
+      "displayNamePlaceholder": "e.g. Alex",
+      "password": "Password",
+      "passwordPlaceholder": "Minimum 4 characters",
+      "confirmPassword": "Confirm password",
+      "confirmPasswordPlaceholder": "Repeat password",
+      "submit": "Create administrator account",
+      "submitting": "Creating...",
+      "passwordMismatch": "Passwords do not match.",
+      "success": "Administrator account created successfully!",
+      "error": "Error while creating account."
+    }
+  },
+  "topbar": {
+    "connectedAs": "Signed in as:",
+    "profile": "Profile:",
+    "lockedTag": "locked",
+    "meTag": "me",
+    "addCard": "Add card",
+    "displayOptions": "Display options",
+    "edit": "Edit",
+    "done": "Done",
+    "finishEdit": "Finish editing",
+    "home": "Home",
+    "logout": "Sign out",
+    "logoutShort": "Sign out"
+  },
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "switchToLight": "Switch to light theme",
+    "switchToDark": "Switch to dark theme"
+  },
+  "errors": {
+    "serverUnreachable": "Unable to reach the server.",
+    "loadLinksFailed": "Error while loading links.",
+    "serverStatus": "Server error ({status})"
+  },
+  "common": {
+    "language": "Language",
+    "add": "Add",
+    "adding": "Adding...",
+    "all": "All",
+    "cancel": "Cancel",
+    "close": "Close",
+    "create": "Create",
+    "creating": "Creating...",
+    "delete": "Delete",
+    "deleteError": "Error while deleting.",
+    "edit": "Edit",
+    "export": "Export",
+    "import": "Import",
+    "linkCount": "{count} link | {count} links",
+    "loading": "Loading...",
+    "noChanges": "No changes",
+    "none": "none",
+    "noneFem": "none",
+    "preview": "Preview",
+    "private": "Private",
+    "remove": "Remove",
+    "retry": "Retry",
+    "rss": "RSS",
+    "rssFeed": "RSS feed",
+    "save": "Save",
+    "saveError": "Error while saving.",
+    "saving": "Saving...",
+    "searchEngine": "Search engine",
+    "selectAll": "Select all",
+    "shared": "Shared",
+    "sharedFem": "Shared",
+    "siteCount": "{count} site | {count} sites",
+    "uncategorized": "Uncategorized",
+    "unselectAll": "Unselect all",
+    "update": "Update",
+    "updateError": "Error while updating."
+  },
+  "tabs": {
+    "newTab": "New tab",
+    "sidebar": {
+      "showBar": "Show tabs sidebar",
+      "expandBar": "Expand sidebar",
+      "collapseBar": "Collapse sidebar",
+      "moveUp": "Move tab up",
+      "moveDown": "Move tab down",
+      "editTab": "Edit tab",
+      "contents": "Contents",
+      "admin": "Administration"
+    },
+    "modal": {
+      "editTitle": "Edit \"{name}\"",
+      "subtitle": "Choose a name and a Lucide icon for this tab.",
+      "nameLabel": "Tab name",
+      "namePlaceholder": "e.g. Work, Leisure, News...",
+      "iconLabel": "Icon (Lucide name)",
+      "iconPlaceholder": "e.g. Home, Briefcase, Gamepad2...",
+      "iconHint": "Enter a Lucide icon name (e.g. {home}, {code}) or choose below:",
+      "confirmDelete": "Delete tab \"{name}\" and all its cards?"
+    },
+    "toast": {
+      "created": "Tab \"{name}\" created.",
+      "updated": "Tab updated.",
+      "deleted": "Tab \"{name}\" deleted."
+    },
+    "errors": {
+      "reorderFailed": "Unable to reorder tabs.",
+      "nameRequired": "Please enter a tab name.",
+      "saveFailed": "Unable to save the tab.",
+      "deleteFailed": "Unable to delete the tab."
+    }
+  },
+  "cards": {
+    "addModal": {
+      "backToTypes": "Back to card types",
+      "types": {
+        "links": {
+          "label": "Links",
+          "description": "Create a custom card with a selection of sites."
+        },
+        "category": {
+          "label": "Category",
+          "description": "Add an existing catalog category to your page."
+        },
+        "searchBox": {
+          "label": "Search box",
+          "description": "Add a search bar linked to a search engine."
+        },
+        "rss": {
+          "label": "RSS feed",
+          "description": "Follow the latest articles from an RSS feed in a card."
+        },
+        "clock": {
+          "label": "Clock widget",
+          "description": "Digital or analog clock with date and seconds."
+        },
+        "weather": {
+          "label": "Weather widget",
+          "description": "Current temperature and forecast for any city."
+        }
+      },
+      "headers": {
+        "default": {
+          "title": "Add a card",
+          "subtitle": "Choose the type of card to add to your page."
+        },
+        "links": {
+          "title": "New links card",
+          "subtitle": "Name your card and select the sites to include."
+        },
+        "category": {
+          "title": "Add a category",
+          "subtitle": "Choose a catalog category to display on your page."
+        },
+        "searchBox": {
+          "title": "Add a search box",
+          "subtitle": "Choose a search engine to add to your page."
+        },
+        "rss": {
+          "title": "Add an RSS feed",
+          "subtitle": "Choose an RSS feed to display in a dedicated card."
+        },
+        "clock": {
+          "title": "Add a Clock widget",
+          "subtitle": "Customize the format, date, and seconds."
+        },
+        "weather": {
+          "title": "Add a Weather widget",
+          "subtitle": "Choose a city and display options."
+        }
+      },
+      "links": {
+        "nameLabel": "Card name",
+        "namePlaceholder": "e.g. Favorites, School, Games...",
+        "iconLabel": "Icon (emoji / Lucide)",
+        "iconPlaceholder": "e.g. ⭐ or Star",
+        "allCategories": "All categories",
+        "filterSitesPlaceholder": "Filter sites...",
+        "newSite": "New site",
+        "loadingSites": "Loading sites…",
+        "noMatchingSites": "No sites available for these criteria.",
+        "selectionCount": "{selected} site(s) selected · {shown} shown",
+        "createCard": "Create card"
+      },
+      "category": {
+        "filterPlaceholder": "Filter categories...",
+        "loading": "Loading available categories...",
+        "empty": "No category available.",
+        "minAge": "Minimum age: {age}+"
+      },
+      "searchBox": {
+        "loading": "Loading available search engines...",
+        "empty": "No search engine available for this profile.",
+        "emptyAdminHint": "Add some in Admin → Search."
+      },
+      "rss": {
+        "filterPlaceholder": "Filter RSS feeds...",
+        "newFeed": "New RSS feed",
+        "loading": "Loading available RSS feeds...",
+        "empty": "No RSS feed available for this profile."
+      },
+      "widget": {
+        "addWidget": "Add widget"
+      },
+      "toast": {
+        "cardCreated": "Card created.",
+        "categoryAdded": "Category \"{name}\" added to your page.",
+        "searchBoxAdded": "Search box \"{name}\" added.",
+        "rssCardAdded": "RSS card \"{name}\" added.",
+        "clockWidgetAdded": "Clock widget added.",
+        "weatherWidgetAdded": "Weather widget added."
+      },
+      "errors": {
+        "loadDataFailed": "Unable to load data.",
+        "loadEnginesFailed": "Unable to load search engines.",
+        "loadFeedsFailed": "Unable to load RSS feeds.",
+        "cardNameRequired": "Please enter a name for the card.",
+        "createCardFailed": "Error while creating the card.",
+        "addCategoryFailed": "Unable to add this category.",
+        "addSearchBoxFailed": "Unable to add the search box.",
+        "addRssCardFailed": "Unable to add the RSS card.",
+        "addWidgetFailed": "Unable to add the widget."
+      }
+    }
+  },
+  "widgets": {
+    "form": {
+      "titleLabel": "Card title (optional)"
+    },
+    "modal": {
+      "configureClock": "Configure clock",
+      "configureWeather": "Configure weather",
+      "subtitle": "Edit the widget display options.",
+      "toast": {
+        "updated": "Widget updated."
+      },
+      "errors": {
+        "updateFailed": "Unable to update the widget."
+      }
+    },
+    "clock": {
+      "defaultTitle": "Clock",
+      "displayFormat": "Display format",
+      "formats": {
+        "digital": "Digital",
+        "analog": "Analog"
+      },
+      "showSeconds": "Show seconds",
+      "showDate": "Show date",
+      "dateFormat": "Date format",
+      "dateFormats": {
+        "short": "Short (e.g. 12/04/2026)",
+        "medium": "Medium (e.g. Fri, Dec 4, 2026)",
+        "long": "Long (e.g. Friday, December 4, 2026)"
+      },
+      "timezone": "Time zone",
+      "timezoneAuto": "Automatic (browser local time)",
+      "timezones": {
+        "europeParis": "Europe / Paris",
+        "europeLondon": "Europe / London",
+        "americaNewYork": "America / New York",
+        "americaMontreal": "America / Montreal",
+        "americaLosAngeles": "America / Los Angeles",
+        "asiaTokyo": "Asia / Tokyo"
+      }
+    },
+    "weather": {
+      "defaultTitle": "Weather",
+      "loading": "Loading weather...",
+      "refresh": "Refresh weather",
+      "feelsLike": "Feels {temp}°",
+      "todayShort": "Today",
+      "conditions": {
+        "clearDay": "Clear sky",
+        "clearNight": "Clear night",
+        "partlyCloudy": "Partly cloudy",
+        "overcast": "Overcast",
+        "fog": "Fog",
+        "drizzle": "Drizzle",
+        "rain": "Rain",
+        "snow": "Snow",
+        "thunderstorm": "Thunderstorm",
+        "variable": "Variable"
+      },
+      "cityLabel": "City",
+      "cityPlaceholder": "Search a city (e.g. Paris, Lyon, Montreal...)",
+      "searching": "Searching...",
+      "displayModeLabel": "Display",
+      "displayModes": {
+        "current": "Current weather only",
+        "forecast": "Current + Forecast"
+      },
+      "unitLabel": "Unit",
+      "units": {
+        "celsius": "Celsius (°C, km/h)",
+        "fahrenheit": "Fahrenheit (°F, mph)"
+      },
+      "forecastDaysLabel": "Number of forecast days",
+      "daysCount": "{count} days",
+      "showDetails": "Show feels like, humidity, and wind",
+      "errors": {
+        "loadFailed": "Unable to load weather.",
+        "cityRequired": "Please select a city.",
+        "citySearchFailed": "Unable to search for the city."
+      }
+    }
+  },
+  "grid": {
+    "emptyTitle": "No cards yet",
+    "emptyHintEditable": "Start by adding a custom card or an existing category.",
+    "emptyHintReadonly": "Your administrator has not added any cards to this profile yet.",
+    "addCard": "Add a card",
+    "moveCardUp": "Move card up",
+    "moveCardDown": "Move card down",
+    "clickToEditOrder": "Click to enter order",
+    "cardOptions": "Card options",
+    "widgetOptions": "Widget options",
+    "searchPlaceholder": "Search...",
+    "searchButton": "Search",
+    "refreshRss": "Refresh RSS feed",
+    "rssLoading": "Loading articles...",
+    "rssEmpty": "No articles available in this feed.",
+    "widgetClockDefault": "Clock",
+    "widgetWeatherDefault": "Weather",
+    "emptyCategoryEditable": "Drag a link here or click \"+ Link\"",
+    "emptyCategoryShared": "Click \"+\" to choose which sites to display",
+    "emptyCategoryReadonly": "No links in this category",
+    "changeTileSize": "Change tile size",
+    "editLink": "Edit link",
+    "deleteLink": "Delete link",
+    "dragToReorder": "Drag to reorder",
+    "dragToReorderTab": "Drag to reorder tab",
+    "tabBadge": "Tab",
+    "switchToTab": "Switch to tab",
+    "dragToReorderSite": "Drag to reorder site",
+    "dragToMoveLink": "Drag to move link",
+    "minAgeTitle": "Minimum age: {age} years",
+    "noDescription": "No description",
+    "screenshotAlt": "Screenshot {title}",
+    "noScreenshot": "No screenshot available",
+    "enlargeScreenshot": "Enlarge screenshot",
+    "enlarge": "Enlarge",
+    "sizeMenuCategoryTitle": "Size for the entire category",
+    "sizeMenuItemTitle": "Tile size",
+    "untitled": "Untitled",
+    "goToTab": "Go to tab \"{name}\"",
+    "confirmDeleteCategory": "Delete category \"{name}\" and all its links ({count})?",
+    "confirmDeleteLink": "Delete link \"{title}\"?",
+    "cardType": {
+      "category": "Category",
+      "links": "Links",
+      "searchBox": "Search box",
+      "searchDefaultName": "Search",
+      "rss": "RSS feed",
+      "widgetClock": "Clock widget",
+      "widgetWeather": "Weather widget"
+    },
+    "tileSize": {
+      "miniLabel": "Mini",
+      "miniHint": "Icon only",
+      "smallLabel": "Small",
+      "smallHint": "2 per row",
+      "normalLabel": "Normal",
+      "normalHint": "Icon + URL",
+      "largeLabel": "Large",
+      "largeHint": "Icon ×2 + desc.",
+      "xlargeLabel": "Extra-large",
+      "xlargeHint": "+ Screenshot"
+    },
+    "menu": {
+      "contentSection": "Content",
+      "configureWidget": "Configure widget",
+      "selectContent": "Select content",
+      "addLink": "Add link",
+      "editCategory": "Edit category",
+      "rssItemCount": "Article count ({count})",
+      "articlesCount": "{count} articles",
+      "customCount": "Custom (1-30)",
+      "appearanceSection": "Appearance",
+      "tileSize": "Tile size",
+      "hideHeader": "Hide header",
+      "width": "Width",
+      "height": "Height",
+      "heightNormal": "Normal",
+      "heightLarge": "Large",
+      "heightAuto": "Auto",
+      "columnsCount": "{count} column | {count} columns",
+      "organizationSection": "Organization",
+      "duplicate": "Duplicate",
+      "moveTo": "Move to...",
+      "removeFromTab": "Remove from tab"
+    },
+    "toast": {
+      "searchBoxRemoved": "Search box \"{name}\" removed.",
+      "widgetRemoved": "Widget removed.",
+      "rssCardRemoved": "RSS card \"{name}\" removed.",
+      "cardRemoved": "Card \"{name}\" removed from page.",
+      "cardDuplicated": "Card duplicated.",
+      "cardMoved": "Card moved to \"{tab}\".",
+      "categoryDeleted": "Category deleted.",
+      "linkDeleted": "Link deleted."
+    },
+    "errors": {
+      "reorderCards": "Unable to reorder cards.",
+      "removeSearchBox": "Unable to remove search box.",
+      "loadRss": "Unable to load RSS feed.",
+      "removeWidget": "Unable to remove widget.",
+      "removeRssCard": "Unable to remove RSS card.",
+      "updateSize": "Unable to update size.",
+      "updateMinimalMode": "Unable to update minimal mode.",
+      "updateWidth": "Unable to update width.",
+      "updateHeight": "Unable to update height.",
+      "updateRssMaxItems": "Unable to update article count.",
+      "removeCard": "Unable to remove this card.",
+      "duplicateCard": "Unable to duplicate this card.",
+      "moveCard": "Unable to move this card.",
+      "updateTileSize": "Unable to update tile size.",
+      "delete": "Error while deleting.",
+      "reorderCategories": "Unable to reorder categories.",
+      "reorderSites": "Unable to reorder sites.",
+      "reorderTabs": "Unable to reorder tabs.",
+      "moveLink": "Unable to move link."
+    }
+  },
+  "categories": {
+    "modal": {
+      "editTitle": "Edit category",
+      "createTitle": "New category",
+      "nameLabel": "Category name",
+      "namePlaceholder": "e.g. Homelab, School, Entertainment...",
+      "iconLabel": "Icon (emoji or Lucide name)",
+      "iconPlaceholder": "e.g. 🏠 or Gamepad2",
+      "sharedLabel": "Category shared with the whole family",
+      "sharedHint": "Visible on all profiles (editable by administrators only).",
+      "updated": "Category updated.",
+      "created": "Category created.",
+      "saveError": "Error while saving."
+    },
+    "picker": {
+      "primaryActive": "Primary category (click to unset)",
+      "setPrimary": "Set as primary category",
+      "removeTag": "Remove this category",
+      "placeholder": "Add a category...",
+      "siteCount": "{count} site | {count} sites",
+      "createQuery": "+ Create \"{name}\"",
+      "primaryHintPrefix": "Click",
+      "primaryHintSuffix": "to set the primary category. You can assign multiple categories."
+    },
+    "admin": {
+      "title": "Shared categories",
+      "subtitle": "Manage family categories and their default minimum age.",
+      "empty": "No shared categories yet.",
+      "newTitle": "New category",
+      "editTitle": "Edit \"{name}\"",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. Videos, Games, School...",
+      "iconEmojiLabel": "Icon (emoji or Lucide name)",
+      "iconEmojiPlaceholder": "e.g. 🎬 or Film",
+      "defaultMinAgeLabel": "Default minimum age",
+      "noRestrictionPlaceholder": "No restriction",
+      "defaultMinAgeHint": "Applies to sites in this category that do not specify a minimum age.",
+      "borderColorLabel": "Border color",
+      "previewPlaceholder": "Category name",
+      "createSubmit": "Create category",
+      "loadError": "Unable to load categories.",
+      "createdToast": "Category created.",
+      "updatedToast": "Category updated.",
+      "deletedToast": "Category deleted.",
+      "deleteConfirmWithCounts": "Delete category \"{name}\" ({siteCount} site(s), {linkCount} link(s))?"
+    }
+  },
+  "links": {
+    "modal": {
+      "editTitle": "Edit link",
+      "createTitle": "Add a link",
+      "titleLabel": "Title",
+      "titlePlaceholder": "e.g. Dockge, Wikipedia, YouTube...",
+      "urlLabel": "URL",
+      "urlPlaceholder": "https://example.com or http://192.168.1.105:5001",
+      "categoriesLabel": "Categories",
+      "languagesLabel": "Languages",
+      "refreshFavicon": "Re-download favicon to local cache",
+      "categoryRequired": "Please select at least one category.",
+      "updated": "Link updated.",
+      "created": "Link added.",
+      "saveError": "Error while saving the link."
+    }
+  },
+  "rss": {
+    "modal": {
+      "title": "Add an RSS feed",
+      "subtitle": "Choose an RSS feed to display in a dedicated card on your page.",
+      "filterPlaceholder": "Filter RSS feeds...",
+      "newFeed": "New RSS feed",
+      "loading": "Loading available RSS feeds...",
+      "empty": "No RSS feeds available for this profile.",
+      "loadError": "Unable to load RSS feeds.",
+      "added": "RSS card \"{name}\" added.",
+      "addError": "Unable to add RSS card."
+    }
+  },
+  "searchBox": {
+    "modal": {
+      "title": "Add a search box",
+      "subtitle": "Choose a search engine to add to your page.",
+      "loading": "Loading available engines...",
+      "empty": "No search engines available for this profile.",
+      "emptyAdminHint": "Add some in Admin → Search.",
+      "loadError": "Unable to load search engines.",
+      "added": "Search box \"{name}\" added.",
+      "addError": "Unable to add search box."
+    }
+  },
+  "languages": {
+    "picker": {
+      "otherPlaceholder": "Other code (e.g. pl, sv, pt-br)",
+      "addCustom": "+ Add"
+    }
+  },
+  "admin": {
+    "title": "Administration",
+    "subtitle": "Manage family members, permissions, and content languages.",
+    "tabs": {
+      "members": "Members",
+      "settings": "Languages"
+    },
+    "membersCount": "Members ({count})",
+    "newMemberButton": "New member",
+    "roles": {
+      "admin": "Administrator",
+      "adminShort": "Admin",
+      "user": "Member",
+      "userShort": "Member"
+    },
+    "badges": {
+      "locked": "Locked",
+      "parentalControl": "Parental control"
+    },
+    "actions": {
+      "viewPage": "View page",
+      "importExport": "Import / Export",
+      "lock": "Lock profile",
+      "unlock": "Unlock profile"
+    },
+    "form": {
+      "addTitle": "New member",
+      "editTitle": "Edit {name}",
+      "cancelEdit": "Cancel edit",
+      "usernameLabel": "Username",
+      "usernamePlaceholder": "e.g. emma",
+      "displayNameLabel": "Display name",
+      "displayNamePlaceholder": "e.g. Emma",
+      "roleLabel": "Role",
+      "passwordLabel": "Password",
+      "passwordPlaceholder": "Minimum 4 characters",
+      "newPasswordLabel": "New password (optional)",
+      "newPasswordPlaceholder": "Leave blank to keep unchanged",
+      "birthDateLabel": "Birth date (optional)",
+      "birthDateHint": "Used for age-based content filtering. Leave blank for adult access.",
+      "isLockedLabel": "Lock profile (prevents editing cards and layout)",
+      "parentalControlLabel": "Parental control (hides catalog management)",
+      "createSubmit": "Create member"
+    },
+    "languages": {
+      "titleCount": "Content languages ({count})",
+      "empty": "No language tags defined.",
+      "createTitle": "Add a language tag",
+      "codeLabel": "Code",
+      "codePlaceholder": "e.g. pt-br",
+      "nameLabel": "Name",
+      "namePlaceholder": "e.g. Português (Brasil)",
+      "createSubmit": "Add language",
+      "creating": "Adding...",
+      "deleteTooltip": "Delete {name}",
+      "deleteConfirm": "Delete language tag {code} ({name})?",
+      "invalidCodeError": "Invalid language code (2 to 5 letters, e.g. fr, pt-br).",
+      "nameRequiredError": "Please enter a language name.",
+      "createError": "Unable to add language tag.",
+      "createdToast": "Language tag added.",
+      "deletedToast": "Language tag deleted."
+    },
+    "lockedToast": "{name}'s profile locked.",
+    "unlockedToast": "{name}'s profile unlocked.",
+    "userCreatedToast": "Member created.",
+    "userUpdatedToast": "Member updated.",
+    "userDeletedToast": "Member deleted.",
+    "deleteUserConfirm": "Delete member \"{name}\" and all their personal data?",
+    "importSummaryCreated": "{count} site created | {count} sites created",
+    "importSummaryUpdated": "{count} site merged | {count} sites merged",
+    "importSummarySkipped": "{count} duplicate skipped | {count} duplicates skipped",
+    "importSummaryLayout": "layout imported",
+    "importFinishedToast": "Import completed: {summary}."
+  },
+  "display": {
+    "title": "Display options",
+    "subtitle": "Customize appearance, colors, shapes, and layout.",
+    "tabs": {
+      "colors": "Colors",
+      "shapes": "Shapes & Text",
+      "layout": "Layout"
+    },
+    "editingTheme": "Editing theme:",
+    "lightTheme": "Light",
+    "darkTheme": "Dark",
+    "themeSpecificHint": "Colors and background pattern are saved separately for light and dark themes.",
+    "backgroundLabel": "Page background",
+    "cardBackgroundLabel": "Cards",
+    "cardOpacityLabel": "Card opacity",
+    "cardOpacityHint": "Lower opacity lets the background pattern show through.",
+    "tileOpacityLabel": "Tile opacity",
+    "tileOpacityHint": "Controls the background transparency of tiles inside cards.",
+    "barsOpacityLabel": "Bars opacity",
+    "barsOpacityHint": "Controls the background transparency of the top bar and sidebar.",
+    "opacityCards": "Cards",
+    "opacityTiles": "Tiles",
+    "opacityBars": "Bars",
+    "bgPatternFormats": "Tileable pattern (PNG, JPEG, WebP, GIF)",
+    "bgPatternLight": "Pattern for Light theme",
+    "bgPatternDark": "Pattern for Dark theme",
+    "uploading": "Uploading...",
+    "loadingImages": "Loading images...",
+    "noImages": "No background images uploaded yet.",
+    "selectBgTitle": "Select this image",
+    "deleteBgTitle": "Delete this image",
+    "opacity": "Opacity",
+    "scale": "Scale",
+    "radiusStyle": "Corner radius",
+    "radiusStyleHint": "Choose a preset or customize each element.",
+    "customizeEachElement": "Customize each element",
+    "textSize": "Text size",
+    "textSizeHint": "Adjusts interface font scaling.",
+    "decreaseTextSize": "Decrease text size",
+    "increaseTextSize": "Increase text size",
+    "leftSidebar": "Left sidebar",
+    "leftSidebarHint": "Controls when the tabs sidebar is displayed.",
+    "topBar": "Top bar",
+    "showTopbarLabels": "Show button labels",
+    "showTopbarLabelsHint": "Uncheck for an icon-only compact bar.",
+    "tileHoverScaleLabel": "Tile hover zoom",
+    "tileHoverScaleHint": "Slightly enlarges tiles when hovering with the cursor.",
+    "tileHoverScales": {
+      "none": "Disabled",
+      "light": "Light",
+      "normal": "Normal"
+    },
+    "reset": "Reset",
+    "confirmReset": "Confirm reset?",
+    "savedToast": "Display options saved.",
+    "saveError": "Unable to save display options.",
+    "imageTooLarge": "Image is too large (max 4 MB).",
+    "readFileError": "Unable to read the file.",
+    "uploadError": "Unable to upload image.",
+    "deleteError": "Unable to delete image.",
+    "colors": {
+      "pure_white": "Pure white",
+      "pearl_gray": "Pearl gray",
+      "cream": "Cream",
+      "ice_blue": "Ice blue",
+      "pale_sage": "Pale sage",
+      "powder_pink": "Powder pink",
+      "slate": "Slate",
+      "deep_black": "Deep black",
+      "midnight_blue": "Midnight blue",
+      "forest_green": "Forest green",
+      "dark_burgundy": "Dark burgundy",
+      "midnight_purple": "Midnight purple"
+    },
+    "sidebarModes": {
+      "alwaysLabel": "Always visible",
+      "alwaysTitle": "Keep the sidebar visible at all times",
+      "autoLabel": "Auto",
+      "autoTitle": "Show automatically when there are multiple tabs",
+      "hiddenLabel": "Hidden",
+      "hiddenTitle": "Keep the sidebar collapsed by default"
+    },
+    "fields": {
+      "cardRadiusLabel": "Cards",
+      "cardRadiusDesc": "Rounded corners on dashboard cards",
+      "tileRadiusLabel": "Tiles",
+      "tileRadiusDesc": "Rounded corners on site and link tiles",
+      "controlRadiusLabel": "Controls",
+      "controlRadiusDesc": "Buttons, inputs, and badges"
+    },
+    "radiusPresets": {
+      "square": "Square",
+      "slight": "Slight",
+      "medium": "Medium",
+      "default": "Default",
+      "soft": "Soft"
+    },
+    "textScale": {
+      "compact": "Compact",
+      "normal": "Normal",
+      "large": "Large",
+      "xlarge": "Extra-large"
+    }
+  },
+  "sites": {
+    "formModal": {
+      "title": "Add to catalog"
+    },
+    "admin": {
+      "title": "Content catalog",
+      "subtitle": "Manage catalog sites, RSS feeds, search engines, and categories.",
+      "emptyCatalog": "No content in the catalog yet.",
+      "tabSites": "Sites",
+      "tabRss": "RSS Feeds",
+      "tabSearch": "Search engines",
+      "tabCategories": "Categories",
+      "searchPlaceholder": "Search an item or URL...",
+      "byCategory": "By category",
+      "alphabetical": "Alphabetical",
+      "selectAllCount": "Select all ({count})",
+      "allAges": "All ages",
+      "allPublic": "All ages",
+      "allPublicCount": "All ages ({count})",
+      "allVisibilities": "All visibilities",
+      "sharedCount": "Shared ({count})",
+      "privateCount": "Private ({count})",
+      "allCategories": "All categories",
+      "uncategorizedCount": "Uncategorized ({count})",
+      "allLanguages": "All languages",
+      "selectedCount": "{count} item selected | {count} items selected",
+      "unselect": "Clear selection",
+      "batchAgeHint": "Enter 0 to remove minimum age",
+      "minAgeShort": "Min age:",
+      "categoryLabel": "Category",
+      "noCategoryAvailable": "No category available",
+      "addThisCategory": "Add this category",
+      "removeThisCategory": "Remove this category",
+      "batchLangHint": "2-letter language code (e.g. en). Prefix with - to remove (e.g. -en). Separate multiple with commas.",
+      "batchLangHintShort": "2-letter language code (e.g. en). Prefix with - to remove.",
+      "languageLabel": "Language:",
+      "apply": "Apply",
+      "applying": "Applying...",
+      "batchTip": "Tip: check multiple items (or {shift}-click for a range) to apply batch edits, or edit the age directly on each row.",
+      "noMatchingItems": "No items match the current filters.",
+      "categoryDefaultAgeTitle": "Default minimum age for sites in this category",
+      "minAgeDefaultBadge": "{age}+ default",
+      "editCategory": "Edit category",
+      "deleteCategory": "Delete category",
+      "searchBadge": "Search",
+      "privateItemTitle": "Private item (not shared)",
+      "siteMinAgeTitle": "Site minimum age",
+      "inheritedMinAgeTitle": "Minimum age inherited from category",
+      "inheritedTag": "inherited",
+      "hasDescriptionTitle": "Markdown description provided",
+      "hasScreenshotTitle": "Screenshot attached",
+      "ageInheritedClickHint": "Inherited from category — click to edit",
+      "ageSetClickHint": "Click to set minimum age",
+      "inheritedWithAge": "Inherited ({age}+)",
+      "customAgePlaceholder": "Custom age...",
+      "openInNewTab": "Open link in new tab",
+      "editCategoryModalTitle": "Edit category \"{name}\"",
+      "editItemModalTitle": "Edit \"{name}\"",
+      "addCatalogTitle": "Add to catalog",
+      "typeLabel": "Type:",
+      "catNameLabel": "Name",
+      "catNamePlaceholder": "e.g. Videos, Games, School...",
+      "loadError": "Unable to load catalog.",
+      "invalidMinAgeError": "Minimum age must be an integer between 0 and 99.",
+      "invalidRemoveLangError": "Invalid language code: \"{token}\" (2 letters expected, e.g. -en).",
+      "invalidAddLangError": "Invalid language code: \"{token}\" (2 letters expected, e.g. en).",
+      "batchUpdatedToast": "Changes applied to {count} item. | Changes applied to {count} items.",
+      "batchUpdateError": "Error during batch update.",
+      "ageResetToast": "Age reset for \"{name}\".",
+      "ageAllPublicToast": "\"{name}\" set to All ages.",
+      "ageSavedToast": "Age {age}+ saved for \"{name}\".",
+      "deleteCategoryConfirm": "Delete category \"{name}\"? Sites belonging only to this category will become \"Uncategorized\".",
+      "deleteSearchEngineConfirm": "Delete search engine \"{name}\"?",
+      "searchEngineDeletedToast": "Search engine deleted.",
+      "deleteSiteConfirm": "Delete \"{name}\" from catalog? It will disappear from all profiles.",
+      "siteDeletedToast": "Site deleted."
+    },
+    "form": {
+      "typeLabel": "Type:",
+      "typeSite": "Site",
+      "engineNameLabel": "Engine name",
+      "engineNamePlaceholder": "e.g. Google, DuckDuckGo, Wikipedia...",
+      "siteNameLabel": "Name",
+      "siteNamePlaceholder": "e.g. YouTube, Wikipedia, GitHub...",
+      "searchUrlLabel": "Search URL template",
+      "searchUrlPlaceholder": "https://duckduckgo.com/?q=%s",
+      "searchUrlMissingPlaceholder": "URL must contain %s",
+      "searchUrlHint": "Use %s where the search query should be inserted.",
+      "urlLabel": "URL",
+      "rssHint": "URL of an RSS 2.0 or Atom feed.",
+      "categoriesLabel": "Categories",
+      "categoriesPlaceholder": "Add or create a category...",
+      "minAgeLabel": "Minimum age",
+      "minAgeHint": "Leave blank to inherit from primary category ({age}).",
+      "categoryAgeHint": "{age}+",
+      "languagesLabel": "Languages",
+      "shareLabel": "Share with the family",
+      "shareSharedHint": "Visible in the shared catalog for all profiles.",
+      "sharePrivateHint": "Private item visible only to you.",
+      "addEngineSubmit": "Add search engine",
+      "addSiteSubmit": "Add site",
+      "engineCreatedToast": "Search engine added.",
+      "engineUpdatedToast": "Search engine updated.",
+      "siteCreatedToast": "Site added.",
+      "siteUpdatedToast": "Site updated."
+    },
+    "media": {
+      "largeIconLabel": "Large icon (optional)",
+      "modeFile": "File",
+      "modeUrl": "URL",
+      "noneIcon": "No large icon",
+      "largeIconAlt": "Large icon",
+      "iconUrlPlaceholder": "https://example.com/icon.png",
+      "importImage": "Upload image",
+      "croppedDims": "Cropped to {width}×{height} px",
+      "screenshotLabel": "Screenshot (optional)",
+      "screenshotAlt": "Screenshot",
+      "chooseFile": "Choose a file",
+      "descriptionLabel": "Description (Markdown, optional)",
+      "writeTab": "Write",
+      "descriptionPlaceholder": "Markdown supported: **bold**, *italic*, lists, [links](https://...)...",
+      "noDescription": "No description.",
+      "fileReadError": "Unable to read the file.",
+      "invalidOrUnreadableImage": "Invalid or unreadable image.",
+      "invalidImage": "Invalid image.",
+      "invalidImageDimensions": "Image dimensions are invalid.",
+      "iconTooLarge": "Icon is too large (max 4 MB).",
+      "screenshotTooLarge": "Screenshot is too large (max 8 MB).",
+      "canvasError": "Unable to process the image in browser."
+    },
+    "selection": {
+      "sitesAndRss": "Sites & RSS",
+      "tabs": "Tabs",
+      "filterPlaceholder": "Filter...",
+      "newSite": "New site",
+      "checkAll": "Check all",
+      "uncheckAll": "Uncheck all",
+      "empty": "No items available for this profile.",
+      "tabBadge": "Tab",
+      "switchToTab": "Switch to tab",
+      "selectedCount": "{selected} / {total} selected",
+      "loadError": "Unable to load items.",
+      "updatedToast": "Selection updated."
+    },
+    "import": {
+      "memberTitle": "Import / Export — {name}",
+      "catalogTitle": "Import catalog (JSON)",
+      "memberSubtitle": "Export or import sites, RSS feeds, and dashboard layout.",
+      "catalogSubtitle": "Import sites and RSS feeds from a JSON file.",
+      "exportHeading": "Export {name}'s configuration",
+      "exportDescription": "Downloads a JSON file with sites, RSS feeds, categories, and dashboard layout.",
+      "exporting": "Exporting...",
+      "downloadFile": "Download {filename}",
+      "exportedToast": "{count} site exported for {name}. | {count} sites exported for {name}.",
+      "exportError": "Unable to export configuration.",
+      "dropTitle": "Click or drop a JSON file here",
+      "dropSubtitle": "Starbunch export format or array of sites",
+      "expectedFormat": "Expected format: JSON array of sites or Starbunch export object.",
+      "chooseFile": "Choose a JSON file",
+      "changeFile": "Change file",
+      "emptyFileError": "The JSON file contains no sites or layout.",
+      "invalidFormatError": "Invalid JSON format.",
+      "parseError": "Unable to parse JSON file.",
+      "defaultCategoryLabel": "Default category",
+      "defaultCategoryPlaceholder": "e.g. Imported",
+      "defaultCategoryFallback": "Imported",
+      "defaultCategoryRequired": "Please enter a default category name.",
+      "newCategoryHint": "Category \"{name}\" will be created automatically if needed.",
+      "categorySiteCount": "{count} site | {count} sites",
+      "defaultMinAgeLabel": "Default minimum age",
+      "defaultMinAgePlaceholder": "Optional (0-99)",
+      "invalidDefaultMinAge": "Invalid default minimum age (0-99).",
+      "mergeDuplicates": "Merge duplicates",
+      "skipDuplicates": "Skip duplicates",
+      "importLayoutLabel": "Also import dashboard layout",
+      "importLayoutHint": "Restores tabs, cards, and positions for {name}.",
+      "readyCount": "{count} ready | {count} ready",
+      "toMergeCount": "{count} to merge | {count} to merge",
+      "duplicateCount": "{count} duplicate | {count} duplicates",
+      "invalidCount": "{count} invalid | {count} invalid",
+      "colName": "Name",
+      "colUrl": "URL",
+      "colMinAge": "Min age",
+      "colStatus": "Status",
+      "statusReady": "Ready",
+      "statusToMerge": "To merge",
+      "statusInvalid": "Invalid",
+      "alreadyExists": "Already in catalog",
+      "duplicateInFile": "Duplicate in file",
+      "invalidEntry": "Invalid entry",
+      "invalidName": "Invalid name",
+      "invalidUrl": "Invalid URL",
+      "importing": "Importing...",
+      "importCount": "Import {count} item | Import {count} items",
+      "importError": "Error while importing."
+    }
+  }
+}

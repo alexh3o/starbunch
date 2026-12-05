@@ -4,7 +4,7 @@
     <div>
       <div class="flex items-center justify-between mb-1">
         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300">
-          Description (Markdown)
+          {{ $t('sites.media.descriptionLabel') }}
         </label>
         <div class="inline-flex rounded-lg border border-slate-300 dark:border-slate-700 overflow-hidden text-[0.6875rem]">
           <button
@@ -17,7 +17,7 @@
             "
             @click="mdTab = 'write'"
           >
-            Écrire
+            {{ $t('sites.media.writeTab') }}
           </button>
           <button
             type="button"
@@ -29,7 +29,7 @@
             "
             @click="mdTab = 'preview'"
           >
-            Aperçu
+            {{ $t('common.preview') }}
           </button>
         </div>
       </div>
@@ -39,15 +39,21 @@
         :value="description"
         rows="3"
         maxlength="4000"
-        placeholder="Description au format Markdown (**gras**, *italique*, [lien](https://...), listes...)"
+        :placeholder="$t('sites.media.descriptionPlaceholder')"
         class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
         @input="$emit('update:description', $event.target.value)"
       />
       <div
+        v-else-if="descriptionHtml"
+        class="min-h-[84px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-200 markdown-body"
+        v-html="descriptionHtml"
+      />
+      <div
         v-else
         class="min-h-[84px] px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-200 markdown-body"
-        v-html="descriptionHtml || '<span class=&quot;opacity-50&quot;>Aucune description</span>'"
-      />
+      >
+        <span class="opacity-50">{{ $t('sites.media.noDescription') }}</span>
+      </div>
       <p class="text-[0.6875rem] text-slate-400 dark:text-slate-500 mt-1 text-right">
         {{ (description || '').length }} / 4000
       </p>
@@ -59,7 +65,7 @@
       <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
-            Icône grande taille (128–512 px, recadrage carré auto)
+            {{ $t('sites.media.largeIconLabel') }}
           </span>
           <div class="inline-flex rounded-lg border border-slate-300 dark:border-slate-700 overflow-hidden text-[0.6875rem]">
             <button
@@ -72,7 +78,7 @@
               "
               @click="switchIconMode('file')"
             >
-              Fichier
+              {{ $t('sites.media.modeFile') }}
             </button>
             <button
               type="button"
@@ -84,7 +90,7 @@
               "
               @click="switchIconMode('url')"
             >
-              URL
+              {{ $t('sites.media.modeUrl') }}
             </button>
           </div>
         </div>
@@ -94,10 +100,10 @@
             <img
               v-if="iconPreviewSrc"
               :src="iconPreviewSrc"
-              alt="Grande icône"
+              :alt="$t('sites.media.largeIconAlt')"
               class="w-full h-full object-contain"
             />
-            <span v-else class="text-[0.6875rem] text-slate-400 text-center px-1">Aucune</span>
+            <span v-else class="text-[0.6875rem] text-slate-400 text-center px-1">{{ $t('sites.media.noneIcon') }}</span>
           </div>
 
           <div class="flex-1 min-w-0 space-y-1.5">
@@ -114,14 +120,14 @@
                 class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
                 @click="iconFileInput?.click()"
               >
-                Choisir un fichier
+                {{ $t('sites.media.chooseFile') }}
               </button>
             </template>
             <template v-else>
               <input
                 :value="largeIconUrl"
                 type="url"
-                placeholder="https://exemple.com/icon-256.png"
+                :placeholder="$t('sites.media.iconUrlPlaceholder')"
                 class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-sky-500"
                 @input="onIconUrlInput($event.target.value)"
               />
@@ -135,7 +141,7 @@
                 class="text-rose-600 dark:text-rose-400 hover:underline"
                 @click="clearIcon"
               >
-                Retirer
+                {{ $t('common.remove') }}
               </button>
             </div>
           </div>
@@ -149,7 +155,7 @@
       <!-- Screenshot -->
       <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2.5">
         <span class="block text-xs font-medium text-slate-700 dark:text-slate-300">
-          Screenshot (capture d’écran)
+          {{ $t('sites.media.screenshotLabel') }}
         </span>
 
         <div class="flex items-center gap-3">
@@ -157,10 +163,10 @@
             <img
               v-if="screenshotPreviewSrc"
               :src="screenshotPreviewSrc"
-              alt="Screenshot"
+              :alt="$t('sites.media.screenshotAlt')"
               class="w-full h-full object-cover"
             />
-            <span v-else class="text-[0.6875rem] text-slate-400 text-center px-1">Aucun</span>
+            <span v-else class="text-[0.6875rem] text-slate-400 text-center px-1">{{ $t('common.none') }}</span>
           </div>
 
           <div class="flex-1 min-w-0 space-y-1.5">
@@ -176,7 +182,7 @@
               class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
               @click="screenshotFileInput?.click()"
             >
-              Importer une image
+              {{ $t('sites.media.importImage') }}
             </button>
 
             <div class="flex items-center gap-2 text-[0.6875rem]">
@@ -187,7 +193,7 @@
                 class="text-rose-600 dark:text-rose-400 hover:underline"
                 @click="clearScreenshot"
               >
-                Retirer
+                {{ $t('common.remove') }}
               </button>
             </div>
           </div>
@@ -203,7 +209,10 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { renderMarkdown } from '../utils/markdown';
+
+const { t } = useI18n();
 
 const props = defineProps({
   description: { type: String, default: '' },
@@ -279,7 +288,7 @@ function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(new Error('Impossible de lire le fichier.'));
+    reader.onerror = () => reject(new Error(t('sites.media.fileReadError')));
     reader.readAsDataURL(file);
   });
 }
@@ -288,7 +297,7 @@ function loadImageFromSrc(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('Image invalide ou illisible.'));
+    img.onerror = () => reject(new Error(t('sites.media.invalidOrUnreadableImage')));
     img.src = src;
   });
 }
@@ -303,7 +312,7 @@ async function cropAndResizeSquareIcon(dataUrl) {
   const srcW = img.naturalWidth;
   const srcH = img.naturalHeight;
   if (!srcW || !srcH) {
-    throw new Error('Dimensions de l’image invalides.');
+    throw new Error(t('sites.media.invalidImageDimensions'));
   }
 
   const side = Math.min(srcW, srcH);
@@ -321,7 +330,7 @@ async function cropAndResizeSquareIcon(dataUrl) {
   canvas.height = targetSide;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    throw new Error('Impossible de traiter l’image dans ce navigateur.');
+    throw new Error(t('sites.media.canvasError'));
   }
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
@@ -354,7 +363,7 @@ async function onIconFileSelected(event) {
   iconDimsLabel.value = '';
 
   if (file.size > 4 * 1024 * 1024) {
-    iconError.value = 'Le fichier dépasse 4 Mo.';
+    iconError.value = t('sites.media.iconTooLarge');
     return;
   }
 
@@ -362,13 +371,13 @@ async function onIconFileSelected(event) {
     const rawDataUrl = await readFileAsDataUrl(file);
     const processed = await cropAndResizeSquareIcon(rawDataUrl);
     iconDimsLabel.value = processed.adjusted
-      ? `${processed.width}×${processed.height} px (recadré)`
+      ? t('sites.media.croppedDims', { width: processed.width, height: processed.height })
       : `${processed.width}×${processed.height} px`;
     emit('update:largeIconUrl', '');
     emit('update:removeLargeIcon', false);
     emit('update:largeIconData', processed.dataUrl);
   } catch (err) {
-    iconError.value = err.message || 'Image invalide.';
+    iconError.value = err.message || t('sites.media.invalidImage');
   }
 }
 
@@ -399,7 +408,7 @@ async function onScreenshotFileSelected(event) {
   screenshotDimsLabel.value = '';
 
   if (file.size > 8 * 1024 * 1024) {
-    screenshotError.value = 'Le screenshot dépasse 8 Mo.';
+    screenshotError.value = t('sites.media.screenshotTooLarge');
     return;
   }
 
@@ -410,7 +419,7 @@ async function onScreenshotFileSelected(event) {
     emit('update:removeScreenshot', false);
     emit('update:screenshotData', dataUrl);
   } catch (err) {
-    screenshotError.value = err.message || 'Image invalide.';
+    screenshotError.value = err.message || t('sites.media.invalidImage');
   }
 }
 

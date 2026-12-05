@@ -24,7 +24,7 @@
         v-model="customCode"
         type="text"
         maxlength="10"
-        placeholder="Autre code (ex: pl, sv, pt-br)"
+        :placeholder="$t('languages.picker.otherPlaceholder')"
         class="w-48 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
         @keydown.enter.prevent="addCustom"
       />
@@ -33,7 +33,7 @@
         class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
         @click="addCustom"
       >
-        + Ajouter
+        {{ $t('languages.picker.addCustom') }}
       </button>
     </div>
   </div>

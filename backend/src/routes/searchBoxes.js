@@ -29,14 +29,14 @@ router.get('/', (req, res) => {
   if (req.query.userId !== undefined && req.user.role === 'admin') {
     const parsedId = Number(req.query.userId);
     if (!Number.isInteger(parsedId) || parsedId <= 0) {
-      return res.status(400).json({ error: 'Paramètre userId invalide.' });
+      return res.status(400).json({ error: 'Invalid userId parameter.' });
     }
     targetUserId = parsedId;
   }
 
   const targetUser = db.prepare('SELECT * FROM users WHERE id = ?').get(targetUserId);
   if (!targetUser) {
-    return res.status(404).json({ error: 'Profil cible introuvable.' });
+    return res.status(404).json({ error: 'Target profile not found.' });
   }
 
   const rawTabId = req.query.tabId !== undefined ? Number(req.query.tabId) : null;
@@ -74,32 +74,32 @@ router.post('/', (req, res) => {
       : req.user.id;
 
   if (!Number.isInteger(searchEngineId) || searchEngineId <= 0) {
-    return res.status(400).json({ error: 'Moteur de recherche invalide.' });
+    return res.status(400).json({ error: 'Invalid search engine.' });
   }
   if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
-    return res.status(400).json({ error: 'Profil cible invalide.' });
+    return res.status(400).json({ error: 'Invalid target profile.' });
   }
   if (!canEditTargetUser(req.user, targetUserId)) {
-    return res.status(403).json({ error: 'Ce profil est verrouillé par un administrateur.' });
+    return res.status(403).json({ error: 'This profile is locked by an administrator.' });
   }
 
   const targetUser = db.prepare('SELECT * FROM users WHERE id = ?').get(targetUserId);
   if (!targetUser) {
-    return res.status(404).json({ error: 'Profil cible introuvable.' });
+    return res.status(404).json({ error: 'Target profile not found.' });
   }
 
   const engine = db.prepare('SELECT * FROM search_engines WHERE id = ?').get(searchEngineId);
   if (!engine) {
-    return res.status(404).json({ error: 'Moteur de recherche introuvable.' });
+    return res.status(404).json({ error: 'Search engine not found.' });
   }
 
   if (!engine.is_shared && Number(engine.owner_user_id) !== targetUserId) {
-    return res.status(403).json({ error: 'Ce moteur de recherche est privé.' });
+    return res.status(403).json({ error: 'This search engine is private.' });
   }
 
   const age = getUserAge(targetUser);
   if (!isAllowed(age, engine.min_age)) {
-    return res.status(403).json({ error: 'Ce moteur de recherche n’est pas autorisé pour ce profil.' });
+    return res.status(403).json({ error: 'This search engine is not allowed for this profile.' });
   }
 
   const rawTabId = req.body?.tab_id !== undefined && req.body?.tab_id !== null ? Number(req.body.tab_id) : null;
@@ -133,16 +133,16 @@ router.post('/', (req, res) => {
 router.delete('/:id', (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({ error: 'Identifiant invalide.' });
+    return res.status(400).json({ error: 'Invalid ID.' });
   }
 
   const existing = db.prepare('SELECT * FROM user_search_boxes WHERE id = ?').get(id);
   if (!existing) {
-    return res.status(404).json({ error: 'Boîte de recherche introuvable.' });
+    return res.status(404).json({ error: 'Search box not found.' });
   }
 
   if (!canEditTargetUser(req.user, existing.user_id)) {
-    return res.status(403).json({ error: 'Ce profil est verrouillé par un administrateur.' });
+    return res.status(403).json({ error: 'This profile is locked by an administrator.' });
   }
 
   db.prepare('DELETE FROM user_search_boxes WHERE id = ?').run(id);

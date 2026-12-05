@@ -7,9 +7,9 @@
       <!-- Header -->
       <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
         <div>
-          <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Ajouter une boîte de recherche</h3>
+          <h3 class="text-lg font-semibold text-slate-900 dark:text-white">{{ $t('searchBox.modal.title') }}</h3>
           <p class="text-xs text-slate-500 dark:text-slate-400">
-            Choisissez un moteur de recherche à ajouter sur votre page.
+            {{ $t('searchBox.modal.subtitle') }}
           </p>
         </div>
         <button
@@ -24,16 +24,16 @@
       <!-- Liste des moteurs -->
       <div class="p-5 overflow-y-auto space-y-2.5">
         <div v-if="loading" class="py-8 text-center text-sm text-slate-500">
-          Chargement des moteurs disponibles...
+          {{ $t('searchBox.modal.loading') }}
         </div>
 
         <div
           v-else-if="engines.length === 0"
           class="py-8 px-4 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400"
         >
-          Aucun moteur de recherche disponible pour ce profil.
+          {{ $t('searchBox.modal.empty') }}
           <span v-if="isAdmin" class="block text-xs mt-1 text-slate-400">
-            Ajoutez-en dans Admin → Recherche.
+            {{ $t('searchBox.modal.emptyAdminHint') }}
           </span>
         </div>
 
@@ -71,7 +71,7 @@
 
           <span class="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 dark:text-sky-400 shrink-0">
             <Plus class="w-4 h-4" />
-            <span>Ajouter</span>
+            <span>{{ $t('common.add') }}</span>
           </span>
         </button>
 
@@ -85,9 +85,12 @@
 
 <script setup>
 import { onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Plus, Search, X } from 'lucide-vue-next';
 import { api } from '../api/client';
 import { store, isAdmin, loadSearchBoxes, showToast } from '../stores/app';
+
+const { t } = useI18n();
 
 const emit = defineEmits(['close']);
 
@@ -113,7 +116,7 @@ async function fetchEngines() {
     });
     engines.value = data.searchEngines || [];
   } catch (err) {
-    error.value = err.message || 'Impossible de charger les moteurs de recherche.';
+    error.value = err.message || t('searchBox.modal.loadError');
   } finally {
     loading.value = false;
   }
@@ -128,10 +131,10 @@ async function addBox(engine) {
       user_id: isAdmin.value ? store.activeProfileId : undefined
     });
     await loadSearchBoxes();
-    showToast(`Boîte de recherche "${engine.name}" ajoutée.`, 'success');
+    showToast(t('searchBox.modal.added', { name: engine.name }), 'success');
     emit('close');
   } catch (err) {
-    error.value = err.message || 'Impossible d’ajouter la boîte de recherche.';
+    error.value = err.message || t('searchBox.modal.addError');
   } finally {
     submittingId.value = null;
   }

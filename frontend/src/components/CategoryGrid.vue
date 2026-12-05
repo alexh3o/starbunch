@@ -17,12 +17,12 @@
       <div class="flex justify-center mb-3 text-slate-400 dark:text-slate-500">
         <FolderOpen class="w-10 h-10" />
       </div>
-      <h2 class="text-lg font-semibold text-slate-900 dark:text-white">Aucune carte pour le moment</h2>
+      <h2 class="text-lg font-semibold text-slate-900 dark:text-white">{{ $t('grid.emptyTitle') }}</h2>
       <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">
         {{
           canEditCurrentProfile
-            ? 'Commencez par ajouter une carte personnalisée ou une catégorie existante.'
-            : 'Votre administrateur n’a pas encore ajouté de cartes à ce profil.'
+            ? $t('grid.emptyHintEditable')
+            : $t('grid.emptyHintReadonly')
         }}
       </p>
       <div v-if="canEditCurrentProfile" class="mt-5 flex flex-wrap items-center justify-center gap-2.5">
@@ -32,7 +32,7 @@
           @click="$emit('add-card')"
         >
           <Plus class="w-4 h-4" />
-          <span>Ajouter une carte</span>
+          <span>{{ $t('grid.addCard') }}</span>
         </button>
       </div>
     </div>
@@ -65,7 +65,7 @@
                       type="button"
                       :disabled="boardIdx === 0"
                       class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                      title="Monter la carte"
+                      :title="$t('grid.moveCardUp')"
                       @click.stop="moveCard(boardIdx, -1)"
                     >
                       <ChevronUp class="w-3.5 h-3.5" />
@@ -87,7 +87,7 @@
                       v-else
                       type="button"
                       class="text-[0.6875rem] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
-                      title="Cliquer pour saisir l'ordre"
+                      :title="$t('grid.clickToEditOrder')"
                       @click.stop="startEditOrder(boardItem, boardIdx)"
                     >
                       {{ boardIdx + 1 }}
@@ -96,7 +96,7 @@
                       type="button"
                       :disabled="boardIdx === boardItems.length - 1"
                       class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                      title="Descendre la carte"
+                      :title="$t('grid.moveCardDown')"
                       @click.stop="moveCard(boardIdx, 1)"
                     >
                       <ChevronDown class="w-3.5 h-3.5" />
@@ -120,7 +120,7 @@
                   v-if="store.editMode && canEditCurrentProfile"
                   type="button"
                   class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-                  title="Options de la carte"
+                  :title="$t('grid.cardOptions')"
                   @click.stop="openCardMenu($event, 'search_box', boardItem.data)"
                 >
                   <MoreVertical class="w-3.5 h-3.5" />
@@ -139,7 +139,7 @@
                     type="button"
                     :disabled="boardIdx === 0"
                     class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                    title="Monter la carte"
+                    :title="$t('grid.moveCardUp')"
                     @click.stop="moveCard(boardIdx, -1)"
                   >
                     <ChevronUp class="w-3.5 h-3.5" />
@@ -161,7 +161,7 @@
                     v-else
                     type="button"
                     class="text-[0.6875rem] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
-                    title="Cliquer pour saisir l'ordre"
+                    :title="$t('grid.clickToEditOrder')"
                     @click.stop="startEditOrder(boardItem, boardIdx)"
                   >
                     {{ boardIdx + 1 }}
@@ -170,7 +170,7 @@
                     type="button"
                     :disabled="boardIdx === boardItems.length - 1"
                     class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                    title="Descendre la carte"
+                    :title="$t('grid.moveCardDown')"
                     @click.stop="moveCard(boardIdx, 1)"
                   >
                     <ChevronDown class="w-3.5 h-3.5" />
@@ -179,7 +179,7 @@
                 <button
                   type="button"
                   class="p-1.5 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white shadow-sm transition-colors"
-                  title="Options de la carte"
+                  :title="$t('grid.cardOptions')"
                   @click.stop="openCardMenu($event, 'search_box', boardItem.data)"
                 >
                   <MoreVertical class="w-3.5 h-3.5" />
@@ -205,14 +205,14 @@
                 <input
                   v-model="searchQueries[boardItem.data.id]"
                   type="text"
-                  placeholder="Rechercher..."
+                  :placeholder="$t('grid.searchPlaceholder')"
                   class="flex-1 min-w-0 px-3 py-2 sb-control bg-slate-50 dark:bg-slate-950/70 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
                 />
                 <button
                   type="submit"
                   class="px-3.5 py-2 sb-control bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 text-sm font-semibold shrink-0 transition-colors"
                 >
-                  Rechercher
+                  {{ $t('grid.searchButton') }}
                 </button>
               </form>
             </section>
@@ -234,7 +234,7 @@
                       type="button"
                       :disabled="boardIdx === 0"
                       class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                      title="Monter la carte"
+                      :title="$t('grid.moveCardUp')"
                       @click.stop="moveCard(boardIdx, -1)"
                     >
                       <ChevronUp class="w-3.5 h-3.5" />
@@ -256,7 +256,7 @@
                       v-else
                       type="button"
                       class="text-[0.6875rem] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
-                      title="Cliquer pour saisir l'ordre"
+                      :title="$t('grid.clickToEditOrder')"
                       @click.stop="startEditOrder(boardItem, boardIdx)"
                     >
                       {{ boardIdx + 1 }}
@@ -265,7 +265,7 @@
                       type="button"
                       :disabled="boardIdx === boardItems.length - 1"
                       class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                      title="Descendre la carte"
+                      :title="$t('grid.moveCardDown')"
                       @click.stop="moveCard(boardIdx, 1)"
                     >
                       <ChevronDown class="w-3.5 h-3.5" />
@@ -289,7 +289,7 @@
                   <button
                     type="button"
                     class="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/80 transition-colors"
-                    title="Actualiser le flux RSS"
+                    :title="$t('grid.refreshRss')"
                     :disabled="rssFeedStates[boardItem.data.id]?.loading"
                     @click="fetchRssCardItems(boardItem.data, true)"
                   >
@@ -302,7 +302,7 @@
                     v-if="store.editMode && canEditCurrentProfile"
                     type="button"
                     class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-                    title="Options de la carte"
+                    :title="$t('grid.cardOptions')"
                     @click.stop="openCardMenu($event, 'rss', boardItem.data)"
                   >
                     <MoreVertical class="w-3.5 h-3.5" />
@@ -332,7 +332,7 @@
                   Aucun article disponible dans ce flux.
                 </div>
 
-                <ul v-else class="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/70 pr-1">
+                <ul v-else :class="['divide-y divide-slate-100 dark:divide-slate-800/70', rssCardListClass(boardItem.data)]">
                   <li
                     v-for="(article, idx) in rssFeedStates[boardItem.data.id].items"
                     :key="`${boardItem.data.id}-${idx}`"
@@ -342,11 +342,21 @@
                       target="_blank"
                       rel="noopener noreferrer"
                       class="group flex items-start justify-between gap-2 py-2 px-1.5 rounded-lg hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors"
+                      :class="
+                        isRssArticleVisited(article.link)
+                          ? 'text-slate-400 dark:text-slate-500'
+                          : 'text-slate-800 dark:text-slate-200 visited:text-slate-400 dark:visited:text-slate-500'
+                      "
+                      @click="onRssArticleClick($event, article)"
+                      @auxclick="onRssArticleAuxClick($event, article)"
                     >
-                      <span class="text-sm font-normal text-slate-800 dark:text-slate-200 group-hover:text-orange-600 dark:group-hover:text-orange-400 leading-snug line-clamp-2">
+                      <span class="text-sm font-normal group-hover:text-orange-600 dark:group-hover:text-orange-400 leading-snug line-clamp-2">
                         {{ article.title }}
                       </span>
-                      <ExternalLink class="w-3.5 h-3.5 text-slate-400 group-hover:text-orange-500 shrink-0 mt-1" />
+                      <ExternalLink
+                        class="w-3.5 h-3.5 group-hover:text-orange-500 shrink-0 mt-1"
+                        :class="isRssArticleVisited(article.link) ? 'text-slate-300 dark:text-slate-600' : 'text-slate-400'"
+                      />
                     </a>
                   </li>
                 </ul>
@@ -373,7 +383,7 @@
                       type="button"
                       :disabled="boardIdx === 0"
                       class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                      title="Monter la carte"
+                      :title="$t('grid.moveCardUp')"
                       @click.stop="moveCard(boardIdx, -1)"
                     >
                       <ChevronUp class="w-3.5 h-3.5" />
@@ -395,7 +405,7 @@
                       v-else
                       type="button"
                       class="text-[0.6875rem] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
-                      title="Cliquer pour saisir l'ordre"
+                      :title="$t('grid.clickToEditOrder')"
                       @click.stop="startEditOrder(boardItem, boardIdx)"
                     >
                       {{ boardIdx + 1 }}
@@ -404,7 +414,7 @@
                       type="button"
                       :disabled="boardIdx === boardItems.length - 1"
                       class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                      title="Descendre la carte"
+                      :title="$t('grid.moveCardDown')"
                       @click.stop="moveCard(boardIdx, 1)"
                     >
                       <ChevronDown class="w-3.5 h-3.5" />
@@ -415,7 +425,7 @@
                     <CloudSun v-else class="w-3.5 h-3.5 text-amber-500" />
                   </div>
                   <h2 class="text-base font-semibold text-slate-900 dark:text-white truncate">
-                    {{ boardItem.data.title || (boardItem.data.widget_type === 'clock' ? 'Horloge' : boardItem.data.config?.city || 'Météo') }}
+                    {{ boardItem.data.title || (boardItem.data.widget_type === 'clock' ? $t('grid.widgetClockDefault') : boardItem.data.config?.city || $t('grid.widgetWeatherDefault')) }}
                   </h2>
                 </div>
 
@@ -423,7 +433,7 @@
                   v-if="store.editMode && canEditCurrentProfile"
                   type="button"
                   class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-                  title="Options du widget"
+                  :title="$t('grid.widgetOptions')"
                   @click.stop="openCardMenu($event, 'widget', boardItem.data)"
                 >
                   <MoreVertical class="w-3.5 h-3.5" />
@@ -442,7 +452,7 @@
                     type="button"
                     :disabled="boardIdx === 0"
                     class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                    title="Monter la carte"
+                    :title="$t('grid.moveCardUp')"
                     @click.stop="moveCard(boardIdx, -1)"
                   >
                     <ChevronUp class="w-3.5 h-3.5" />
@@ -464,7 +474,7 @@
                     v-else
                     type="button"
                     class="text-[0.6875rem] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
-                    title="Cliquer pour saisir l'ordre"
+                    :title="$t('grid.clickToEditOrder')"
                     @click.stop="startEditOrder(boardItem, boardIdx)"
                   >
                     {{ boardIdx + 1 }}
@@ -473,7 +483,7 @@
                     type="button"
                     :disabled="boardIdx === boardItems.length - 1"
                     class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                    title="Descendre la carte"
+                    :title="$t('grid.moveCardDown')"
                     @click.stop="moveCard(boardIdx, 1)"
                   >
                     <ChevronDown class="w-3.5 h-3.5" />
@@ -482,7 +492,7 @@
                 <button
                   type="button"
                   class="p-1.5 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white shadow-sm transition-colors"
-                  title="Options du widget"
+                  :title="$t('grid.widgetOptions')"
                   @click.stop="openCardMenu($event, 'widget', boardItem.data)"
                 >
                   <MoreVertical class="w-3.5 h-3.5" />
@@ -532,7 +542,7 @@
                     type="button"
                     :disabled="boardIdx === 0"
                     class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                    title="Monter la carte"
+                    :title="$t('grid.moveCardUp')"
                     @click.stop="moveCard(boardIdx, -1)"
                   >
                     <ChevronUp class="w-3.5 h-3.5" />
@@ -554,7 +564,7 @@
                     v-else
                     type="button"
                     class="text-[0.6875rem] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
-                    title="Cliquer pour saisir l'ordre"
+                    :title="$t('grid.clickToEditOrder')"
                     @click.stop="startEditOrder(boardItem, boardIdx)"
                   >
                     {{ boardIdx + 1 }}
@@ -563,7 +573,7 @@
                     type="button"
                     :disabled="boardIdx === boardItems.length - 1"
                     class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                    title="Descendre la carte"
+                    :title="$t('grid.moveCardDown')"
                     @click.stop="moveCard(boardIdx, 1)"
                   >
                     <ChevronDown class="w-3.5 h-3.5" />
@@ -575,7 +585,7 @@
                   v-if="category.is_shared && store.editMode"
                   class="shrink-0 text-[0.6875rem] font-medium px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30"
                 >
-                  Partagée
+                  {{ $t('common.shared') }}
                 </span>
               </div>
 
@@ -584,7 +594,7 @@
                   v-if="store.editMode && canEditCurrentProfile"
                   type="button"
                   class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-                  title="Options de la carte"
+                  :title="$t('grid.cardOptions')"
                   @click.stop="openCardMenu($event, 'category', category)"
                 >
                   <MoreVertical class="w-3.5 h-3.5" />
@@ -605,7 +615,7 @@
                   type="button"
                   :disabled="boardIdx === 0"
                   class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                  title="Monter la carte"
+                  :title="$t('grid.moveCardUp')"
                   @click.stop="moveCard(boardIdx, -1)"
                 >
                   <ChevronUp class="w-3.5 h-3.5" />
@@ -627,7 +637,7 @@
                   v-else
                   type="button"
                   class="text-[0.6875rem] font-semibold tabular-nums text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-300 px-1 rounded hover:bg-slate-300/60 dark:hover:bg-slate-700/60 cursor-text transition-colors"
-                  title="Cliquer pour saisir l'ordre"
+                  :title="$t('grid.clickToEditOrder')"
                   @click.stop="startEditOrder(boardItem, boardIdx)"
                 >
                   {{ boardIdx + 1 }}
@@ -636,7 +646,7 @@
                   type="button"
                   :disabled="boardIdx === boardItems.length - 1"
                   class="p-0.5 rounded text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                  title="Descendre la carte"
+                  :title="$t('grid.moveCardDown')"
                   @click.stop="moveCard(boardIdx, 1)"
                 >
                   <ChevronDown class="w-3.5 h-3.5" />
@@ -645,7 +655,7 @@
               <button
                 type="button"
                 class="p-1.5 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white shadow-sm transition-colors"
-                title="Options de la carte"
+                :title="$t('grid.cardOptions')"
                 @click.stop="openCardMenu($event, 'category', category)"
               >
                 <MoreVertical class="w-3.5 h-3.5" />
@@ -660,10 +670,10 @@
               >
                 {{
                   store.editMode && canEditCategory(category)
-                    ? 'Glissez un lien ici ou cliquez sur "+ Lien"'
+                    ? $t('grid.emptyCategoryEditable')
                     : category.is_shared && canEditCurrentProfile
-                      ? 'Cliquez sur "+" pour choisir les sites à afficher'
-                      : 'Aucun lien dans cette catégorie'
+                      ? $t('grid.emptyCategoryShared')
+                      : $t('grid.emptyCategoryReadonly')
                 }}
               </div>
 
@@ -671,12 +681,15 @@
                 v-for="entry in categoryItems(category)"
                 :key="`${entry.type}-${entry.item.id}`"
                 :draggable="isEntryDraggable(entry, category)"
-                class="group relative sb-tile border transition-all duration-150 overflow-hidden"
+                class="group relative sb-tile sb-tile-surface border transition-all duration-150 overflow-hidden"
                 :class="[
                   tileSizeClass(entry.item.tile_size, category, entry),
+                  !(entry.type === 'site' && entry.item.is_rss)
+                    ? `sb-tile-hover sb-tile-hover--${entry.item.tile_size || 'normal'}`
+                    : '',
                   isEntryDraggable(entry, category)
-                    ? 'bg-slate-50 dark:bg-slate-950/60 border-slate-300 dark:border-slate-800 cursor-grab active:cursor-grabbing hover:border-slate-400 dark:hover:border-slate-600'
-                    : 'bg-slate-50/80 dark:bg-slate-950/40 border-slate-200 dark:border-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:border-sky-500/50',
+                    ? 'border-slate-300 dark:border-slate-800 cursor-grab active:cursor-grabbing hover:border-slate-400 dark:hover:border-slate-600'
+                    : 'border-slate-200 dark:border-slate-800/70 hover:border-sky-500/50',
                   (entry.type === 'link' && dragOverLinkId === entry.item.id && dragState.type === 'link') ||
                   (entry.type === 'site' && dragOverSiteId === entry.item.id && dragState.type === 'site' && dragState.sourceCategoryId === category.id) ||
                   (entry.type === 'tab' && dragOverTabId === entry.item.id && dragState.type === 'tab' && dragState.sourceCategoryId === category.id)
@@ -694,42 +707,19 @@
                 @drop.prevent.stop="onEntryDrop($event, entry, category)"
                 @dragend.stop="resetDragState"
               >
-                <!-- Bouton de changement de taille (mode édition uniquement, sauf tuiles RSS) -->
+                <!-- Bouton menu contextuel de la tuile (mode édition uniquement) -->
                 <button
-                  v-if="store.editMode && canEditCurrentProfile && !(entry.type === 'site' && entry.item.is_rss)"
+                  v-if="store.editMode && canEditCurrentProfile"
                   type="button"
                   class="absolute top-1 right-1 z-10 w-5 h-5 rounded-md bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-300 hover:border-sky-400 flex items-center justify-center opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity shadow-sm"
-                  :class="sizeMenu.open && sizeMenu.itemKey === `${entry.type}-${category.id}-${entry.item.id}` ? '!opacity-100 border-sky-400 text-sky-600 dark:text-sky-300' : ''"
-                  title="Changer la taille de la tuile"
-                  @click.stop.prevent="openSizeMenu($event, { kind: 'item', type: entry.type, item: entry.item, category })"
+                  :class="tileMenu.open && tileMenu.itemKey === `${entry.type}-${category.id}-${entry.item.id}` ? '!opacity-100 border-sky-400 text-sky-600 dark:text-sky-300' : ''"
+                  :title="$t('grid.cardOptions')"
+                  @click.stop.prevent="openTileMenu($event, { type: entry.type, item: entry.item, category })"
                 >
-                  <LayoutGrid class="w-3 h-3" />
+                  <MoreVertical class="w-3 h-3" />
                 </button>
 
-                <!-- Barre d'actions édition compacte pour Mini et Petit -->
-                <div
-                  v-if="entry.type === 'link' && store.editMode && canEditCategory(category) && (entry.item.tile_size === 'mini' || entry.item.tile_size === 'small')"
-                  class="absolute top-1 left-1 z-10 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity bg-white/95 dark:bg-slate-900/95 rounded-md border border-slate-300 dark:border-slate-700 px-0.5 py-0.5 shadow-sm"
-                >
-                  <button
-                    type="button"
-                    class="p-0.5 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-white"
-                    title="Modifier le lien"
-                    @click.stop="$emit('edit-link', { link: entry.item, category })"
-                  >
-                    <Pencil class="w-3 h-3" />
-                  </button>
-                  <button
-                    type="button"
-                    class="p-0.5 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-300"
-                    title="Supprimer le lien"
-                    @click.stop="confirmDeleteLink(entry.item)"
-                  >
-                    <Trash2 class="w-3 h-3" />
-                  </button>
-                </div>
-
-            <!-- TUILE FLUX RSS (toujours pleine largeur, hauteur adaptée au contenu) -->
+                <!-- TUILE FLUX RSS (toujours pleine largeur, hauteur adaptée au contenu) -->
             <div
               v-if="entry.type === 'site' && entry.item.is_rss"
               class="w-full p-2.5 space-y-2"
@@ -739,7 +729,7 @@
                   <span
                     v-if="isEntryDraggable(entry, category)"
                     class="text-slate-400 dark:text-slate-500 select-none shrink-0"
-                    title="Glisser pour réordonner"
+                    :title="$t('grid.dragToReorder')"
                   >
                     <GripVertical class="w-3.5 h-3.5" />
                   </span>
@@ -777,7 +767,7 @@
                 <button
                   type="button"
                   class="p-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/80 transition-colors shrink-0"
-                  title="Actualiser le flux RSS"
+                  :title="$t('grid.refreshRss')"
                   :disabled="rssSiteStates[entry.item.id]?.loading"
                   @click.stop="fetchRssSiteItems(entry.item, true)"
                 >
@@ -806,7 +796,7 @@
               >
                 Aucun article disponible dans ce flux.
               </div>
-              <ul v-else class="max-h-56 overflow-y-auto divide-y divide-slate-200/70 dark:divide-slate-800/70 pr-1">
+              <ul v-else :class="['divide-y divide-slate-200/70 dark:divide-slate-800/70', rssTileListClass(entry.item)]">
                 <li
                   v-for="(article, idx) in rssSiteStates[entry.item.id].items"
                   :key="`${entry.item.id}-${idx}`"
@@ -816,12 +806,21 @@
                     target="_blank"
                     rel="noopener noreferrer"
                     class="group/rss flex items-start justify-between gap-2 py-1.5 px-1.5 rounded-lg hover:bg-slate-200/60 dark:hover:bg-slate-800/60 transition-colors"
-                    @click="onLinkClick($event)"
+                    :class="
+                      isRssArticleVisited(article.link)
+                        ? 'text-slate-400 dark:text-slate-500'
+                        : 'text-slate-800 dark:text-slate-200 visited:text-slate-400 dark:visited:text-slate-500'
+                    "
+                    @click="onRssArticleClick($event, article)"
+                    @auxclick="onRssArticleAuxClick($event, article)"
                   >
-                    <span class="text-xs font-medium text-slate-800 dark:text-slate-200 group-hover/rss:text-orange-600 dark:group-hover/rss:text-orange-400 leading-snug line-clamp-2">
+                    <span class="text-xs font-medium group-hover/rss:text-orange-600 dark:group-hover/rss:text-orange-400 leading-snug line-clamp-2">
                       {{ article.title }}
                     </span>
-                    <ExternalLink class="w-3 h-3 text-slate-400 group-hover/rss:text-orange-500 shrink-0 mt-0.5" />
+                    <ExternalLink
+                      class="w-3 h-3 group-hover/rss:text-orange-500 shrink-0 mt-0.5"
+                      :class="isRssArticleVisited(article.link) ? 'text-slate-300 dark:text-slate-600' : 'text-slate-400'"
+                    />
                   </a>
                 </li>
               </ul>
@@ -860,7 +859,7 @@
               <span
                 v-if="isEntryDraggable(entry, category)"
                 class="text-slate-400 dark:text-slate-500 select-none shrink-0"
-                title="Glisser pour réordonner l'onglet"
+                :title="$t('grid.dragToReorderTab')"
               >
                 <GripVertical class="w-3.5 h-3.5" />
               </span>
@@ -877,7 +876,7 @@
                     {{ entry.label }}
                   </div>
                   <div class="text-xs text-slate-500 truncate">
-                    Onglet
+                    {{ $t('grid.tabBadge') }}
                   </div>
                 </div>
               </button>
@@ -897,7 +896,7 @@
                   {{ entry.label }}
                 </div>
                 <div class="text-xs text-slate-500 truncate mt-0.5">
-                  Basculer vers l'onglet
+                  {{ $t('grid.switchToTab') }}
                 </div>
               </div>
             </button>
@@ -967,7 +966,7 @@
               <span
                 v-if="isEntryDraggable(entry, category)"
                 class="text-slate-400 dark:text-slate-500 select-none shrink-0"
-                :title="entry.type === 'site' ? 'Glisser pour réordonner le site' : 'Glisser pour déplacer le lien'"
+                :title="entry.type === 'site' ? $t('grid.dragToReorderSite') : $t('grid.dragToMoveLink')"
               >
                 <GripVertical class="w-3.5 h-3.5" />
               </span>
@@ -1020,32 +1019,10 @@
               <span
                 v-if="entry.item.effective_min_age && store.editMode"
                 class="shrink-0 text-[0.6875rem] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 mr-4"
-                :title="`Âge minimum : ${entry.item.effective_min_age} ans`"
+                :title="$t('grid.minAgeTitle', { age: entry.item.effective_min_age })"
               >
                 {{ entry.item.effective_min_age }}+
               </span>
-
-              <div
-                v-if="entry.type === 'link' && store.editMode && canEditCategory(category)"
-                class="flex items-center gap-1 shrink-0 mr-4"
-              >
-                <button
-                  type="button"
-                  class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-                  title="Modifier le lien"
-                  @click.stop="$emit('edit-link', { link: entry.item, category })"
-                >
-                  <Pencil class="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  class="p-1 rounded-lg hover:bg-rose-500/20 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 transition-colors"
-                  title="Supprimer le lien"
-                  @click.stop="confirmDeleteLink(entry.item)"
-                >
-                  <Trash2 class="w-3.5 h-3.5" />
-                </button>
-              </div>
             </div>
 
             <!-- LARGE (hauteur x2 = 128px) & EXTRA-LARGE (hauteur x4 = 264px) -->
@@ -1106,28 +1083,6 @@
                         {{ extractHost(entry.item.url) }}
                       </div>
                     </a>
-
-                    <div
-                      v-if="entry.type === 'link' && store.editMode && canEditCategory(category)"
-                      class="flex items-center gap-1 shrink-0"
-                    >
-                      <button
-                        type="button"
-                        class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-                        title="Modifier le lien"
-                        @click.stop="$emit('edit-link', { link: entry.item, category })"
-                      >
-                        <Pencil class="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        class="p-1 rounded-lg hover:bg-rose-500/20 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 transition-colors"
-                        title="Supprimer le lien"
-                        @click.stop="confirmDeleteLink(entry.item)"
-                      >
-                        <Trash2 class="w-3.5 h-3.5" />
-                      </button>
-                    </div>
                   </div>
 
                   <!-- Description Markdown -->
@@ -1137,7 +1092,7 @@
                     v-html="renderMarkdown(entry.item.description)"
                   />
                   <div v-else class="mt-1 text-[0.6875rem] italic text-slate-400 dark:text-slate-600">
-                    Aucune description
+                    {{ $t('grid.noDescription') }}
                   </div>
                 </div>
               </div>
@@ -1157,7 +1112,7 @@
                 >
                   <img
                     :src="entry.item.screenshot_url"
-                    :alt="`Screenshot ${entry.label}`"
+                    :alt="$t('grid.screenshotAlt', { title: entry.label })"
                     class="w-full h-full object-cover object-top"
                     loading="lazy"
                   />
@@ -1166,18 +1121,18 @@
                   v-else
                   class="w-full h-full flex items-center justify-center text-xs text-slate-400 dark:text-slate-600"
                 >
-                  Aucun screenshot disponible
+                  {{ $t('grid.noScreenshot') }}
                 </div>
 
                 <button
                   v-if="entry.item.screenshot_url"
                   type="button"
                   class="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/65 hover:bg-black/85 text-white text-[0.6875rem] opacity-0 group-hover:opacity-100 transition-opacity"
-                  title="Agrandir le screenshot"
+                  :title="$t('grid.enlargeScreenshot')"
                   @click.stop.prevent="lightboxImage = { src: entry.item.screenshot_url, title: entry.label }"
                 >
                   <ZoomIn class="w-3 h-3" />
-                  <span>Agrandir</span>
+                  <span>{{ $t('grid.enlarge') }}</span>
                 </button>
               </div>
             </div>
@@ -1224,7 +1179,7 @@
         <!-- Bloc 1 : Contenu -->
         <template v-if="hasCardMenuContentSection">
           <div class="px-3 pt-1 pb-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Contenu
+            {{ $t('grid.menu.contentSection') }}
           </div>
 
           <!-- Entrée spécifique aux widgets -->
@@ -1235,7 +1190,7 @@
             @click="onCardMenuEditWidget"
           >
             <Pencil class="w-3.5 h-3.5 text-sky-500" />
-            <span>Configurer le widget</span>
+            <span>{{ $t('grid.menu.configureWidget') }}</span>
           </button>
 
           <!-- Entrées spécifiques aux cartes Catégorie -->
@@ -1247,17 +1202,17 @@
               @click="onCardMenuSelectSites"
             >
               <ListChecks class="w-3.5 h-3.5 text-slate-400" />
-              <span>Choix du contenu</span>
+              <span>{{ $t('grid.menu.selectContent') }}</span>
             </button>
 
             <button
-              v-if="canEditCategory(cardMenu.data)"
+              v-if="canCreateSites && canEditCurrentProfile && (cardMenu.data.is_shared || canEditCategory(cardMenu.data))"
               type="button"
               class="w-full px-3 py-2 text-left flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
               @click="onCardMenuAddLink"
             >
               <Plus class="w-3.5 h-3.5 text-sky-500" />
-              <span>Ajouter un lien</span>
+              <span>{{ $t('grid.menu.addLink') }}</span>
             </button>
 
             <button
@@ -1267,7 +1222,7 @@
               @click="onCardMenuRename"
             >
               <Pencil class="w-3.5 h-3.5 text-slate-400" />
-              <span>Modifier la catégorie</span>
+              <span>{{ $t('grid.menu.editCategory') }}</span>
             </button>
           </template>
 
@@ -1276,32 +1231,55 @@
             <button
               type="button"
               class="w-full px-3 py-2 text-left flex items-center justify-between gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-              @click="cardMenu.subMenu = cardMenu.subMenu === 'rssLimit' ? null : 'rssLimit'"
+              @click="toggleCardRssLimitSubMenu()"
             >
               <span class="flex items-center gap-2">
                 <Rss class="w-3.5 h-3.5 text-orange-500" />
-                <span>Nombre d'articles ({{ cardMenu.data.max_items || 15 }})</span>
+                <span>{{ $t('grid.menu.rssItemCount', { count: cardMenu.data.max_items || 15 }) }}</span>
               </span>
               <ChevronRight class="w-3.5 h-3.5 text-slate-400" />
             </button>
             <div
               v-if="cardMenu.subMenu === 'rssLimit'"
-              class="mx-2 my-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 py-1"
+              class="mx-2 my-1 p-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5"
+              @click.stop
             >
-              <button
-                v-for="n in [5, 10, 15, 20, 30]"
-                :key="n"
-                type="button"
-                class="w-full px-3 py-1.5 text-left flex items-center justify-between gap-2 transition-colors"
-                :class="
-                  (cardMenu.data.max_items || 15) === n
-                    ? 'bg-orange-500/15 text-orange-700 dark:text-orange-200 font-semibold'
-                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                "
-                @click="applyRssMaxItems(cardMenu.data, n)"
-              >
-                <span>{{ n }} articles</span>
-              </button>
+              <div class="grid grid-cols-5 gap-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800/90 p-0.5">
+                <button
+                  v-for="n in [5, 10, 15, 20, 30]"
+                  :key="n"
+                  type="button"
+                  class="py-1 rounded text-[0.6875rem] font-semibold tabular-nums transition-colors text-center"
+                  :class="
+                    (cardMenu.data.max_items || 15) === n
+                      ? 'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-300 shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
+                  "
+                  @click="applyRssMaxItems(cardMenu.data, n)"
+                >
+                  {{ n }}
+                </button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input
+                  v-model.number="customRssLimit"
+                  type="number"
+                  min="1"
+                  max="30"
+                  step="1"
+                  :placeholder="$t('grid.menu.customCount')"
+                  :aria-label="$t('grid.menu.customCount')"
+                  class="w-full min-w-0 px-2 py-1 rounded-md bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[0.6875rem] font-medium tabular-nums text-slate-800 dark:text-slate-100 focus:outline-none focus:border-orange-500"
+                  @keydown.enter.prevent="applyCustomRssCardLimit()"
+                />
+                <button
+                  type="button"
+                  class="px-2 py-1 rounded-md bg-orange-500 hover:bg-orange-600 text-white text-[0.6875rem] font-semibold shrink-0 transition-colors"
+                  @click="applyCustomRssCardLimit()"
+                >
+                  OK
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1310,7 +1288,7 @@
 
         <!-- Bloc 2 : Apparence -->
         <div class="px-3 pt-1 pb-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-          Apparence
+          {{ $t('grid.menu.appearanceSection') }}
         </div>
 
         <!-- Sous-menu Format des tuiles pour les catégories -->
@@ -1322,7 +1300,7 @@
           >
             <span class="flex items-center gap-2">
               <LayoutGrid class="w-3.5 h-3.5 text-slate-400" />
-              <span>Format des tuiles</span>
+              <span>{{ $t('grid.menu.tileSize') }}</span>
             </span>
             <ChevronRight class="w-3.5 h-3.5 text-slate-400" />
           </button>
@@ -1359,7 +1337,7 @@
         >
           <span class="flex items-center gap-2">
             <Minimize2 class="w-3.5 h-3.5 text-slate-400" />
-            <span>Masquer l'en-tête</span>
+            <span>{{ $t('grid.menu.hideHeader') }}</span>
           </span>
           <span
             class="relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors duration-150"
@@ -1376,7 +1354,7 @@
         <div class="px-3 py-1.5 flex items-center justify-between gap-2 text-slate-700 dark:text-slate-200">
           <span class="flex items-center gap-2">
             <Columns3 class="w-3.5 h-3.5 text-slate-400" />
-            <span>Largeur</span>
+            <span>{{ $t('grid.menu.width') }}</span>
           </span>
           <div class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800/90 p-0.5 border border-slate-200 dark:border-slate-700/80">
             <button
@@ -1389,10 +1367,37 @@
                   ? 'bg-white dark:bg-slate-900 text-sky-600 dark:text-sky-300 shadow-sm'
                   : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               "
-              :title="`${w} ${w === 1 ? 'colonne' : 'colonnes'}`"
+              :title="$t('grid.menu.columnsCount', { count: w })"
               @click="applyCardWidth(cardMenu.cardType, cardMenu.data, w)"
             >
               {{ w }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Hauteur (cartes RSS : Normal · Grand · Auto) -->
+        <div
+          v-if="cardMenu.cardType === 'rss' && cardMenu.data"
+          class="px-3 py-1.5 flex items-center justify-between gap-2 text-slate-700 dark:text-slate-200"
+        >
+          <span class="flex items-center gap-2">
+            <ArrowUpDown class="w-3.5 h-3.5 text-slate-400" />
+            <span>{{ $t('grid.menu.height') }}</span>
+          </span>
+          <div class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800/90 p-0.5 border border-slate-200 dark:border-slate-700/80">
+            <button
+              v-for="opt in RSS_HEIGHT_OPTIONS"
+              :key="opt.value"
+              type="button"
+              class="px-1.5 py-0.5 rounded-md text-[0.6875rem] font-semibold transition-colors"
+              :class="
+                (cardMenu.data?.height_mode || 'normal') === opt.value
+                  ? 'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-300 shadow-sm'
+                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              "
+              @click="applyRssCardHeight(cardMenu.data, opt.value)"
+            >
+              {{ opt.label }}
             </button>
           </div>
         </div>
@@ -1401,7 +1406,7 @@
 
         <!-- Bloc 3 : Organisation -->
         <div class="px-3 pt-1 pb-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-          Organisation
+          {{ $t('grid.menu.organizationSection') }}
         </div>
 
         <!-- Dupliquer -->
@@ -1411,7 +1416,7 @@
           @click="duplicateCard(cardMenu.cardType, cardMenu.data)"
         >
           <Copy class="w-3.5 h-3.5 text-slate-400" />
-          <span>Dupliquer</span>
+          <span>{{ $t('grid.menu.duplicate') }}</span>
         </button>
 
         <!-- Déplacer vers... -->
@@ -1423,7 +1428,7 @@
           >
             <span class="flex items-center gap-2">
               <FolderInput class="w-3.5 h-3.5 text-slate-400" />
-              <span>Déplacer vers...</span>
+              <span>{{ $t('grid.menu.moveTo') }}</span>
             </span>
             <ChevronRight class="w-3.5 h-3.5 text-slate-400" />
           </button>
@@ -1451,42 +1456,165 @@
           @click="onCardMenuDelete"
         >
           <Trash2 class="w-3.5 h-3.5" />
-          <span>Retirer de l’onglet</span>
+          <span>{{ $t('grid.menu.removeFromTab') }}</span>
         </button>
       </div>
     </Teleport>
 
-    <!-- Menu flottant de sélection de taille -->
+    <!-- Menu contextuel unifié de la tuile -->
     <Teleport to="body">
       <div
-        v-if="sizeMenu.open"
+        v-if="tileMenu.open"
         class="fixed inset-0 z-40"
-        @click="closeSizeMenu"
-        @contextmenu.prevent="closeSizeMenu"
+        @click="closeTileMenu"
+        @contextmenu.prevent="closeTileMenu"
       />
       <div
-        v-if="sizeMenu.open"
+        v-if="tileMenu.open"
         class="fixed z-50 w-56 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl py-1.5 text-xs"
-        :style="{ top: `${sizeMenu.top}px`, left: `${sizeMenu.left}px` }"
+        :style="{ top: `${tileMenu.top}px`, left: `${tileMenu.left}px` }"
       >
-        <div class="px-3 py-1 text-[0.6875rem] font-semibold text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 mb-1">
-          {{ sizeMenu.kind === 'category' ? 'Taille pour toute la catégorie' : 'Taille de la tuile' }}
+        <!-- Nombre d'articles et Apparence / Hauteur pour les tuiles RSS -->
+        <template v-if="tileMenu.type === 'site' && tileMenu.item?.is_rss">
+          <div class="relative">
+            <button
+              type="button"
+              class="w-full px-3 py-2 text-left flex items-center justify-between gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              @click="toggleTileRssLimitSubMenu()"
+            >
+              <span class="flex items-center gap-2">
+                <Rss class="w-3.5 h-3.5 text-orange-500" />
+                <span>{{ $t('grid.menu.rssItemCount', { count: tileMenu.item?.max_items || 5 }) }}</span>
+              </span>
+              <ChevronRight class="w-3.5 h-3.5 text-slate-400" />
+            </button>
+            <div
+              v-if="tileMenu.subMenu === 'rssLimit'"
+              class="mx-2 my-1 p-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-1.5"
+              @click.stop
+            >
+              <div class="grid grid-cols-5 gap-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800/90 p-0.5">
+                <button
+                  v-for="n in [5, 10, 15, 20, 30]"
+                  :key="n"
+                  type="button"
+                  class="py-1 rounded text-[0.6875rem] font-semibold tabular-nums transition-colors text-center"
+                  :class="
+                    (tileMenu.item?.max_items || 5) === n
+                      ? 'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-300 shadow-sm'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
+                  "
+                  @click="applyRssTileMaxItems(n)"
+                >
+                  {{ n }}
+                </button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input
+                  v-model.number="customRssLimit"
+                  type="number"
+                  min="1"
+                  max="30"
+                  step="1"
+                  :placeholder="$t('grid.menu.customCount')"
+                  :aria-label="$t('grid.menu.customCount')"
+                  class="w-full min-w-0 px-2 py-1 rounded-md bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[0.6875rem] font-medium tabular-nums text-slate-800 dark:text-slate-100 focus:outline-none focus:border-orange-500"
+                  @keydown.enter.prevent="applyCustomRssTileLimit()"
+                />
+                <button
+                  type="button"
+                  class="px-2 py-1 rounded-md bg-orange-500 hover:bg-orange-600 text-white text-[0.6875rem] font-semibold shrink-0 transition-colors"
+                  @click="applyCustomRssTileLimit()"
+                >
+                  OK
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="my-1 border-t border-slate-100 dark:border-slate-800" />
+          <div class="px-3 pt-1 pb-0.5 text-[0.625rem] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            {{ $t('grid.menu.appearanceSection') }}
+          </div>
+          <div class="px-3 py-1.5 flex items-center justify-between gap-2 text-slate-700 dark:text-slate-200">
+            <span class="flex items-center gap-2">
+              <ArrowUpDown class="w-3.5 h-3.5 text-slate-400" />
+              <span>{{ $t('grid.menu.height') }}</span>
+            </span>
+            <div class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800/90 p-0.5 border border-slate-200 dark:border-slate-700/80">
+              <button
+                v-for="opt in RSS_HEIGHT_OPTIONS"
+                :key="opt.value"
+                type="button"
+                class="px-1.5 py-0.5 rounded-md text-[0.6875rem] font-semibold transition-colors"
+                :class="
+                  (tileMenu.item?.height_mode || 'normal') === opt.value
+                    ? 'bg-white dark:bg-slate-900 text-orange-600 dark:text-orange-300 shadow-sm'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                "
+                @click="applyRssTileHeight(opt.value)"
+              >
+                {{ opt.label }}
+              </button>
+            </div>
+          </div>
+        </template>
+
+        <!-- Taille de la tuile (sauf tuiles RSS) -->
+        <div v-if="!(tileMenu.type === 'site' && tileMenu.item?.is_rss)" class="relative">
+          <button
+            type="button"
+            class="w-full px-3 py-2 text-left flex items-center justify-between gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            @click="tileMenu.subMenu = tileMenu.subMenu === 'tileSize' ? null : 'tileSize'"
+          >
+            <span class="flex items-center gap-2">
+              <LayoutGrid class="w-3.5 h-3.5 text-slate-400" />
+              <span>{{ $t('grid.sizeMenuItemTitle') }}</span>
+            </span>
+            <ChevronRight class="w-3.5 h-3.5 text-slate-400" />
+          </button>
+          <div
+            v-if="tileMenu.subMenu === 'tileSize'"
+            class="mx-2 my-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 py-1"
+          >
+            <button
+              v-for="opt in TILE_SIZE_OPTIONS"
+              :key="opt.value"
+              type="button"
+              class="w-full px-3 py-1.5 text-left flex items-center justify-between gap-2 transition-colors"
+              :class="
+                (tileMenu.item?.tile_size || 'normal') === opt.value
+                  ? 'bg-sky-500/15 text-sky-700 dark:text-sky-200 font-semibold'
+                  : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+              "
+              @click="applyTileSize(opt.value)"
+            >
+              <span>{{ opt.label }}</span>
+              <span class="text-[0.625rem] text-slate-400 dark:text-slate-500">{{ opt.hint }}</span>
+            </button>
+          </div>
         </div>
-        <button
-          v-for="opt in TILE_SIZE_OPTIONS"
-          :key="opt.value"
-          type="button"
-          class="w-full px-3 py-1.5 text-left flex items-center justify-between gap-2 transition-colors"
-          :class="
-            sizeMenu.currentSize === opt.value
-              ? 'bg-sky-500/15 text-sky-700 dark:text-sky-200 font-semibold'
-              : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-          "
-          @click="applyTileSize(opt.value)"
-        >
-          <span>{{ opt.label }}</span>
-          <span class="text-[0.625rem] text-slate-400 dark:text-slate-500">{{ opt.hint }}</span>
-        </button>
+
+        <template v-if="tileMenu.type === 'site' && canManageSite(tileMenu.item)">
+          <div class="my-1 border-t border-slate-100 dark:border-slate-800" />
+
+          <button
+            type="button"
+            class="w-full px-3 py-2 text-left flex items-center gap-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            @click="onTileMenuEdit"
+          >
+            <Pencil class="w-3.5 h-3.5 text-slate-400" />
+            <span>{{ $t('common.edit') }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="w-full px-3 py-2 text-left flex items-center gap-2 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors"
+            @click="onTileMenuDelete"
+          >
+            <Trash2 class="w-3.5 h-3.5" />
+            <span>{{ $t('common.delete') }}</span>
+          </button>
+        </template>
       </div>
     </Teleport>
 
@@ -1505,7 +1633,7 @@
               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs"
               @click="lightboxImage = null"
             >
-              <span>Fermer</span>
+              <span>{{ $t('common.close') }}</span>
               <X class="w-3.5 h-3.5" />
             </button>
           </div>
@@ -1522,7 +1650,9 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
+  ArrowUpDown,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -1552,6 +1682,7 @@ import { api } from '../api/client';
 import {
   store,
   isAdmin,
+  canCreateSites,
   canEditCurrentProfile,
   canEditCategory,
   loadCategories,
@@ -1566,29 +1697,36 @@ import ClockWidgetCard from './ClockWidgetCard.vue';
 import WeatherWidgetCard from './WeatherWidgetCard.vue';
 import CategoryIcon from './CategoryIcon.vue';
 
-const emit = defineEmits(['add-card', 'add-category', 'add-search-box', 'edit-category', 'add-link', 'edit-link', 'select-sites', 'edit-widget']);
+const emit = defineEmits(['add-card', 'add-category', 'add-search-box', 'edit-category', 'add-link', 'edit-site', 'select-sites', 'edit-widget']);
 
-const TILE_SIZE_OPTIONS = [
-  { value: 'mini', label: 'Mini', hint: 'Icône seule' },
-  { value: 'small', label: 'Petit', hint: '2 par ligne' },
-  { value: 'normal', label: 'Normal', hint: 'Icône + URL' },
-  { value: 'large', label: 'Large', hint: 'Icône ×2 + desc.' },
-  { value: 'xlarge', label: 'Extra-large', hint: '+ Screenshot' }
-];
+const { t } = useI18n();
+
+const TILE_SIZE_OPTIONS = computed(() => [
+  { value: 'mini', label: t('grid.tileSize.miniLabel'), hint: t('grid.tileSize.miniHint') },
+  { value: 'small', label: t('grid.tileSize.smallLabel'), hint: t('grid.tileSize.smallHint') },
+  { value: 'normal', label: t('grid.tileSize.normalLabel'), hint: t('grid.tileSize.normalHint') },
+  { value: 'large', label: t('grid.tileSize.largeLabel'), hint: t('grid.tileSize.largeHint') },
+  { value: 'xlarge', label: t('grid.tileSize.xlargeLabel'), hint: t('grid.tileSize.xlargeHint') }
+]);
+
+const RSS_HEIGHT_OPTIONS = computed(() => [
+  { value: 'normal', label: t('grid.menu.heightNormal') },
+  { value: 'large', label: t('grid.menu.heightLarge') },
+  { value: 'auto', label: t('grid.menu.heightAuto') }
+]);
 
 const failedIcons = reactive({});
 const lightboxImage = ref(null);
 
-const sizeMenu = reactive({
+const tileMenu = reactive({
   open: false,
   top: 0,
   left: 0,
-  kind: 'item',
   type: null,
   item: null,
   category: null,
   itemKey: '',
-  currentSize: 'normal'
+  subMenu: null
 });
 
 watch(
@@ -1790,13 +1928,18 @@ async function moveCardTo(index, targetIndex) {
     list.forEach((item, i) => {
       item.data.card_position = prevPositions[i];
     });
-    showToast(err.message || 'Impossible de réorganiser les cartes.', 'error');
+    showToast(err.message || t('grid.errors.reorderCards'), 'error');
   }
 }
 
 function estimateBoardItemHeight(boardItem) {
   if (boardItem.kind === 'searchBox') return 130;
-  if (boardItem.kind === 'rssCard') return 320;
+  if (boardItem.kind === 'rssCard') {
+    const mode = boardItem.data?.height_mode || 'normal';
+    if (mode === 'large') return 460;
+    if (mode === 'auto') return 500;
+    return 320;
+  }
   if (boardItem.kind === 'widget') {
     return boardItem.data?.widget_type === 'weather' ? 240 : 200;
   }
@@ -1870,14 +2013,92 @@ async function removeSearchBox(sb) {
   try {
     await api.deleteSearchBox(sb.id);
     await loadSearchBoxes();
-    showToast(`Boîte de recherche "${sb.name}" supprimée.`, 'success');
+    showToast(t('grid.toast.searchBoxRemoved', { name: sb.name }), 'success');
   } catch (err) {
-    showToast(err.message || 'Impossible de supprimer la boîte de recherche.', 'error');
+    showToast(err.message || t('grid.errors.removeSearchBox'), 'error');
   }
 }
 
 const rssFeedStates = reactive({});
 const rssSiteStates = reactive({});
+
+// Suivi local des articles RSS déjà cliqués (par profil) pour les rendre visuellement distincts
+const VISITED_RSS_MAX = 1000;
+const visitedRssUrls = ref(new Set());
+
+function visitedRssStorageKey() {
+  const profileId = store.activeProfileId || store.user?.id || 'default';
+  return `starbunch_visited_rss_links_${profileId}`;
+}
+
+function loadVisitedRssUrls() {
+  try {
+    const raw = localStorage.getItem(visitedRssStorageKey());
+    const parsed = raw ? JSON.parse(raw) : [];
+    visitedRssUrls.value = new Set(Array.isArray(parsed) ? parsed.filter((u) => typeof u === 'string' && u) : []);
+  } catch {
+    visitedRssUrls.value = new Set();
+  }
+}
+
+function isRssArticleVisited(url) {
+  return Boolean(url && visitedRssUrls.value.has(url));
+}
+
+function markRssArticleVisited(url) {
+  if (!url) return;
+  const next = new Set(visitedRssUrls.value);
+  if (next.has(url)) {
+    next.delete(url);
+  }
+  next.add(url);
+  if (next.size > VISITED_RSS_MAX) {
+    const trimmed = Array.from(next).slice(-VISITED_RSS_MAX);
+    visitedRssUrls.value = new Set(trimmed);
+  } else {
+    visitedRssUrls.value = next;
+  }
+  try {
+    localStorage.setItem(visitedRssStorageKey(), JSON.stringify(Array.from(visitedRssUrls.value)));
+  } catch {
+    // Ignorer les erreurs de quota localStorage
+  }
+}
+
+function onRssArticleClick(event, article) {
+  if (store.editMode) {
+    event.preventDefault();
+    return;
+  }
+  markRssArticleVisited(article?.link);
+}
+
+function onRssArticleAuxClick(event, article) {
+  if (store.editMode || event.button !== 1) return;
+  markRssArticleVisited(article?.link);
+}
+
+watch(
+  () => store.activeProfileId || store.user?.id,
+  () => {
+    loadVisitedRssUrls();
+  },
+  { immediate: true }
+);
+
+function rssCardListClass(rssCard) {
+  const mode = rssCard?.height_mode || 'normal';
+  if (mode === 'auto') return '';
+  if (mode === 'large') return 'max-h-[27rem] overflow-y-auto pr-1';
+  return 'max-h-72 overflow-y-auto pr-1';
+}
+
+function rssTileListClass(site) {
+  const mode = site?.height_mode || 'normal';
+  if (mode === 'auto') return '';
+  if (mode === 'large') return 'max-h-[21rem] overflow-y-auto pr-1';
+  return 'max-h-56 overflow-y-auto pr-1';
+}
 
 async function fetchRssCardItems(rssCard, forceRefresh = false) {
   if (!rssCard?.id) return;
@@ -1891,7 +2112,7 @@ async function fetchRssCardItems(rssCard, forceRefresh = false) {
     const data = await api.getRssCardItems(rssCard.id, { refresh: forceRefresh });
     state.items = data.items || [];
   } catch (err) {
-    state.error = err.message || 'Impossible de charger le flux RSS.';
+    state.error = err.message || t('grid.errors.loadRss');
   } finally {
     state.loading = false;
   }
@@ -1907,10 +2128,14 @@ async function fetchRssSiteItems(site, forceRefresh = false) {
   state.error = '';
   try {
     const targetUserId = isAdmin.value ? store.activeProfileId : undefined;
-    const data = await api.getRssSiteItems(site.id, { userId: targetUserId, refresh: forceRefresh, maxItems: 5 });
+    const data = await api.getRssSiteItems(site.id, {
+      userId: targetUserId,
+      refresh: forceRefresh,
+      maxItems: Number(site.max_items) || 5
+    });
     state.items = data.items || [];
   } catch (err) {
-    state.error = err.message || 'Impossible de charger le flux RSS.';
+    state.error = err.message || t('grid.errors.loadRss');
   } finally {
     state.loading = false;
     scheduleBoardMeasure();
@@ -1921,9 +2146,9 @@ async function removeWidget(widget) {
   try {
     await api.deleteWidget(widget.id);
     await loadWidgets();
-    showToast('Widget supprimé.', 'success');
+    showToast(t('grid.toast.widgetRemoved'), 'success');
   } catch (err) {
-    showToast(err.message || 'Impossible de supprimer le widget.', 'error');
+    showToast(err.message || t('grid.errors.removeWidget'), 'error');
   }
 }
 
@@ -1932,9 +2157,9 @@ async function removeRssCard(rssCard) {
     await api.deleteRssCard(rssCard.id);
     delete rssFeedStates[rssCard.id];
     await loadRssCards();
-    showToast(`Carte RSS "${rssCard.name}" supprimée.`, 'success');
+    showToast(t('grid.toast.rssCardRemoved', { name: rssCard.name }), 'success');
   } catch (err) {
-    showToast(err.message || 'Impossible de supprimer la carte RSS.', 'error');
+    showToast(err.message || t('grid.errors.removeRssCard'), 'error');
   }
 }
 
@@ -2023,8 +2248,8 @@ const cardMenuMeta = computed(() => {
       icon: isShared ? FolderKanban : Link2,
       iconBg: isShared ? 'bg-indigo-500/15 border-indigo-500/30' : 'bg-emerald-500/15 border-emerald-500/30',
       iconColor: isShared ? 'text-indigo-600 dark:text-indigo-400' : 'text-emerald-600 dark:text-emerald-400',
-      typeLabel: isShared ? 'Catégorie' : 'Liens',
-      name: data.name || 'Sans nom'
+      typeLabel: isShared ? t('grid.cardType.category') : t('grid.cardType.links'),
+      name: data.name || t('grid.untitled')
     };
   }
   if (cardType === 'search_box') {
@@ -2032,8 +2257,8 @@ const cardMenuMeta = computed(() => {
       icon: Search,
       iconBg: 'bg-sky-500/15 border-sky-500/30',
       iconColor: 'text-sky-600 dark:text-sky-400',
-      typeLabel: 'Boîte de recherche',
-      name: data.name || 'Recherche'
+      typeLabel: t('grid.cardType.searchBox'),
+      name: data.name || t('grid.cardType.searchDefaultName')
     };
   }
   if (cardType === 'rss') {
@@ -2041,8 +2266,8 @@ const cardMenuMeta = computed(() => {
       icon: Rss,
       iconBg: 'bg-orange-500/15 border-orange-500/30',
       iconColor: 'text-orange-600 dark:text-orange-400',
-      typeLabel: 'Flux RSS',
-      name: data.name || 'Flux RSS'
+      typeLabel: t('grid.cardType.rss'),
+      name: data.name || t('grid.cardType.rss')
     };
   }
   if (cardType === 'widget') {
@@ -2051,8 +2276,8 @@ const cardMenuMeta = computed(() => {
       icon: isClock ? Clock : CloudSun,
       iconBg: isClock ? 'bg-violet-500/15 border-violet-500/30' : 'bg-amber-500/15 border-amber-500/30',
       iconColor: isClock ? 'text-violet-600 dark:text-violet-400' : 'text-amber-600 dark:text-amber-400',
-      typeLabel: isClock ? 'Widget Horloge' : 'Widget Météo',
-      name: data.title || (isClock ? 'Horloge' : data.config?.city || 'Météo')
+      typeLabel: isClock ? t('grid.cardType.widgetClock') : t('grid.cardType.widgetWeather'),
+      name: data.title || (isClock ? t('grid.widgetClockDefault') : data.config?.city || t('grid.widgetWeatherDefault'))
     };
   }
   return null;
@@ -2146,7 +2371,7 @@ async function applyCardTileSize(category, nextSize) {
     (category.links || []).forEach((l, i) => { l.tile_size = prevLinks[i]; });
     (category.sites || []).forEach((s, i) => { s.tile_size = prevSites[i]; });
     (category.tabs || []).forEach((t, i) => { t.tile_size = prevTabs[i]; });
-    showToast(err.message || 'Impossible de modifier la taille.', 'error');
+    showToast(err.message || t('grid.errors.updateSize'), 'error');
   }
 }
 
@@ -2170,7 +2395,7 @@ async function toggleCardMinimalMode(cardType, data) {
     }
   } catch (err) {
     data.minimal_mode = prev;
-    showToast(err.message || 'Impossible de modifier le mode minimal.', 'error');
+    showToast(err.message || t('grid.errors.updateMinimalMode'), 'error');
   }
 }
 
@@ -2190,8 +2415,69 @@ async function applyCardWidth(cardType, data, colSpan) {
     });
   } catch (err) {
     data.col_span = prev;
-    showToast(err.message || 'Impossible de modifier la largeur.', 'error');
+    showToast(err.message || t('grid.errors.updateWidth'), 'error');
   }
+}
+
+async function applyRssCardHeight(rssCard, heightMode) {
+  closeCardMenu();
+  if (!rssCard) return;
+  const prev = rssCard.height_mode || 'normal';
+  rssCard.height_mode = heightMode;
+  const targetUserId = isAdmin.value ? store.activeProfileId : undefined;
+  try {
+    await api.setCardPreferences({
+      card_type: 'rss',
+      card_id: rssCard.id,
+      height_mode: heightMode,
+      user_id: targetUserId,
+      tab_id: store.activeTabId
+    });
+    if (typeof scheduleBoardMeasure === 'function') {
+      scheduleBoardMeasure();
+    }
+  } catch (err) {
+    rssCard.height_mode = prev;
+    showToast(err.message || t('grid.errors.updateHeight'), 'error');
+  }
+}
+
+const customRssLimit = ref(15);
+
+function normalizeCustomRssLimit(raw) {
+  const num = Math.round(Number(raw));
+  if (!Number.isFinite(num)) return null;
+  return Math.min(30, Math.max(1, num));
+}
+
+function toggleCardRssLimitSubMenu() {
+  if (cardMenu.subMenu === 'rssLimit') {
+    cardMenu.subMenu = null;
+    return;
+  }
+  customRssLimit.value = Number(cardMenu.data?.max_items) || 15;
+  cardMenu.subMenu = 'rssLimit';
+}
+
+function toggleTileRssLimitSubMenu() {
+  if (tileMenu.subMenu === 'rssLimit') {
+    tileMenu.subMenu = null;
+    return;
+  }
+  customRssLimit.value = Number(tileMenu.item?.max_items) || 5;
+  tileMenu.subMenu = 'rssLimit';
+}
+
+function applyCustomRssCardLimit() {
+  const value = normalizeCustomRssLimit(customRssLimit.value);
+  if (!value || !cardMenu.data) return;
+  applyRssMaxItems(cardMenu.data, value);
+}
+
+function applyCustomRssTileLimit() {
+  const value = normalizeCustomRssLimit(customRssLimit.value);
+  if (!value) return;
+  applyRssTileMaxItems(value);
 }
 
 async function applyRssMaxItems(rssCard, maxItems) {
@@ -2204,7 +2490,7 @@ async function applyRssMaxItems(rssCard, maxItems) {
     await fetchRssCardItems(rssCard, false);
   } catch (err) {
     rssCard.max_items = prev;
-    showToast(err.message || 'Impossible de modifier le nombre d’articles.', 'error');
+    showToast(err.message || t('grid.errors.updateRssMaxItems'), 'error');
   }
 }
 
@@ -2214,9 +2500,9 @@ async function detachCategoryCard(category) {
   try {
     await api.removeSharedCategoryFromPage(category.id, targetUserId, store.activeTabId);
     await loadCategories();
-    showToast(`Carte "${category.name}" retirée de la page.`, 'success');
+    showToast(t('grid.toast.cardRemoved', { name: category.name }), 'success');
   } catch (err) {
-    showToast(err.message || 'Impossible de retirer cette carte.', 'error');
+    showToast(err.message || t('grid.errors.removeCard'), 'error');
   }
 }
 
@@ -2241,9 +2527,9 @@ async function duplicateCard(cardType, data) {
       user_id: targetUserId
     });
     await reloadCardsByType(cardType);
-    showToast('Carte dupliquée.', 'success');
+    showToast(t('grid.toast.cardDuplicated'), 'success');
   } catch (err) {
-    showToast(err.message || 'Impossible de dupliquer cette carte.', 'error');
+    showToast(err.message || t('grid.errors.duplicateCard'), 'error');
   }
 }
 
@@ -2260,9 +2546,9 @@ async function moveCardToTab(cardType, data, targetTab) {
       user_id: targetUserId
     });
     await reloadCardsByType(cardType);
-    showToast(`Carte déplacée vers « ${targetTab.name} ».`, 'success');
+    showToast(t('grid.toast.cardMoved', { tab: targetTab.name }), 'success');
   } catch (err) {
-    showToast(err.message || 'Impossible de déplacer cette carte.', 'error');
+    showToast(err.message || t('grid.errors.moveCard'), 'error');
   }
 }
 
@@ -2342,7 +2628,7 @@ function tileSizeStyle(size, category, entry = null) {
 
 function tileTooltip(entry) {
   if (entry.type === 'tab') {
-    return `Aller à l'onglet « ${entry.label} »`;
+    return t('grid.goToTab', { name: entry.label });
   }
   const langs = (entry.item.languages || []).map((l) => l.toUpperCase()).join(', ');
   const host = extractHost(entry.item.url);
@@ -2377,7 +2663,14 @@ function markIconFailed(key) {
   failedIcons[key] = true;
 }
 
-function openSizeMenu(event, target) {
+function canManageSite(site) {
+  if (!site) return false;
+  if (isAdmin.value) return true;
+  if (store.user?.parental_control || store.user?.is_locked) return false;
+  return !site.is_shared && Number(site.owner_user_id) === Number(store.user?.id);
+}
+
+function openTileMenu(event, target) {
   const rect = event.currentTarget.getBoundingClientRect();
   const menuWidth = 224;
   const menuHeight = 200;
@@ -2387,61 +2680,96 @@ function openSizeMenu(event, target) {
       ? Math.max(8, rect.top - menuHeight - 6)
       : rect.bottom + 6;
 
-  sizeMenu.top = top;
-  sizeMenu.left = left;
-  sizeMenu.kind = target.kind;
-  sizeMenu.category = target.category;
-  if (target.kind === 'item') {
-    sizeMenu.type = target.type;
-    sizeMenu.item = target.item;
-    sizeMenu.itemKey = `${target.type}-${target.category.id}-${target.item.id}`;
-    sizeMenu.currentSize = target.item.tile_size || 'normal';
-  } else {
-    sizeMenu.type = null;
-    sizeMenu.item = null;
-    sizeMenu.itemKey = `cat-${target.category.id}`;
-    sizeMenu.currentSize = '';
-  }
-  sizeMenu.open = true;
+  tileMenu.top = top;
+  tileMenu.left = left;
+  tileMenu.type = target.type;
+  tileMenu.item = target.item;
+  tileMenu.category = target.category;
+  tileMenu.itemKey = `${target.type}-${target.category.id}-${target.item.id}`;
+  tileMenu.subMenu = null;
+  tileMenu.open = true;
 }
 
-function closeSizeMenu() {
-  sizeMenu.open = false;
+function closeTileMenu() {
+  tileMenu.open = false;
+  tileMenu.subMenu = null;
 }
 
-async function applyTileSize(nextSize) {
-  const category = sizeMenu.category;
-  const kind = sizeMenu.kind;
-  const item = sizeMenu.item;
-  const type = sizeMenu.type;
-  closeSizeMenu();
+function onTileMenuEdit() {
+  const item = tileMenu.item;
+  closeTileMenu();
+  if (item) emit('edit-site', item);
+}
+
+function onTileMenuDelete() {
+  const item = tileMenu.item;
+  closeTileMenu();
+  if (item) confirmDeleteSite(item);
+}
+
+async function applyRssTileMaxItems(maxItems) {
+  const category = tileMenu.category;
+  const item = tileMenu.item;
+  closeTileMenu();
 
   const targetUserId = isAdmin.value ? store.activeProfileId : undefined;
 
-  if (kind === 'category' && category) {
-    const prevLinks = (category.links || []).map((l) => l.tile_size);
-    const prevSites = (category.sites || []).map((s) => s.tile_size);
-    const prevTabs = (category.tabs || []).map((t) => t.tile_size);
-    for (const l of category.links || []) l.tile_size = nextSize;
-    for (const s of category.sites || []) s.tile_size = nextSize;
-    for (const t of category.tabs || []) t.tile_size = nextSize;
-
+  if (item && category) {
+    const prevMaxItems = item.max_items;
+    item.max_items = maxItems;
     try {
-      await api.setCategoryTileSize({
+      await api.setTileSize({
+        item_type: 'site',
+        item_id: item.id,
         category_id: category.id,
-        tile_size: nextSize,
+        max_items: maxItems,
         user_id: targetUserId
       });
+      await fetchRssSiteItems(item, false);
     } catch (err) {
-      (category.links || []).forEach((l, i) => { l.tile_size = prevLinks[i]; });
-      (category.sites || []).forEach((s, i) => { s.tile_size = prevSites[i]; });
-      (category.tabs || []).forEach((t, i) => { t.tile_size = prevTabs[i]; });
-      showToast(err.message || 'Impossible de modifier la taille.', 'error');
+      item.max_items = prevMaxItems;
+      showToast(err.message || t('grid.errors.updateRssMaxItems'), 'error');
     }
-    return;
   }
+}
 
-  if (kind === 'item' && item && category) {
+async function applyRssTileHeight(heightMode) {
+  const category = tileMenu.category;
+  const item = tileMenu.item;
+  closeTileMenu();
+
+  const targetUserId = isAdmin.value ? store.activeProfileId : undefined;
+
+  if (item && category) {
+    const prevHeight = item.height_mode || 'normal';
+    item.height_mode = heightMode;
+    try {
+      await api.setTileSize({
+        item_type: 'site',
+        item_id: item.id,
+        category_id: category.id,
+        height_mode: heightMode,
+        user_id: targetUserId
+      });
+      if (typeof scheduleBoardMeasure === 'function') {
+        scheduleBoardMeasure();
+      }
+    } catch (err) {
+      item.height_mode = prevHeight;
+      showToast(err.message || t('grid.errors.updateHeight'), 'error');
+    }
+  }
+}
+
+async function applyTileSize(nextSize) {
+  const category = tileMenu.category;
+  const item = tileMenu.item;
+  const type = tileMenu.type;
+  closeTileMenu();
+
+  const targetUserId = isAdmin.value ? store.activeProfileId : undefined;
+
+  if (item && category) {
     const prevSize = item.tile_size;
     item.tile_size = nextSize;
     try {
@@ -2454,7 +2782,7 @@ async function applyTileSize(nextSize) {
       });
     } catch (err) {
       item.tile_size = prevSize;
-      showToast(err.message || 'Impossible de modifier la taille de la tuile.', 'error');
+      showToast(err.message || t('grid.errors.updateTileSize'), 'error');
     }
   }
 }
@@ -2516,29 +2844,29 @@ function onTabTileClick(tab) {
 
 async function confirmDeleteCategory(category) {
   const ok = window.confirm(
-    `Supprimer la catégorie "${category.name}" et tous ses liens (${category.links.length}) ?`
+    t('grid.confirmDeleteCategory', { name: category.name, count: category.links.length })
   );
   if (!ok) return;
 
   try {
     await api.deleteCategory(category.id);
     await loadCategories();
-    showToast('Catégorie supprimée.', 'success');
+    showToast(t('grid.toast.categoryDeleted'), 'success');
   } catch (err) {
-    showToast(err.message || 'Erreur lors de la suppression.', 'error');
+    showToast(err.message || t('grid.errors.delete'), 'error');
   }
 }
 
-async function confirmDeleteLink(link) {
-  const ok = window.confirm(`Supprimer le lien "${link.title}" ?`);
+async function confirmDeleteSite(site) {
+  const ok = window.confirm(t('sites.admin.deleteSiteConfirm', { name: site.name }));
   if (!ok) return;
 
   try {
-    await api.deleteLink(link.id);
+    await api.deleteSite(site.id);
     await loadCategories();
-    showToast('Lien supprimé.', 'success');
+    showToast(t('grid.toast.linkDeleted'), 'success');
   } catch (err) {
-    showToast(err.message || 'Erreur lors de la suppression.', 'error');
+    showToast(err.message || t('grid.errors.delete'), 'error');
   }
 }
 
@@ -2599,7 +2927,7 @@ async function onCategoryDrop(event, targetCategory) {
       try {
         await api.reorderCategories(editableOrderedIds);
       } catch (err) {
-        showToast(err.message || 'Impossible de réordonner les catégories.', 'error');
+        showToast(err.message || t('grid.errors.reorderCategories'), 'error');
         await loadCategories();
       }
       return;
@@ -2772,7 +3100,7 @@ async function moveSiteInCategory(siteId, categoryId, beforeSiteId) {
       user_id: isAdmin.value ? store.activeProfileId : undefined
     });
   } catch (err) {
-    showToast(err.message || 'Impossible de réordonner les sites.', 'error');
+    showToast(err.message || t('grid.errors.reorderSites'), 'error');
     await loadCategories();
   }
 }
@@ -2816,7 +3144,7 @@ async function moveTabInCategory(tabId, categoryId, beforeTabId) {
       user_id: isAdmin.value ? store.activeProfileId : undefined
     });
   } catch (err) {
-    showToast(err.message || 'Impossible de réordonner les onglets.', 'error');
+    showToast(err.message || t('grid.errors.reorderTabs'), 'error');
     await loadCategories();
   }
 }
@@ -2869,7 +3197,7 @@ async function moveLinkToCategory(linkId, sourceCategoryId, targetCategoryId, be
   try {
     await api.reorderLinks(items);
   } catch (err) {
-    showToast(err.message || 'Impossible de déplacer le lien.', 'error');
+    showToast(err.message || t('grid.errors.moveLink'), 'error');
     await loadCategories();
   }
 }

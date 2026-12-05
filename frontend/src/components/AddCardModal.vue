@@ -11,7 +11,7 @@
             v-if="selectedType !== null"
             type="button"
             class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors shrink-0"
-            title="Retour au choix du type de carte"
+            :title="$t('cards.addModal.backToTypes')"
             @click="goBack"
           >
             <ArrowLeft class="w-4 h-4" />
@@ -68,26 +68,26 @@
           <div class="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-3 items-start">
             <div>
               <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Nom de la carte
+                {{ $t('cards.addModal.links.nameLabel') }}
               </label>
               <input
                 v-model="linksForm.name"
                 type="text"
                 maxlength="60"
-                placeholder="ex: Mes favoris, École, Jeux..."
+                :placeholder="$t('cards.addModal.links.namePlaceholder')"
                 class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
               />
             </div>
 
             <div class="sm:w-36">
               <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-                Icône (emoji / Lucide)
+                {{ $t('cards.addModal.links.iconLabel') }}
               </label>
               <input
                 v-model="linksForm.icon"
                 type="text"
                 maxlength="60"
-                placeholder="ex: ⭐ ou Star"
+                :placeholder="$t('cards.addModal.links.iconPlaceholder')"
                 class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
               />
             </div>
@@ -110,7 +110,7 @@
               v-model="selectedCategoryFilterId"
               class="min-w-[160px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
             >
-              <option value="">Toutes les catégories</option>
+              <option value="">{{ $t('cards.addModal.links.allCategories') }}</option>
               <option v-for="cat in availableCategories" :key="cat.id" :value="String(cat.id)">
                 {{ cat.icon && !isLucideIconName(cat.icon) ? `${cat.icon} ` : '' }}{{ cat.name }}
               </option>
@@ -119,7 +119,7 @@
             <input
               v-model="siteSearchQuery"
               type="search"
-              placeholder="Filtrer les sites..."
+              :placeholder="$t('cards.addModal.links.filterSitesPlaceholder')"
               class="flex-1 min-w-[160px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
             />
 
@@ -130,27 +130,27 @@
               @click="showNewSiteModal = true"
             >
               <Plus class="w-4 h-4" />
-              <span>Nouveau site</span>
+              <span>{{ $t('cards.addModal.links.newSite') }}</span>
             </button>
           </div>
 
           <div v-if="loading" class="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-            Chargement des sites…
+            {{ $t('cards.addModal.links.loadingSites') }}
           </div>
 
           <p v-else-if="filteredSites.length === 0" class="py-6 text-center text-sm text-slate-500">
-            Aucun site disponible pour ces critères.
+            {{ $t('cards.addModal.links.noMatchingSites') }}
           </p>
 
           <div v-else class="space-y-2">
             <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
-              <span>{{ selectedSiteIds.size }} site(s) sélectionné(s) · {{ filteredSites.length }} affiché(s)</span>
+              <span>{{ $t('cards.addModal.links.selectionCount', { selected: selectedSiteIds.size, shown: filteredSites.length }) }}</span>
               <button
                 type="button"
                 class="text-sky-600 dark:text-sky-400 hover:text-sky-500 dark:hover:text-sky-300"
                 @click="toggleAllFiltered"
               >
-                {{ allFilteredSelected ? 'Tout décocher' : 'Tout cocher' }}
+                {{ allFilteredSelected ? $t('common.unselectAll') : $t('common.selectAll') }}
               </button>
             </div>
 
@@ -188,7 +188,7 @@
                       v-if="site.is_shared === false"
                       class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
                     >
-                      Privé
+                      {{ $t('common.private') }}
                     </span>
                     <span
                       v-for="lang in (site.languages || [])"
@@ -221,7 +221,7 @@
             class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
             @click="$emit('close')"
           >
-            Annuler
+            {{ $t('common.cancel') }}
           </button>
           <button
             type="button"
@@ -229,7 +229,7 @@
             class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
             @click="createLinksCard"
           >
-            {{ saving ? 'Création...' : 'Créer la carte' }}
+            {{ saving ? $t('common.creating') : $t('cards.addModal.links.createCard') }}
           </button>
         </div>
       </template>
@@ -240,21 +240,21 @@
           <input
             v-model="categorySearchQuery"
             type="search"
-            placeholder="Filtrer les catégories..."
+            :placeholder="$t('cards.addModal.category.filterPlaceholder')"
             class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
           />
         </div>
 
         <div class="p-6 pt-3 overflow-y-auto space-y-2.5">
           <div v-if="loading" class="py-8 text-center text-sm text-slate-500">
-            Chargement des catégories disponibles...
+            {{ $t('cards.addModal.category.loading') }}
           </div>
 
           <div
             v-else-if="filteredAvailableCategories.length === 0"
             class="py-8 px-4 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400"
           >
-            Aucune catégorie disponible.
+            {{ $t('cards.addModal.category.empty') }}
           </div>
 
           <button
@@ -273,14 +273,14 @@
               <div class="min-w-0">
                 <div class="text-sm font-medium text-slate-900 dark:text-white truncate">{{ cat.name }}</div>
                 <div v-if="cat.min_age !== null && cat.min_age !== undefined" class="text-xs text-slate-500">
-                  Âge minimum : {{ cat.min_age }}+
+                  {{ $t('cards.addModal.category.minAge', { age: cat.min_age }) }}
                 </div>
               </div>
             </div>
 
             <span class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 shrink-0">
               <Plus class="w-4 h-4" />
-              <span>Ajouter</span>
+              <span>{{ $t('common.add') }}</span>
             </span>
           </button>
 
@@ -294,16 +294,16 @@
       <template v-else-if="selectedType === 'search_box'">
         <div class="p-6 overflow-y-auto space-y-2.5">
           <div v-if="loading" class="py-8 text-center text-sm text-slate-500">
-            Chargement des moteurs disponibles...
+            {{ $t('cards.addModal.searchBox.loading') }}
           </div>
 
           <div
             v-else-if="engines.length === 0"
             class="py-8 px-4 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400"
           >
-            Aucun moteur de recherche disponible pour ce profil.
+            {{ $t('cards.addModal.searchBox.empty') }}
             <span v-if="isAdmin" class="block text-xs mt-1 text-slate-400">
-              Ajoutez-en dans Admin → Recherche.
+              {{ $t('cards.addModal.searchBox.emptyAdminHint') }}
             </span>
           </div>
 
@@ -341,7 +341,7 @@
 
             <span class="inline-flex items-center gap-1 text-xs font-semibold text-sky-600 dark:text-sky-400 shrink-0">
               <Plus class="w-4 h-4" />
-              <span>Ajouter</span>
+              <span>{{ $t('common.add') }}</span>
             </span>
           </button>
 
@@ -357,7 +357,7 @@
           <input
             v-model="rssSearchQuery"
             type="search"
-            placeholder="Filtrer les flux RSS..."
+            :placeholder="$t('cards.addModal.rss.filterPlaceholder')"
             class="flex-1 min-w-[160px] px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
           />
 
@@ -368,20 +368,20 @@
             @click="showNewRssSiteModal = true"
           >
             <Plus class="w-3.5 h-3.5" />
-            <span>Nouveau flux RSS</span>
+            <span>{{ $t('cards.addModal.rss.newFeed') }}</span>
           </button>
         </div>
 
         <div class="p-6 pt-2 overflow-y-auto space-y-2.5">
           <div v-if="loading" class="py-8 text-center text-sm text-slate-500">
-            Chargement des flux RSS disponibles...
+            {{ $t('cards.addModal.rss.loading') }}
           </div>
 
           <div
             v-else-if="filteredFeeds.length === 0"
             class="py-8 px-4 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400"
           >
-            Aucun flux RSS disponible pour ce profil.
+            {{ $t('cards.addModal.rss.empty') }}
           </div>
 
           <button
@@ -409,7 +409,7 @@
                     v-if="feed.is_shared === false"
                     class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
                   >
-                    Privé
+                    {{ $t('common.private') }}
                   </span>
                   <span
                     v-if="feed.effective_min_age !== null && feed.effective_min_age !== undefined"
@@ -424,7 +424,7 @@
 
             <span class="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 dark:text-orange-400 shrink-0">
               <Plus class="w-4 h-4" />
-              <span>Ajouter</span>
+              <span>{{ $t('common.add') }}</span>
             </span>
           </button>
 
@@ -453,7 +453,7 @@
             class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
             @click="$emit('close')"
           >
-            Annuler
+            {{ $t('common.cancel') }}
           </button>
           <button
             type="button"
@@ -461,7 +461,7 @@
             class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
             @click="createWidget"
           >
-            {{ saving ? 'Ajout...' : 'Ajouter le widget' }}
+            {{ saving ? $t('common.adding') : $t('cards.addModal.widget.addWidget') }}
           </button>
         </div>
       </template>
@@ -490,6 +490,7 @@
 
 <script setup>
 import { computed, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   ArrowLeft,
   Clock,
@@ -518,57 +519,58 @@ import CategoryIcon from './CategoryIcon.vue';
 import { isLucideIconName } from '../utils/icons';
 
 const emit = defineEmits(['close']);
+const { t } = useI18n();
 
-const cardTypes = [
+const cardTypes = computed(() => [
   {
     id: 'links',
-    label: 'Liens',
-    description: 'Créez une carte personnalisée avec une sélection de sites.',
+    label: t('cards.addModal.types.links.label'),
+    description: t('cards.addModal.types.links.description'),
     icon: Link2,
     iconBg: 'bg-emerald-500/15 border-emerald-500/30',
     iconColor: 'text-emerald-600 dark:text-emerald-400'
   },
   {
     id: 'category',
-    label: 'Catégorie',
-    description: 'Ajoutez une catégorie existante du catalogue à votre page.',
+    label: t('cards.addModal.types.category.label'),
+    description: t('cards.addModal.types.category.description'),
     icon: FolderKanban,
     iconBg: 'bg-indigo-500/15 border-indigo-500/30',
     iconColor: 'text-indigo-600 dark:text-indigo-400'
   },
   {
     id: 'search_box',
-    label: 'Boîte de recherche',
-    description: 'Ajoutez une barre de recherche liée à un moteur.',
+    label: t('cards.addModal.types.searchBox.label'),
+    description: t('cards.addModal.types.searchBox.description'),
     icon: Search,
     iconBg: 'bg-sky-500/15 border-sky-500/30',
     iconColor: 'text-sky-600 dark:text-sky-400'
   },
   {
     id: 'rss',
-    label: 'Flux RSS',
-    description: 'Suivez les derniers articles d’un flux RSS dans une carte.',
+    label: t('cards.addModal.types.rss.label'),
+    description: t('cards.addModal.types.rss.description'),
     icon: Rss,
     iconBg: 'bg-orange-500/15 border-orange-500/30',
     iconColor: 'text-orange-600 dark:text-orange-400'
   },
   {
     id: 'clock',
-    label: 'Widget Horloge',
-    description: 'Horloge digitale ou analogique avec date et secondes.',
+    label: t('cards.addModal.types.clock.label'),
+    description: t('cards.addModal.types.clock.description'),
     icon: Clock,
     iconBg: 'bg-violet-500/15 border-violet-500/30',
     iconColor: 'text-violet-600 dark:text-violet-400'
   },
   {
     id: 'weather',
-    label: 'Widget Météo',
-    description: 'Température actuelle et prévisions pour la ville de votre choix.',
+    label: t('cards.addModal.types.weather.label'),
+    description: t('cards.addModal.types.weather.description'),
     icon: CloudSun,
     iconBg: 'bg-amber-500/15 border-amber-500/30',
     iconColor: 'text-amber-600 dark:text-amber-400'
   }
-];
+]);
 
 const quickEmojis = ['🏠', '🖥️', '🎬', '🎮', '📚', '🛠️', '🎵', '🛒', '⚡', '⭐'];
 
@@ -602,25 +604,25 @@ const widgetForm = ref({ title: '', config: {} });
 
 const headerTitle = computed(() => {
   switch (selectedType.value) {
-    case 'links': return 'Nouvelle carte de liens';
-    case 'category': return 'Ajouter une catégorie';
-    case 'search_box': return 'Ajouter une boîte de recherche';
-    case 'rss': return 'Ajouter un flux RSS';
-    case 'clock': return 'Ajouter un widget Horloge';
-    case 'weather': return 'Ajouter un widget Météo';
-    default: return 'Ajouter une carte';
+    case 'links': return t('cards.addModal.headers.links.title');
+    case 'category': return t('cards.addModal.headers.category.title');
+    case 'search_box': return t('cards.addModal.headers.searchBox.title');
+    case 'rss': return t('cards.addModal.headers.rss.title');
+    case 'clock': return t('cards.addModal.headers.clock.title');
+    case 'weather': return t('cards.addModal.headers.weather.title');
+    default: return t('cards.addModal.headers.default.title');
   }
 });
 
 const headerSubtitle = computed(() => {
   switch (selectedType.value) {
-    case 'links': return 'Nommez votre carte et sélectionnez les sites à y inclure.';
-    case 'category': return 'Choisissez une catégorie du catalogue à afficher sur votre page.';
-    case 'search_box': return 'Choisissez un moteur de recherche à ajouter sur votre page.';
-    case 'rss': return 'Choisissez un flux RSS à afficher dans une carte dédiée.';
-    case 'clock': return 'Personnalisez le format, la date et les secondes.';
-    case 'weather': return 'Choisissez une ville et les options d’affichage.';
-    default: return 'Choisissez le type de carte à ajouter sur votre page.';
+    case 'links': return t('cards.addModal.headers.links.subtitle');
+    case 'category': return t('cards.addModal.headers.category.subtitle');
+    case 'search_box': return t('cards.addModal.headers.searchBox.subtitle');
+    case 'rss': return t('cards.addModal.headers.rss.subtitle');
+    case 'clock': return t('cards.addModal.headers.clock.subtitle');
+    case 'weather': return t('cards.addModal.headers.weather.subtitle');
+    default: return t('cards.addModal.headers.default.subtitle');
   }
 });
 
@@ -649,7 +651,7 @@ async function selectType(type) {
     await fetchFeeds();
   } else if (type === 'clock') {
     widgetForm.value = {
-      title: 'Horloge',
+      title: t('widgets.clock.defaultTitle'),
       config: {
         format: 'digital',
         show_date: true,
@@ -681,7 +683,7 @@ async function loadAvailableSitesAndCategories() {
     availableCategories.value = data.categories || [];
     sites.value = data.sites || [];
   } catch (err) {
-    error.value = err.message || 'Impossible de charger les données.';
+    error.value = err.message || t('cards.addModal.errors.loadDataFailed');
   } finally {
     loading.value = false;
   }
@@ -695,7 +697,7 @@ async function fetchEngines() {
     });
     engines.value = data.searchEngines || [];
   } catch (err) {
-    error.value = err.message || 'Impossible de charger les moteurs de recherche.';
+    error.value = err.message || t('cards.addModal.errors.loadEnginesFailed');
   } finally {
     loading.value = false;
   }
@@ -711,7 +713,7 @@ async function fetchFeeds() {
     rssCategories.value = data.categories || [];
     feeds.value = data.sites || [];
   } catch (err) {
-    error.value = err.message || 'Impossible de charger les flux RSS.';
+    error.value = err.message || t('cards.addModal.errors.loadFeedsFailed');
   } finally {
     loading.value = false;
   }
@@ -784,7 +786,7 @@ async function createLinksCard() {
   error.value = '';
   const name = linksForm.name.trim();
   if (!name) {
-    error.value = 'Veuillez saisir un nom pour la carte.';
+    error.value = t('cards.addModal.errors.cardNameRequired');
     return;
   }
 
@@ -806,10 +808,10 @@ async function createLinksCard() {
       });
     }
     await loadCategories();
-    showToast('Carte créée.', 'success');
+    showToast(t('cards.addModal.toast.cardCreated'), 'success');
     emit('close');
   } catch (err) {
-    error.value = err.message || 'Erreur lors de la création de la carte.';
+    error.value = err.message || t('cards.addModal.errors.createCardFailed');
   } finally {
     saving.value = false;
   }
@@ -825,10 +827,10 @@ async function addCategory(cat) {
       store.activeTabId
     );
     await loadCategories();
-    showToast(`Catégorie "${cat.name}" ajoutée à votre page.`, 'success');
+    showToast(t('cards.addModal.toast.categoryAdded', { name: cat.name }), 'success');
     emit('close');
   } catch (err) {
-    error.value = err.message || 'Impossible d’ajouter cette catégorie.';
+    error.value = err.message || t('cards.addModal.errors.addCategoryFailed');
   } finally {
     submittingId.value = null;
   }
@@ -844,10 +846,10 @@ async function addSearchBox(engine) {
       tab_id: store.activeTabId
     });
     await loadSearchBoxes();
-    showToast(`Boîte de recherche "${engine.name}" ajoutée.`, 'success');
+    showToast(t('cards.addModal.toast.searchBoxAdded', { name: engine.name }), 'success');
     emit('close');
   } catch (err) {
-    error.value = err.message || 'Impossible d’ajouter la boîte de recherche.';
+    error.value = err.message || t('cards.addModal.errors.addSearchBoxFailed');
   } finally {
     submittingId.value = null;
   }
@@ -863,10 +865,10 @@ async function addRssCard(feed) {
       tab_id: store.activeTabId
     });
     await loadRssCards();
-    showToast(`Carte RSS "${feed.name}" ajoutée.`, 'success');
+    showToast(t('cards.addModal.toast.rssCardAdded', { name: feed.name }), 'success');
     emit('close');
   } catch (err) {
-    error.value = err.message || 'Impossible d’ajouter la carte RSS.';
+    error.value = err.message || t('cards.addModal.errors.addRssCardFailed');
   } finally {
     submittingId.value = null;
   }
@@ -883,7 +885,7 @@ async function onFeedCreated(newSite) {
 async function createWidget() {
   error.value = '';
   if (selectedType.value === 'weather' && !widgetForm.value.config?.city) {
-    error.value = 'Veuillez sélectionner une ville.';
+    error.value = t('widgets.weather.errors.cityRequired');
     return;
   }
 
@@ -898,12 +900,12 @@ async function createWidget() {
     });
     await loadWidgets();
     showToast(
-      selectedType.value === 'clock' ? 'Widget Horloge ajouté.' : 'Widget Météo ajouté.',
+      selectedType.value === 'clock' ? t('cards.addModal.toast.clockWidgetAdded') : t('cards.addModal.toast.weatherWidgetAdded'),
       'success'
     );
     emit('close');
   } catch (err) {
-    error.value = err.message || 'Impossible d’ajouter le widget.';
+    error.value = err.message || t('cards.addModal.errors.addWidgetFailed');
   } finally {
     saving.value = false;
   }

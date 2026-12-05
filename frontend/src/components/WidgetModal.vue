@@ -7,10 +7,10 @@
       <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
         <div>
           <h3 class="text-lg font-semibold text-slate-900 dark:text-white">
-            {{ widget.widget_type === 'clock' ? 'Configurer l’horloge' : 'Configurer la météo' }}
+            {{ widget.widget_type === 'clock' ? $t('widgets.modal.configureClock') : $t('widgets.modal.configureWeather') }}
           </h3>
           <p class="text-xs text-slate-500 dark:text-slate-400">
-            Modifiez les options d'affichage du widget.
+            {{ $t('widgets.modal.subtitle') }}
           </p>
         </div>
         <button
@@ -39,7 +39,7 @@
           class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
           @click="$emit('close')"
         >
-          Annuler
+          {{ $t('common.cancel') }}
         </button>
         <button
           type="button"
@@ -47,7 +47,7 @@
           class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
           @click="save"
         >
-          {{ saving ? 'Enregistrement...' : 'Enregistrer' }}
+          {{ saving ? $t('common.saving') : $t('common.save') }}
         </button>
       </div>
     </div>
@@ -56,6 +56,7 @@
 
 <script setup>
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { X } from 'lucide-vue-next';
 import { api } from '../api/client';
 import { loadWidgets, showToast } from '../stores/app';
@@ -66,6 +67,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close', 'updated']);
+const { t } = useI18n();
 
 const saving = ref(false);
 const error = ref('');
@@ -78,7 +80,7 @@ const form = ref({
 async function save() {
   error.value = '';
   if (props.widget.widget_type === 'weather' && !form.value.config?.city) {
-    error.value = 'Veuillez sélectionner une ville.';
+    error.value = t('widgets.weather.errors.cityRequired');
     return;
   }
 
@@ -89,11 +91,11 @@ async function save() {
       config: form.value.config
     });
     await loadWidgets();
-    showToast('Widget mis à jour.', 'success');
+    showToast(t('widgets.modal.toast.updated'), 'success');
     emit('updated', res.widget);
     emit('close');
   } catch (err) {
-    error.value = err.message || 'Impossible de mettre à jour le widget.';
+    error.value = err.message || t('widgets.modal.errors.updateFailed');
   } finally {
     saving.value = false;
   }

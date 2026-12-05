@@ -76,10 +76,10 @@ function resolveLinkCategoriesInput(body) {
 
   const parsedIds = [...new Set(rawIds.map(Number))];
   if (parsedIds.length === 0 || parsedIds.some((id) => !Number.isInteger(id) || id <= 0)) {
-    return { error: 'Veuillez sélectionner au moins une catégorie valide.' };
+    return { error: 'Please select at least one valid category.' };
   }
   if (parsedIds.length > 20) {
-    return { error: 'Maximum 20 catégories par lien.' };
+    return { error: 'Maximum 20 categories per link.' };
   }
 
   let primaryId = null;
@@ -88,7 +88,7 @@ function resolveLinkCategoriesInput(body) {
   } else if (body?.primary_category_id !== undefined && body?.primary_category_id !== '') {
     const parsedPrimary = Number(body.primary_category_id);
     if (!Number.isInteger(parsedPrimary) || parsedPrimary <= 0) {
-      return { error: 'Catégorie principale invalide.' };
+      return { error: 'Invalid primary category.' };
     }
     if (!parsedIds.includes(parsedPrimary)) {
       parsedIds.unshift(parsedPrimary);
@@ -109,16 +109,16 @@ router.post('/', async (req, res) => {
   const description = parseDescription(req.body?.description);
 
   if (title.length < 1 || title.length > 100) {
-    return res.status(400).json({ error: 'Le titre doit contenir entre 1 et 100 caractères.' });
+    return res.status(400).json({ error: 'Title must be between 1 and 100 characters.' });
   }
   if (!normalizedUrl) {
-    return res.status(400).json({ error: 'URL invalide (http:// ou https:// requis).' });
+    return res.status(400).json({ error: 'Invalid URL (http:// or https:// required).' });
   }
   if (languages === null) {
-    return res.status(400).json({ error: 'Liste de langues invalide (codes ISO ex: fr, en).' });
+    return res.status(400).json({ error: 'Invalid language list (ISO codes, e.g. fr, en).' });
   }
   if (description === null) {
-    return res.status(400).json({ error: 'La description ne peut pas dépasser 4000 caractères.' });
+    return res.status(400).json({ error: 'Description cannot exceed 4000 characters.' });
   }
 
   const catResolution = resolveLinkCategoriesInput(req.body);
@@ -130,10 +130,10 @@ router.post('/', async (req, res) => {
   for (const catId of catResolution.categoryIds) {
     const category = selectCatStmt.get(catId);
     if (!category) {
-      return res.status(404).json({ error: 'Catégorie introuvable.' });
+      return res.status(404).json({ error: 'Category not found.' });
     }
     if (!canEditCategory(req.user, category)) {
-      return res.status(403).json({ error: 'Vous n’avez pas la permission d’ajouter un lien ici.' });
+      return res.status(403).json({ error: 'You do not have permission to add a link here.' });
     }
   }
 
@@ -204,7 +204,7 @@ router.post('/', async (req, res) => {
 router.put('/reorder', (req, res) => {
   const items = req.body?.items;
   if (!Array.isArray(items) || items.length === 0) {
-    return res.status(400).json({ error: 'Liste items invalide.' });
+    return res.status(400).json({ error: 'Invalid items list.' });
   }
 
   const selectLink = db.prepare('SELECT * FROM links WHERE id = ?');
@@ -227,23 +227,23 @@ router.put('/reorder', (req, res) => {
       !Number.isInteger(position) ||
       position < 0
     ) {
-      return res.status(400).json({ error: 'Format d’élément invalide pour le réordonnancement.' });
+      return res.status(400).json({ error: 'Invalid item format for reordering.' });
     }
 
     const existingLink = selectLink.get(linkId);
     if (!existingLink) {
-      return res.status(404).json({ error: `Lien ${linkId} introuvable.` });
+      return res.status(404).json({ error: `Link ${linkId} not found.` });
     }
 
     const effectiveSourceCatId = sourceCategoryId || existingLink.category_id;
     const sourceCategory = selectCategory.get(effectiveSourceCatId);
     const targetCategory = selectCategory.get(targetCategoryId);
     if (!sourceCategory || !targetCategory) {
-      return res.status(404).json({ error: 'Catégorie source ou cible introuvable.' });
+      return res.status(404).json({ error: 'Source or target category not found.' });
     }
 
     if (!canEditCategory(req.user, sourceCategory) || !canEditCategory(req.user, targetCategory)) {
-      return res.status(403).json({ error: 'Permission insuffisante pour déplacer ce lien.' });
+      return res.status(403).json({ error: 'Insufficient permission to move this link.' });
     }
 
     validated.push({
@@ -294,7 +294,7 @@ router.patch('/:id', async (req, res) => {
   const linkId = Number(req.params.id);
   const existing = db.prepare('SELECT * FROM links WHERE id = ?').get(linkId);
   if (!existing) {
-    return res.status(404).json({ error: 'Lien introuvable.' });
+    return res.status(404).json({ error: 'Link not found.' });
   }
 
   const currentCats = db.prepare(`
@@ -309,7 +309,7 @@ router.patch('/:id', async (req, res) => {
     currentCats.some((c) => canEditCategory(req.user, c));
 
   if (!canEditAny) {
-    return res.status(403).json({ error: 'Vous n’avez pas la permission de modifier ce lien.' });
+    return res.status(403).json({ error: 'You do not have permission to edit this link.' });
   }
 
   const updates = [];
@@ -318,7 +318,7 @@ router.patch('/:id', async (req, res) => {
   if (req.body.title !== undefined) {
     const title = String(req.body.title).trim();
     if (title.length < 1 || title.length > 100) {
-      return res.status(400).json({ error: 'Titre invalide.' });
+      return res.status(400).json({ error: 'Invalid title.' });
     }
     updates.push('title = ?');
     params.push(title);
@@ -330,7 +330,7 @@ router.patch('/:id', async (req, res) => {
   if (req.body.url !== undefined) {
     const normalizedUrl = normalizeAndValidateUrl(req.body.url);
     if (!normalizedUrl) {
-      return res.status(400).json({ error: 'URL invalide (http:// ou https:// requis).' });
+      return res.status(400).json({ error: 'Invalid URL (http:// or https:// required).' });
     }
     if (normalizedUrl !== existing.url) {
       effectiveUrl = normalizedUrl;
@@ -343,7 +343,7 @@ router.patch('/:id', async (req, res) => {
   if (req.body.languages !== undefined) {
     const languages = parseLanguages(req.body.languages);
     if (languages === null) {
-      return res.status(400).json({ error: 'Liste de langues invalide (codes ISO ex: fr, en).' });
+      return res.status(400).json({ error: 'Invalid language list (ISO codes, e.g. fr, en).' });
     }
     updates.push('languages = ?');
     params.push(JSON.stringify(languages));
@@ -352,7 +352,7 @@ router.patch('/:id', async (req, res) => {
   if (req.body.description !== undefined) {
     const description = parseDescription(req.body.description);
     if (description === null) {
-      return res.status(400).json({ error: 'La description ne peut pas dépasser 4000 caractères.' });
+      return res.status(400).json({ error: 'Description cannot exceed 4000 characters.' });
     }
     updates.push('description = ?');
     params.push(description);
@@ -369,10 +369,10 @@ router.patch('/:id', async (req, res) => {
     for (const catId of catResolution.categoryIds) {
       const cat = selectCatStmt.get(catId);
       if (!cat) {
-        return res.status(404).json({ error: 'Catégorie cible introuvable.' });
+        return res.status(404).json({ error: 'Target category not found.' });
       }
       if (!canEditCategory(req.user, cat)) {
-        return res.status(403).json({ error: 'Vous n’avez pas la permission de déplacer ce lien dans cette catégorie.' });
+        return res.status(403).json({ error: 'You do not have permission to move this link into this category.' });
       }
     }
   }
@@ -473,7 +473,7 @@ router.delete('/:id', (req, res) => {
   const linkId = Number(req.params.id);
   const existing = db.prepare('SELECT * FROM links WHERE id = ?').get(linkId);
   if (!existing) {
-    return res.status(404).json({ error: 'Lien introuvable.' });
+    return res.status(404).json({ error: 'Link not found.' });
   }
 
   const currentCats = db.prepare(`
@@ -488,7 +488,7 @@ router.delete('/:id', (req, res) => {
     currentCats.some((c) => canEditCategory(req.user, c));
 
   if (!canDelete) {
-    return res.status(403).json({ error: 'Vous n’avez pas la permission de supprimer ce lien.' });
+    return res.status(403).json({ error: 'You do not have permission to delete this link.' });
   }
 
   db.transaction(() => {

@@ -2,9 +2,9 @@
   <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="text-xl font-bold text-slate-900 dark:text-white">Catalogue de contenus</h2>
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white">{{ $t('sites.admin.title') }}</h2>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Gérez les sites, flux RSS, moteurs de recherche et catégories du catalogue.
+          {{ $t('sites.admin.subtitle') }}
         </p>
       </div>
       <div class="flex items-center gap-2 shrink-0">
@@ -15,7 +15,7 @@
           @click="showImportModal = true"
         >
           <Upload class="w-4 h-4" />
-          <span>Importer</span>
+          <span>{{ $t('common.import') }}</span>
         </button>
         <button
           type="button"
@@ -23,19 +23,19 @@
           @click="openAddModal"
         >
           <Plus class="w-4 h-4" />
-          <span>Ajouter</span>
+          <span>{{ $t('common.add') }}</span>
         </button>
       </div>
     </div>
 
     <!-- Liste -->
-    <div v-if="loading" class="text-sm text-slate-500 dark:text-slate-400">Chargement…</div>
+    <div v-if="loading" class="text-sm text-slate-500 dark:text-slate-400">{{ $t('common.loading') }}</div>
 
     <div
       v-else-if="sites.length === 0 && searchEngines.length === 0 && managedCategories.length === 0"
       class="text-center py-12 px-6 rounded-2xl bg-white/70 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400"
     >
-      Aucun contenu dans le catalogue pour le moment.
+      {{ $t('sites.admin.emptyCatalog') }}
     </div>
 
     <div v-else class="space-y-5">
@@ -51,7 +51,7 @@
           "
           @click="typeFilter = 'all'"
         >
-          <span>Tout</span>
+          <span>{{ $t('common.all') }}</span>
           <span class="px-1.5 py-0.5 rounded-full text-[0.6875rem] bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
             {{ sites.length + searchEngines.length }}
           </span>
@@ -68,7 +68,7 @@
           @click="typeFilter = 'links'"
         >
           <Globe class="w-3.5 h-3.5" />
-          <span>Sites</span>
+          <span>{{ $t('sites.admin.tabSites') }}</span>
           <span class="px-1.5 py-0.5 rounded-full text-[0.6875rem] bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
             {{ linksCount }}
           </span>
@@ -85,7 +85,7 @@
           @click="typeFilter = 'rss'"
         >
           <Rss class="w-3.5 h-3.5" />
-          <span>Flux RSS</span>
+          <span>{{ $t('sites.admin.tabRss') }}</span>
           <span class="px-1.5 py-0.5 rounded-full text-[0.6875rem] bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
             {{ rssCount }}
           </span>
@@ -102,7 +102,7 @@
           @click="typeFilter = 'search'"
         >
           <Search class="w-3.5 h-3.5" />
-          <span>Moteurs de recherche</span>
+          <span>{{ $t('sites.admin.tabSearch') }}</span>
           <span class="px-1.5 py-0.5 rounded-full text-[0.6875rem] bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
             {{ searchCount }}
           </span>
@@ -119,7 +119,7 @@
           @click="typeFilter = 'categories'"
         >
           <FolderKanban class="w-3.5 h-3.5" />
-          <span>Catégories</span>
+          <span>{{ $t('sites.admin.tabCategories') }}</span>
           <span class="px-1.5 py-0.5 rounded-full text-[0.6875rem] bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
             {{ managedCategories.length }}
           </span>
@@ -135,7 +135,7 @@
             <input
               v-model="searchQuery"
               type="search"
-              placeholder="Rechercher un élément, une URL..."
+              :placeholder="$t('sites.admin.searchPlaceholder')"
               class="w-full pl-9 pr-3 py-2 sb-control bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
             />
           </div>
@@ -157,7 +157,7 @@
                 @click="displayMode = 'categories'"
               >
                 <FolderTree class="w-3.5 h-3.5" />
-                <span>Par catégorie</span>
+                <span>{{ $t('sites.admin.byCategory') }}</span>
               </button>
               <button
                 type="button"
@@ -170,7 +170,7 @@
                 @click="displayMode = 'alpha'"
               >
                 <ArrowDownAZ class="w-3.5 h-3.5" />
-                <span>Alphabétique</span>
+                <span>{{ $t('sites.admin.alphabetical') }}</span>
               </button>
             </div>
 
@@ -186,7 +186,7 @@
                 class="rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-950 text-sky-500 focus:ring-sky-500"
                 @change="toggleAllVisible"
               />
-              <span>Tout sélectionner ({{ visibleSelectableItems.length }})</span>
+              <span>{{ $t('sites.admin.selectAllCount', { count: visibleSelectableItems.length }) }}</span>
             </label>
           </div>
         </div>
@@ -204,7 +204,7 @@
               "
               @click="ageFilter = 'all'"
             >
-              Tous les âges
+              {{ $t('sites.admin.allAges') }}
             </button>
             <button
               type="button"
@@ -216,7 +216,7 @@
               "
               @click="ageFilter = 'unassigned'"
             >
-              Tout public ({{ unassignedCount }})
+              {{ $t('sites.admin.allPublicCount', { count: unassignedCount }) }}
             </button>
           </div>
 
@@ -232,7 +232,7 @@
               "
               @click="visibilityFilter = 'all'"
             >
-              Toutes visibilités
+              {{ $t('sites.admin.allVisibilities') }}
             </button>
             <button
               type="button"
@@ -245,7 +245,7 @@
               @click="visibilityFilter = 'shared'"
             >
               <Users class="w-3 h-3" />
-              <span>Partagés ({{ sharedCount }})</span>
+              <span>{{ $t('sites.admin.sharedCount', { count: sharedCount }) }}</span>
             </button>
             <button
               type="button"
@@ -258,7 +258,7 @@
               @click="visibilityFilter = 'private'"
             >
               <Lock class="w-3 h-3" />
-              <span>Privés ({{ privateCount }})</span>
+              <span>{{ $t('sites.admin.privateCount', { count: privateCount }) }}</span>
             </button>
           </div>
 
@@ -268,8 +268,8 @@
             v-model="categoryFilter"
             class="px-3 py-1.5 sb-control bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-sky-500"
           >
-            <option value="">Toutes les catégories</option>
-            <option value="uncategorized">Sans catégorie ({{ uncategorizedCount }})</option>
+            <option value="">{{ $t('sites.admin.allCategories') }}</option>
+            <option value="uncategorized">{{ $t('sites.admin.uncategorizedCount', { count: uncategorizedCount }) }}</option>
             <option v-for="cat in managedCategories" :key="cat.id" :value="String(cat.id)">
               {{ cat.icon && !isLucideIconName(cat.icon) ? `${cat.icon} ` : '' }}{{ cat.name }}
             </option>
@@ -280,7 +280,7 @@
             v-model="languageFilter"
             class="px-3 py-1.5 sb-control bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-sky-500"
           >
-            <option value="">Toutes les langues</option>
+            <option value="">{{ $t('sites.admin.allLanguages') }}</option>
             <option v-for="lang in availableLanguages" :key="lang" :value="lang">
               {{ lang.toUpperCase() }}
             </option>
@@ -295,14 +295,14 @@
       >
         <div class="flex items-center gap-2.5">
           <span class="text-xs font-semibold text-sky-600 dark:text-sky-300">
-            {{ totalSelectedCount }} élément{{ totalSelectedCount > 1 ? 's' : '' }} sélectionné{{ totalSelectedCount > 1 ? 's' : '' }}
+            {{ $t('sites.admin.selectedCount', { count: totalSelectedCount }, totalSelectedCount) }}
           </span>
           <button
             type="button"
             class="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white underline underline-offset-2"
             @click="clearSelection"
           >
-            Désélectionner
+            {{ $t('sites.admin.unselect') }}
           </button>
         </div>
 
@@ -310,16 +310,16 @@
           <!-- Âge min -->
           <div
             class="flex items-center gap-1.5"
-            title="Saisir 0 pour retirer l'âge minimum"
+            :title="$t('sites.admin.batchAgeHint')"
           >
-            <span class="text-xs font-medium text-slate-600 dark:text-slate-400">Âge min :</span>
+            <span class="text-xs font-medium text-slate-600 dark:text-slate-400">{{ $t('sites.admin.minAgeShort') }}</span>
             <input
               v-model="batchAgeInput"
               type="number"
               min="0"
               max="99"
               placeholder="—"
-              title="Saisir 0 pour retirer l'âge minimum"
+              :title="$t('sites.admin.batchAgeHint')"
               class="w-16 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-sky-500"
             />
           </div>
@@ -336,7 +336,7 @@
               class="relative z-40 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
               @click="batchCatMenuOpen = !batchCatMenuOpen"
             >
-              <span>Catégorie</span>
+              <span>{{ $t('sites.admin.categoryLabel') }}</span>
               <span
                 v-if="batchAddCatIds.size > 0"
                 class="px-1 py-0.2 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[0.625rem] font-semibold"
@@ -360,7 +360,7 @@
                 v-if="managedCategories.length === 0"
                 class="px-3 py-2 text-xs text-slate-500"
               >
-                Aucune catégorie disponible
+                {{ $t('sites.admin.noCategoryAvailable') }}
               </div>
               <div
                 v-for="cat in managedCategories"
@@ -377,7 +377,7 @@
                         ? 'text-slate-400 dark:text-slate-500 line-through'
                         : 'text-slate-700 dark:text-slate-200'
                   "
-                  title="Ajouter cette catégorie"
+                  :title="$t('sites.admin.addThisCategory')"
                   @click="toggleBatchAddCategory(cat.id)"
                 >
                   <CategoryIcon :icon="cat.icon" icon-class="w-3.5 h-3.5 shrink-0" emoji-class="text-sm leading-none shrink-0" />
@@ -392,7 +392,7 @@
                       ? 'bg-rose-500/20 text-rose-600 dark:text-rose-300'
                       : 'text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-rose-500/10'
                   "
-                  title="Retirer cette catégorie"
+                  :title="$t('sites.admin.removeThisCategory')"
                   @click.stop="toggleBatchRemoveCategory(cat.id)"
                 >
                   <X class="w-3.5 h-3.5" />
@@ -413,7 +413,7 @@
               "
               @click="batchVisibility = batchVisibility === false ? null : false"
             >
-              Privé
+              {{ $t('common.private') }}
             </button>
             <button
               type="button"
@@ -425,22 +425,22 @@
               "
               @click="batchVisibility = batchVisibility === true ? null : true"
             >
-              Partagé
+              {{ $t('common.shared') }}
             </button>
           </div>
 
           <!-- Langue -->
           <div
             class="flex items-center gap-1.5"
-            title="Code langue sur 2 lettres (ex: fr). Préfixez par - pour supprimer (ex: -fr). Séparez par des virgules pour plusieurs."
+            :title="$t('sites.admin.batchLangHint')"
           >
-            <span class="text-xs font-medium text-slate-600 dark:text-slate-400">Langue :</span>
+            <span class="text-xs font-medium text-slate-600 dark:text-slate-400">{{ $t('sites.admin.languageLabel') }}</span>
             <input
               v-model="batchLangInput"
               type="text"
               maxlength="32"
               placeholder="fr / -fr"
-              title="Code langue sur 2 lettres (ex: fr). Préfixez par - pour supprimer (ex: -fr)."
+              :title="$t('sites.admin.batchLangHintShort')"
               class="w-20 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-sky-500"
             />
           </div>
@@ -452,21 +452,28 @@
             class="px-3.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-xs font-semibold transition-colors shrink-0"
             @click="applyBatchActions"
           >
-            {{ batchUpdating ? 'Application...' : 'Appliquer' }}
+            {{ batchUpdating ? $t('sites.admin.applying') : $t('sites.admin.apply') }}
           </button>
         </div>
       </div>
 
-      <p v-else-if="typeFilter !== 'categories'" class="text-xs text-slate-500 px-1">
-        Astuce : cochez plusieurs éléments (ou cliquez avec <kbd class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Shift</kbd> pour une plage) pour leur appliquer des modifications par lot, ou saisissez directement l’âge sur chaque ligne.
-      </p>
+      <i18n-t
+        v-else-if="typeFilter !== 'categories'"
+        keypath="sites.admin.batchTip"
+        tag="p"
+        class="text-xs text-slate-500 px-1"
+      >
+        <template #shift>
+          <kbd class="px-1 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">Shift</kbd>
+        </template>
+      </i18n-t>
 
       <!-- État vide -->
       <div
         v-if="activeSiteGroups.length === 0 && !showAlphaCategoriesSection"
         class="text-center py-10 px-6 sb-card bg-white/70 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400"
       >
-        Aucun élément ne correspond aux filtres actuels.
+        {{ $t('sites.admin.noMatchingItems') }}
       </div>
 
       <!-- Groupes (Par catégorie OU sections Sites / Flux RSS / Moteurs de recherche en mode alphabétique) -->
@@ -509,9 +516,9 @@
             <span
               v-if="group.min_age !== null && group.min_age !== undefined"
               class="shrink-0 text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
-              title="Âge minimum par défaut pour les sites de cette catégorie"
+              :title="$t('sites.admin.categoryDefaultAgeTitle')"
             >
-              {{ group.min_age }}+ par défaut
+              {{ $t('sites.admin.minAgeDefaultBadge', { age: group.min_age }) }}
             </span>
 
             <template v-if="group.categoryObj">
@@ -519,7 +526,7 @@
                 <button
                   type="button"
                   class="p-1.5 sb-control bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
-                  title="Modifier la catégorie"
+                  :title="$t('sites.admin.editCategory')"
                   @click="startEditCategory(group.categoryObj)"
                 >
                   <Pencil class="w-3.5 h-3.5" />
@@ -527,7 +534,7 @@
                 <button
                   type="button"
                   class="p-1.5 sb-control bg-white dark:bg-slate-900 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-slate-300 dark:border-slate-700 hover:border-rose-500/40 text-rose-600 dark:text-rose-300 transition-colors"
-                  title="Supprimer la catégorie"
+                  :title="$t('sites.admin.deleteCategory')"
                   @click="removeCategory(group.categoryObj)"
                 >
                   <Trash2 class="w-3.5 h-3.5" />
@@ -538,7 +545,7 @@
                 class="inline-flex items-center gap-1 text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
               >
                 <Users class="w-3 h-3" />
-                <span>Partagée</span>
+                <span>{{ $t('common.sharedFem') }}</span>
               </span>
             </template>
           </div>
@@ -586,34 +593,34 @@
                   <span
                     v-if="site.is_search"
                     class="shrink-0 inline-flex items-center gap-1 text-[0.625rem] font-semibold px-1.5 py-0.5 rounded-full bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30"
-                    title="Moteur de recherche"
+                    :title="$t('common.searchEngine')"
                   >
                     <Search class="w-2.5 h-2.5" />
-                    <span>Recherche</span>
+                    <span>{{ $t('sites.admin.searchBadge') }}</span>
                   </span>
                   <span
                     v-else-if="site.is_rss"
                     class="shrink-0 inline-flex items-center gap-1 text-[0.625rem] font-semibold px-1.5 py-0.5 rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30"
-                    title="Flux RSS"
+                    :title="$t('common.rssFeed')"
                   >
                     <Rss class="w-2.5 h-2.5" />
-                    <span>RSS</span>
+                    <span>{{ $t('common.rss') }}</span>
                   </span>
                   <span
                     v-if="site.is_shared === false"
                     class="shrink-0 inline-flex items-center gap-1 text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
-                    title="Élément privé (non partagé)"
+                    :title="$t('sites.admin.privateItemTitle')"
                   >
                     <Lock class="w-2.5 h-2.5" />
-                    <span>Privé</span>
+                    <span>{{ $t('common.private') }}</span>
                   </span>
                   <span
                     v-if="!isAdmin && site.effective_min_age !== null && site.effective_min_age !== undefined && site.effective_min_age > 0"
                     class="shrink-0 text-[0.6875rem] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
                     :class="site.min_age === null ? 'border-dashed italic font-medium' : ''"
-                    :title="site.min_age !== null ? 'Âge minimum du site' : 'Âge minimum hérité de la catégorie'"
+                    :title="site.min_age !== null ? $t('sites.admin.siteMinAgeTitle') : $t('sites.admin.inheritedMinAgeTitle')"
                   >
-                    {{ site.effective_min_age }}+{{ site.min_age === null ? ' (hérité)' : '' }}
+                    {{ site.effective_min_age }}+{{ site.min_age === null ? ` (${$t('sites.admin.inheritedTag')})` : '' }}
                   </span>
                 </div>
 
@@ -644,10 +651,10 @@
                     <Star v-if="cat.is_primary" class="w-2.5 h-2.5 fill-current" />
                     <span>{{ cat.name }}</span>
                   </span>
-                  <span v-if="site.description" title="Description Markdown renseignée" class="inline-flex items-center text-slate-400 dark:text-slate-500">
+                  <span v-if="site.description" :title="$t('sites.admin.hasDescriptionTitle')" class="inline-flex items-center text-slate-400 dark:text-slate-500">
                     <FileText class="w-3.5 h-3.5" />
                   </span>
-                  <span v-if="site.screenshot_url" title="Screenshot attaché" class="inline-flex items-center text-slate-400 dark:text-slate-500">
+                  <span v-if="site.screenshot_url" :title="$t('sites.admin.hasScreenshotTitle')" class="inline-flex items-center text-slate-400 dark:text-slate-500">
                     <ImageIcon class="w-3.5 h-3.5" />
                   </span>
                 </div>
@@ -667,7 +674,7 @@
                   :disabled="savingSiteAgeId === itemKey(site)"
                   class="relative z-20 inline-flex items-center gap-1 px-2 py-1 sb-control text-xs font-medium border transition-colors disabled:opacity-50"
                   :class="ageBadgeClasses(site)"
-                  :title="site.min_age === null && site.effective_min_age > 0 ? 'Âge hérité de la catégorie — cliquer pour modifier' : 'Cliquer pour définir l’âge minimum'"
+                  :title="site.min_age === null && site.effective_min_age > 0 ? $t('sites.admin.ageInheritedClickHint') : $t('sites.admin.ageSetClickHint')"
                   @click="openAgePopover(site)"
                 >
                   <span>{{ formatAgeLabel(site) }}</span>
@@ -701,7 +708,7 @@
                       "
                       @click="setItemAge(site, null)"
                     >
-                      Hérité ({{ getSiteCategoryDefaultAge(site) }}+)
+                      {{ $t('sites.admin.inheritedWithAge', { age: getSiteCategoryDefaultAge(site) }) }}
                     </button>
 
                     <button
@@ -714,7 +721,7 @@
                       "
                       @click="setItemAge(site, !site.is_search && getSiteCategoryDefaultAge(site) !== null ? 0 : null)"
                     >
-                      Tout public
+                      {{ $t('sites.admin.allPublic') }}
                     </button>
 
                     <button
@@ -739,7 +746,7 @@
                       type="number"
                       min="0"
                       max="99"
-                      placeholder="Âge libre..."
+                      :placeholder="$t('sites.admin.customAgePlaceholder')"
                       class="flex-1 min-w-0 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-sky-500"
                     />
                     <button
@@ -758,7 +765,7 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 class="p-1.5 sb-control bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-300 transition-colors"
-                title="Ouvrir le lien dans un nouvel onglet"
+                :title="$t('sites.admin.openInNewTab')"
               >
                 <ExternalLink class="w-3.5 h-3.5" />
               </a>
@@ -767,7 +774,7 @@
                 <button
                   type="button"
                   class="p-1.5 sb-control bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
-                  title="Modifier"
+                  :title="$t('common.edit')"
                   @click="startEdit(site)"
                 >
                   <Pencil class="w-3.5 h-3.5" />
@@ -775,7 +782,7 @@
                 <button
                   type="button"
                   class="p-1.5 sb-control bg-slate-100 dark:bg-slate-900 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-slate-300 dark:border-slate-700 hover:border-rose-500/40 text-rose-600 dark:text-rose-300 transition-colors"
-                  title="Supprimer"
+                  :title="$t('common.delete')"
                   @click="removeSite(site)"
                 >
                   <Trash2 class="w-3.5 h-3.5" />
@@ -786,7 +793,7 @@
                 class="inline-flex items-center gap-1 text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
               >
                 <Users class="w-3 h-3" />
-                <span>Partagé</span>
+                <span>{{ $t('common.shared') }}</span>
               </span>
             </div>
           </li>
@@ -803,7 +810,7 @@
             <div class="w-7 h-7 sb-control bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
               <FolderKanban class="w-4 h-4 shrink-0" />
             </div>
-            <h4 class="text-sm font-semibold text-slate-900 dark:text-white truncate">Catégories</h4>
+            <h4 class="text-sm font-semibold text-slate-900 dark:text-white truncate">{{ $t('sites.admin.tabCategories') }}</h4>
             <span class="text-xs text-slate-500 dark:text-slate-400">{{ visibleAlphaCategories.length }}</span>
           </div>
         </header>
@@ -824,8 +831,8 @@
               </div>
               <span class="text-sm font-semibold text-slate-900 dark:text-white truncate">{{ cat.name }}</span>
               <span class="text-xs text-slate-500 dark:text-slate-400">
-                {{ cat.site_count }} site{{ cat.site_count > 1 ? 's' : '' }} ·
-                {{ cat.link_count }} lien{{ cat.link_count > 1 ? 's' : '' }}
+                {{ $t('common.siteCount', { count: cat.site_count }, cat.site_count) }} ·
+                {{ $t('common.linkCount', { count: cat.link_count }, cat.link_count) }}
               </span>
             </div>
 
@@ -834,14 +841,14 @@
                 v-if="cat.min_age !== null && cat.min_age !== undefined"
                 class="shrink-0 text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
               >
-                {{ cat.min_age }}+ par défaut
+                {{ $t('sites.admin.minAgeDefaultBadge', { age: cat.min_age }) }}
               </span>
 
               <template v-if="canEditCat(cat)">
                 <button
                   type="button"
                   class="p-1.5 sb-control bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
-                  title="Modifier la catégorie"
+                  :title="$t('sites.admin.editCategory')"
                   @click="startEditCategory(cat)"
                 >
                   <Pencil class="w-3.5 h-3.5" />
@@ -849,7 +856,7 @@
                 <button
                   type="button"
                   class="p-1.5 sb-control bg-slate-100 dark:bg-slate-900 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-slate-300 dark:border-slate-700 hover:border-rose-500/40 text-rose-600 dark:text-rose-300 transition-colors"
-                  title="Supprimer la catégorie"
+                  :title="$t('sites.admin.deleteCategory')"
                   @click="removeCategory(cat)"
                 >
                   <Trash2 class="w-3.5 h-3.5" />
@@ -860,7 +867,7 @@
                 class="inline-flex items-center gap-1 text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
               >
                 <Users class="w-3 h-3" />
-                <span>Partagée</span>
+                <span>{{ $t('common.sharedFem') }}</span>
               </span>
             </div>
           </li>
@@ -879,16 +886,16 @@
           <h3 class="text-lg font-semibold text-slate-900 dark:text-white truncate">
             {{
               editingCategory
-                ? `Modifier la catégorie « ${editingCategory.name} »`
+                ? $t('sites.admin.editCategoryModalTitle', { name: editingCategory.name })
                 : editingSite
-                  ? `Modifier « ${editingSite.name} »`
-                  : 'Ajouter au catalogue'
+                  ? $t('sites.admin.editItemModalTitle', { name: editingSite.name })
+                  : $t('sites.admin.addCatalogTitle')
             }}
           </h3>
           <button
             type="button"
             class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors shrink-0"
-            title="Fermer"
+            :title="$t('common.close')"
             @click="closeAddPanel"
           >
             <X class="w-5 h-5" />
@@ -900,7 +907,7 @@
             v-if="!editingSite && !editingCategory"
             class="flex flex-wrap items-center gap-2"
           >
-            <span class="text-xs font-medium text-slate-600 dark:text-slate-400">Type :</span>
+            <span class="text-xs font-medium text-slate-600 dark:text-slate-400">{{ $t('sites.admin.typeLabel') }}</span>
             <div class="inline-flex flex-wrap items-center sb-control bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 p-0.5">
               <button
                 v-for="opt in ADD_TYPES"
@@ -914,7 +921,7 @@
                 "
                 @click="openAddForm(opt.value)"
               >
-                {{ opt.label }}
+                {{ $t(opt.labelKey) }}
               </button>
             </div>
           </div>
@@ -927,19 +934,19 @@
           >
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nom</label>
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('sites.admin.catNameLabel') }}</label>
                 <input
                   v-model="catForm.name"
                   type="text"
                   required
                   maxlength="60"
-                  placeholder="ex: Vidéos, Jeux, École..."
+                  :placeholder="$t('sites.admin.catNamePlaceholder')"
                   class="w-full px-3 py-2 sb-control bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
                 />
               </div>
 
               <div>
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Icône (emoji ou nom Lucide)</label>
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('categories.admin.iconEmojiLabel') }}</label>
                 <div class="flex items-center gap-2">
                   <div class="w-9 h-9 sb-control bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-200">
                     <CategoryIcon :icon="catForm.icon" icon-class="w-4 h-4" emoji-class="text-base leading-none" />
@@ -948,7 +955,7 @@
                     v-model="catForm.icon"
                     type="text"
                     maxlength="60"
-                    placeholder="ex: 🎬 ou Film"
+                    :placeholder="$t('categories.admin.iconEmojiPlaceholder')"
                     class="flex-1 px-3 py-2 sb-control bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
                   />
                 </div>
@@ -966,22 +973,22 @@
               </div>
 
               <div v-if="isAdmin">
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Âge minimum par défaut</label>
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('categories.admin.defaultMinAgeLabel') }}</label>
                 <input
                   v-model="catForm.min_age"
                   type="number"
                   min="0"
                   max="99"
-                  placeholder="Aucune restriction"
+                  :placeholder="$t('categories.admin.noRestrictionPlaceholder')"
                   class="w-full px-3 py-2 sb-control bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
                 />
                 <p class="text-[0.6875rem] text-slate-500 mt-1">
-                  S’applique aux sites de la catégorie dont l’âge minimum n’est pas renseigné.
+                  {{ $t('categories.admin.defaultMinAgeHint') }}
                 </p>
               </div>
 
               <div>
-                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Couleur du cadre</label>
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('categories.admin.borderColorLabel') }}</label>
                 <div class="flex items-center gap-2">
                   <input
                     type="color"
@@ -989,14 +996,14 @@
                     class="h-10 w-14 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 cursor-pointer"
                     @input="catForm.color = $event.target.value"
                   />
-                  <span class="text-xs text-slate-500 dark:text-slate-400 font-mono">{{ catForm.color || 'aucune' }}</span>
+                  <span class="text-xs text-slate-500 dark:text-slate-400 font-mono">{{ catForm.color || $t('common.noneFem') }}</span>
                   <button
                     v-if="catForm.color"
                     type="button"
                     class="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white underline underline-offset-2"
                     @click="catForm.color = ''"
                   >
-                    Retirer
+                    {{ $t('common.remove') }}
                   </button>
                 </div>
               </div>
@@ -1004,7 +1011,7 @@
 
             <!-- Aperçu -->
             <div>
-              <div class="text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Aperçu</div>
+              <div class="text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('common.preview') }}</div>
               <div
                 class="max-w-xs sb-card bg-white dark:bg-slate-900/75 border overflow-hidden"
                 :class="catForm.color ? '' : 'border-slate-200 dark:border-slate-800'"
@@ -1012,7 +1019,7 @@
               >
                 <div class="px-4 py-3 flex items-center gap-2 bg-slate-50 dark:bg-slate-900/90">
                   <CategoryIcon :icon="catForm.icon" icon-class="w-4 h-4 text-slate-700 dark:text-slate-200 shrink-0" />
-                  <span class="text-base font-semibold text-slate-900 dark:text-white truncate">{{ catForm.name || 'Nom de la catégorie' }}</span>
+                  <span class="text-base font-semibold text-slate-900 dark:text-white truncate">{{ catForm.name || $t('categories.admin.previewPlaceholder') }}</span>
                   <span
                     v-if="catForm.min_age !== '' && catForm.min_age !== null"
                     class="shrink-0 text-[0.6875rem] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
@@ -1033,14 +1040,14 @@
                 class="px-4 py-2 sb-control bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
                 @click="closeAddPanel"
               >
-                Annuler
+                {{ $t('common.cancel') }}
               </button>
               <button
                 type="submit"
                 :disabled="catSubmitting"
                 class="px-4 py-2 sb-control bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
               >
-                {{ catSubmitting ? 'Enregistrement...' : editingCategory ? 'Mettre à jour' : 'Créer la catégorie' }}
+                {{ catSubmitting ? $t('common.saving') : editingCategory ? $t('common.update') : $t('categories.admin.createSubmit') }}
               </button>
             </div>
           </form>
@@ -1073,6 +1080,7 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   ArrowDownAZ,
   ChevronDown,
@@ -1094,11 +1102,14 @@ import {
   X
 } from 'lucide-vue-next';
 import { api } from '../api/client';
+import { getAppBcp47 } from '../i18n';
 import { store, isAdmin, loadCategories, loadSearchBoxes, showToast } from '../stores/app';
 import { resolveLucideIcon } from '../utils/icons';
 import CategoryIcon from './CategoryIcon.vue';
 import SitesImportModal from './SitesImportModal.vue';
 import SiteForm from './SiteForm.vue';
+
+const { t } = useI18n();
 
 function isLucideIconName(icon) {
   return Boolean(resolveLucideIcon(icon));
@@ -1107,10 +1118,10 @@ function isLucideIconName(icon) {
 const AGE_PRESETS = [6, 8, 10, 12, 14, 16, 18];
 const QUICK_EMOJIS = ['🏠', '🖥️', '🎬', '🎮', '📚', '🛠️', '🎵', '🛒', '⚡', '⭐'];
 const ADD_TYPES = [
-  { value: 'link', label: 'Site', activeClass: 'bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 shadow-sm' },
-  { value: 'rss', label: 'Flux RSS', activeClass: 'bg-orange-500/15 text-orange-700 dark:text-orange-300 shadow-sm' },
-  { value: 'search', label: 'Moteur de recherche', activeClass: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 shadow-sm' },
-  { value: 'category', label: 'Catégorie', activeClass: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 shadow-sm' }
+  { value: 'link', labelKey: 'sites.form.typeSite', activeClass: 'bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 shadow-sm' },
+  { value: 'rss', labelKey: 'common.rssFeed', activeClass: 'bg-orange-500/15 text-orange-700 dark:text-orange-300 shadow-sm' },
+  { value: 'search', labelKey: 'common.searchEngine', activeClass: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 shadow-sm' },
+  { value: 'category', labelKey: 'sites.admin.categoryLabel', activeClass: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 shadow-sm' }
 ];
 
 function canEditSite(site) {
@@ -1233,7 +1244,7 @@ async function load(options = {}) {
     selectedSearchIds.value = new Set([...selectedSearchIds.value].filter((id) => existingSearchIds.has(id)));
   } catch (err) {
     if (!options.silent) {
-      showToast(err.message || 'Impossible de charger le catalogue.', 'error');
+      showToast(err.message || t('sites.admin.loadError'), 'error');
     }
   } finally {
     loading.value = false;
@@ -1378,7 +1389,7 @@ const groupedSites = computed(() => {
     const groupCatId = activeCatFilter || site.primary_category_id || site.category_id || null;
     const key = groupCatId ? `cat-${groupCatId}` : 'uncategorized';
     const cat = groupCatId ? managedMap.get(groupCatId) || categories.value.find((c) => c.id === groupCatId) : null;
-    const groupName = groupCatId ? (cat?.name || site.category_name || 'Sans catégorie') : 'Sans catégorie';
+    const groupName = groupCatId ? (cat?.name || site.category_name || t('common.uncategorized')) : t('common.uncategorized');
 
     if (!groups.has(key)) {
       groups.set(key, {
@@ -1419,7 +1430,7 @@ const groupedSites = computed(() => {
   const uncategorizedGroup = allGroups.find((g) => g.isUncategorized);
   const categoryGroups = allGroups
     .filter((g) => !g.isUncategorized)
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    .sort((a, b) => a.name.localeCompare(b.name, getAppBcp47()));
 
   const result = [];
   if (uncategorizedGroup) result.push(uncategorizedGroup);
@@ -1429,7 +1440,7 @@ const groupedSites = computed(() => {
     result.push({
       key: 'search-engines',
       id: 'search-engines',
-      name: 'Moteurs de recherche',
+      name: t('sites.admin.tabSearch'),
       icon: '🔍',
       color: '',
       min_age: null,
@@ -1444,17 +1455,17 @@ const alphaSiteGroups = computed(() => {
   const result = [];
   const normalSites = visibleSites.value
     .filter((s) => !s.is_rss)
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    .sort((a, b) => a.name.localeCompare(b.name, getAppBcp47()));
   const rssSites = visibleSites.value
     .filter((s) => Boolean(s.is_rss))
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
-  const engines = [...visibleSearchEngines.value].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    .sort((a, b) => a.name.localeCompare(b.name, getAppBcp47()));
+  const engines = [...visibleSearchEngines.value].sort((a, b) => a.name.localeCompare(b.name, getAppBcp47()));
 
   if (normalSites.length > 0) {
     result.push({
       key: 'alpha-sites',
       id: 'alpha-sites',
-      name: 'Sites',
+      name: t('sites.admin.tabSites'),
       icon: '🌐',
       color: '',
       min_age: null,
@@ -1465,7 +1476,7 @@ const alphaSiteGroups = computed(() => {
     result.push({
       key: 'alpha-rss',
       id: 'alpha-rss',
-      name: 'Flux RSS',
+      name: t('sites.admin.tabRss'),
       icon: '📰',
       color: '',
       min_age: null,
@@ -1476,7 +1487,7 @@ const alphaSiteGroups = computed(() => {
     result.push({
       key: 'alpha-search',
       id: 'alpha-search',
-      name: 'Moteurs de recherche',
+      name: t('sites.admin.tabSearch'),
       icon: '🔍',
       color: '',
       min_age: null,
@@ -1671,7 +1682,7 @@ async function applyBatchActions() {
   if (batchAgeInput.value !== '' && batchAgeInput.value !== null) {
     const n = Number(batchAgeInput.value);
     if (!Number.isInteger(n) || n < 0 || n > 99) {
-      showToast('L’âge minimum doit être un entier entre 0 et 99.', 'error');
+      showToast(t('sites.admin.invalidMinAgeError'), 'error');
       return;
     }
     payload.min_age = n === 0 ? null : n;
@@ -1697,14 +1708,14 @@ async function applyBatchActions() {
       if (token.startsWith('-')) {
         const code = token.slice(1).toLowerCase();
         if (!/^[a-z]{2}$/.test(code)) {
-          showToast(`Code langue invalide : "${token}" (2 lettres attendues, ex: -fr).`, 'error');
+          showToast(t('sites.admin.invalidRemoveLangError', { token }), 'error');
           return;
         }
         removeLangs.push(code);
       } else {
         const code = token.toLowerCase();
         if (!/^[a-z]{2}$/.test(code)) {
-          showToast(`Code langue invalide : "${token}" (2 lettres attendues, ex: fr).`, 'error');
+          showToast(t('sites.admin.invalidAddLangError', { token }), 'error');
           return;
         }
         addLangs.push(code);
@@ -1721,9 +1732,9 @@ async function applyBatchActions() {
     clearSelection();
     clearBatchInputs();
     const total = (res.updated_sites || 0) + (res.updated_search_engines || 0);
-    showToast(`Modifications appliquées à ${total} élément${total > 1 ? 's' : ''}.`, 'success');
+    showToast(t('sites.admin.batchUpdatedToast', { count: total }, total), 'success');
   } catch (err) {
-    showToast(err.message || 'Erreur lors de la mise à jour par lot.', 'error');
+    showToast(err.message || t('sites.admin.batchUpdateError'), 'error');
   } finally {
     batchUpdating.value = false;
   }
@@ -1769,12 +1780,12 @@ function isToutPublicActive(site) {
 
 function formatAgeLabel(site) {
   if (site.min_age !== null && site.min_age !== undefined) {
-    return site.min_age === 0 ? 'Tout public' : `${site.min_age}+`;
+    return site.min_age === 0 ? t('sites.admin.allPublic') : `${site.min_age}+`;
   }
   if (site.effective_min_age !== null && site.effective_min_age !== undefined && site.effective_min_age > 0) {
-    return `${site.effective_min_age}+ (hérité)`;
+    return `${site.effective_min_age}+ (${t('sites.admin.inheritedTag')})`;
   }
-  return 'Tout public';
+  return t('sites.admin.allPublic');
 }
 
 function ageBadgeClasses(site) {
@@ -1833,14 +1844,14 @@ async function setItemAge(site, nextAge) {
     }
     showToast(
       nextAge === null
-        ? `Âge réinitialisé pour « ${site.name} ».`
+        ? t('sites.admin.ageResetToast', { name: site.name })
         : nextAge === 0
-          ? `« ${site.name} » défini en Tout public.`
-          : `Âge ${nextAge}+ enregistré pour « ${site.name} ».`,
+          ? t('sites.admin.ageAllPublicToast', { name: site.name })
+          : t('sites.admin.ageSavedToast', { age: nextAge, name: site.name }),
       'success'
     );
   } catch (err) {
-    showToast(err.message || 'Erreur lors de la mise à jour.', 'error');
+    showToast(err.message || t('common.updateError'), 'error');
   } finally {
     savingSiteAgeId.value = null;
   }
@@ -1850,7 +1861,7 @@ function submitCustomAge(site) {
   const raw = String(customAgeInput.value ?? '').trim();
   const nextAge = raw === '' ? null : Number(raw);
   if (nextAge !== null && (!Number.isInteger(nextAge) || nextAge < 0 || nextAge > 99)) {
-    showToast('L’âge minimum doit être un entier entre 0 et 99.', 'error');
+    showToast(t('sites.admin.invalidMinAgeError'), 'error');
     return;
   }
   setItemAge(site, nextAge);
@@ -1859,16 +1870,16 @@ function submitCustomAge(site) {
 async function onImported({ createdCount, updatedCount = 0, skippedCount, defaultMinAge }) {
   const parts = [];
   if (createdCount > 0) {
-    parts.push(`${createdCount} site${createdCount > 1 ? 's' : ''} créé${createdCount > 1 ? 's' : ''}`);
+    parts.push(t('admin.importSummaryCreated', { count: createdCount }, createdCount));
   }
   if (updatedCount > 0) {
-    parts.push(`${updatedCount} site${updatedCount > 1 ? 's' : ''} fusionné${updatedCount > 1 ? 's' : ''}`);
+    parts.push(t('admin.importSummaryUpdated', { count: updatedCount }, updatedCount));
   }
   if (skippedCount > 0) {
-    parts.push(`${skippedCount} doublon${skippedCount > 1 ? 's' : ''} ignoré${skippedCount > 1 ? 's' : ''}`);
+    parts.push(t('admin.importSummarySkipped', { count: skippedCount }, skippedCount));
   }
   if (parts.length === 0) {
-    parts.push('Aucun changement');
+    parts.push(t('common.noChanges'));
   }
   showToast(`${parts.join(' · ')}.`, 'success');
 
@@ -1917,19 +1928,19 @@ async function submitCategory() {
   try {
     if (editingCategory.value) {
       await api.updateCategory(editingCategory.value.id, payload);
-      showToast('Catégorie mise à jour.', 'success');
+      showToast(t('categories.admin.updatedToast'), 'success');
     } else {
       await api.createCategory({
         ...payload,
         is_shared: isAdmin.value,
         tab_id: isAdmin.value ? undefined : store.activeTabId
       });
-      showToast('Catégorie créée.', 'success');
+      showToast(t('categories.admin.createdToast'), 'success');
     }
     closeAddPanel();
     await Promise.all([load(), loadCategories()]);
   } catch (err) {
-    catError.value = err.message || 'Erreur lors de l’enregistrement.';
+    catError.value = err.message || t('common.saveError');
   } finally {
     catSubmitting.value = false;
   }
@@ -1937,7 +1948,7 @@ async function submitCategory() {
 
 async function removeCategory(cat) {
   const ok = window.confirm(
-    `Supprimer la catégorie « ${cat.name} » ? Les sites qui n’appartiennent qu’à cette catégorie passeront en « Sans catégorie ».`
+    t('sites.admin.deleteCategoryConfirm', { name: cat.name })
   );
   if (!ok) return;
 
@@ -1945,10 +1956,10 @@ async function removeCategory(cat) {
     await api.deleteCategory(cat.id);
     if (editingCategory.value?.id === cat.id) closeAddPanel();
     if (categoryFilter.value === String(cat.id)) categoryFilter.value = '';
-    showToast('Catégorie supprimée.', 'success');
+    showToast(t('categories.admin.deletedToast'), 'success');
     await Promise.all([load(), loadCategories()]);
   } catch (err) {
-    showToast(err.message || 'Erreur lors de la suppression.', 'error');
+    showToast(err.message || t('common.deleteError'), 'error');
   }
 }
 
@@ -1959,20 +1970,20 @@ async function onSiteSaved() {
 
 async function removeSite(site) {
   if (site.is_search) {
-    const ok = window.confirm(`Supprimer le moteur de recherche « ${site.name} » ?`);
+    const ok = window.confirm(t('sites.admin.deleteSearchEngineConfirm', { name: site.name }));
     if (!ok) return;
     try {
       await api.deleteSearchEngine(site.id);
       if (editingSite.value?.id === site.id && editingSite.value?.is_search) closeAddPanel();
-      showToast('Moteur de recherche supprimé.', 'success');
+      showToast(t('sites.admin.searchEngineDeletedToast'), 'success');
       await Promise.all([load(), loadSearchBoxes()]);
     } catch (err) {
-      showToast(err.message || 'Erreur lors de la suppression.', 'error');
+      showToast(err.message || t('common.deleteError'), 'error');
     }
     return;
   }
 
-  const ok = window.confirm(`Supprimer « ${site.name} » du catalogue ? Il disparaîtra de tous les profils.`);
+  const ok = window.confirm(t('sites.admin.deleteSiteConfirm', { name: site.name }));
   if (!ok) return;
 
   try {
@@ -1983,10 +1994,10 @@ async function removeSite(site) {
       next.delete(site.id);
       selectedIds.value = next;
     }
-    showToast('Site supprimé.', 'success');
+    showToast(t('sites.admin.siteDeletedToast'), 'success');
     await load();
   } catch (err) {
-    showToast(err.message || 'Erreur lors de la suppression.', 'error');
+    showToast(err.message || t('common.deleteError'), 'error');
   }
 }
 </script>

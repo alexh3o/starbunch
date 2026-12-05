@@ -35,7 +35,7 @@ function normalizeClockConfig(raw = {}) {
     try {
       Intl.DateTimeFormat('fr-FR', { timeZone: timezone });
     } catch {
-      return { error: 'Fuseau horaire invalide.' };
+      return { error: 'Invalid timezone.' };
     }
   }
 
@@ -60,13 +60,13 @@ function normalizeWeatherConfig(raw = {}) {
   const showDetails = raw.show_details === undefined ? true : Boolean(raw.show_details);
 
   if (!city) {
-    return { error: 'Veuillez sélectionner une ville.' };
+    return { error: 'Please select a city.' };
   }
   if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90) {
-    return { error: 'Latitude invalide.' };
+    return { error: 'Invalid latitude.' };
   }
   if (!Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
-    return { error: 'Longitude invalide.' };
+    return { error: 'Invalid longitude.' };
   }
 
   return {
@@ -85,7 +85,7 @@ function normalizeWeatherConfig(raw = {}) {
 function normalizeWidgetConfig(widgetType, rawConfig) {
   if (widgetType === 'clock') return normalizeClockConfig(rawConfig);
   if (widgetType === 'weather') return normalizeWeatherConfig(rawConfig);
-  return { error: 'Type de widget invalide.' };
+  return { error: 'Invalid widget type.' };
 }
 
 function serializeWidget(row) {
@@ -113,7 +113,7 @@ router.get('/weather/search', async (req, res) => {
     const cities = await searchCities(q);
     return res.json({ cities });
   } catch (err) {
-    return res.status(502).json({ error: err.message || 'Erreur lors de la recherche de ville.' });
+    return res.status(502).json({ error: err.message || 'Error searching for city.' });
   }
 });
 
@@ -123,7 +123,7 @@ router.get('/', (req, res) => {
   if (req.query.userId !== undefined && req.user.role === 'admin') {
     const parsedId = Number(req.query.userId);
     if (!Number.isInteger(parsedId) || parsedId <= 0) {
-      return res.status(400).json({ error: 'Paramètre userId invalide.' });
+      return res.status(400).json({ error: 'Invalid userId parameter.' });
     }
     targetUserId = parsedId;
   }
@@ -159,18 +159,18 @@ router.post('/', (req, res) => {
       : req.user.id;
 
   if (!ALLOWED_WIDGET_TYPES.includes(widgetType)) {
-    return res.status(400).json({ error: 'Type de widget invalide.' });
+    return res.status(400).json({ error: 'Invalid widget type.' });
   }
   if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
-    return res.status(400).json({ error: 'Profil cible invalide.' });
+    return res.status(400).json({ error: 'Invalid target profile.' });
   }
   if (!canEditTargetUser(req.user, targetUserId)) {
-    return res.status(403).json({ error: 'Ce profil est verrouillé par un administrateur.' });
+    return res.status(403).json({ error: 'This profile is locked by an administrator.' });
   }
 
   const targetUser = db.prepare('SELECT id FROM users WHERE id = ?').get(targetUserId);
   if (!targetUser) {
-    return res.status(404).json({ error: 'Profil cible introuvable.' });
+    return res.status(404).json({ error: 'Target profile not found.' });
   }
 
   const normalized = normalizeWidgetConfig(widgetType, req.body?.config || {});
@@ -210,15 +210,15 @@ router.post('/', (req, res) => {
 router.patch('/:id', (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({ error: 'Identifiant invalide.' });
+    return res.status(400).json({ error: 'Invalid ID.' });
   }
 
   const existing = db.prepare('SELECT * FROM user_widgets WHERE id = ?').get(id);
   if (!existing) {
-    return res.status(404).json({ error: 'Widget introuvable.' });
+    return res.status(404).json({ error: 'Widget not found.' });
   }
   if (!canEditTargetUser(req.user, existing.user_id)) {
-    return res.status(403).json({ error: 'Accès refusé.' });
+    return res.status(403).json({ error: 'Access denied.' });
   }
 
   const currentConfig = parseJsonObject(existing.config);
@@ -256,15 +256,15 @@ router.patch('/:id', (req, res) => {
 router.delete('/:id', (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({ error: 'Identifiant invalide.' });
+    return res.status(400).json({ error: 'Invalid ID.' });
   }
 
   const existing = db.prepare('SELECT * FROM user_widgets WHERE id = ?').get(id);
   if (!existing) {
-    return res.status(404).json({ error: 'Widget introuvable.' });
+    return res.status(404).json({ error: 'Widget not found.' });
   }
   if (!canEditTargetUser(req.user, existing.user_id)) {
-    return res.status(403).json({ error: 'Accès refusé.' });
+    return res.status(403).json({ error: 'Access denied.' });
   }
 
   db.prepare('DELETE FROM user_widgets WHERE id = ?').run(id);
@@ -278,15 +278,15 @@ router.delete('/:id', (req, res) => {
 router.get('/:id/weather', async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) {
-    return res.status(400).json({ error: 'Identifiant invalide.' });
+    return res.status(400).json({ error: 'Invalid ID.' });
   }
 
   const existing = db.prepare('SELECT * FROM user_widgets WHERE id = ?').get(id);
   if (!existing || existing.widget_type !== 'weather') {
-    return res.status(404).json({ error: 'Widget météo introuvable.' });
+    return res.status(404).json({ error: 'Weather widget not found.' });
   }
   if (existing.user_id !== req.user.id && req.user.role !== 'admin') {
-    return res.status(403).json({ error: 'Accès refusé.' });
+    return res.status(403).json({ error: 'Access denied.' });
   }
 
   const config = parseJsonObject(existing.config);
@@ -301,7 +301,7 @@ router.get('/:id/weather', async (req, res) => {
     });
     return res.json({ weather });
   } catch (err) {
-    return res.status(502).json({ error: err.message || 'Impossible de charger la météo.' });
+    return res.status(502).json({ error: err.message || 'Unable to load weather.' });
   }
 });
 

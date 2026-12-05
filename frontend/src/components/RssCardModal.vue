@@ -7,9 +7,9 @@
       <!-- Header -->
       <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
         <div>
-          <h3 class="text-lg font-semibold text-slate-900 dark:text-white">Ajouter un flux RSS</h3>
+          <h3 class="text-lg font-semibold text-slate-900 dark:text-white">{{ $t('rss.modal.title') }}</h3>
           <p class="text-xs text-slate-500 dark:text-slate-400">
-            Choisissez un flux RSS à afficher dans une carte dédiée sur votre page.
+            {{ $t('rss.modal.subtitle') }}
           </p>
         </div>
         <button
@@ -26,7 +26,7 @@
         <input
           v-model="searchQuery"
           type="search"
-          placeholder="Filtrer les flux RSS..."
+          :placeholder="$t('rss.modal.filterPlaceholder')"
           class="flex-1 min-w-[160px] px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
         />
 
@@ -37,21 +37,21 @@
           @click="showNewSiteModal = true"
         >
           <Plus class="w-3.5 h-3.5" />
-          <span>Nouveau flux RSS</span>
+          <span>{{ $t('rss.modal.newFeed') }}</span>
         </button>
       </div>
 
       <!-- Liste des flux -->
       <div class="p-5 pt-2 overflow-y-auto space-y-2.5">
         <div v-if="loading" class="py-8 text-center text-sm text-slate-500">
-          Chargement des flux RSS disponibles...
+          {{ $t('rss.modal.loading') }}
         </div>
 
         <div
           v-else-if="filteredFeeds.length === 0"
           class="py-8 px-4 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400"
         >
-          Aucun flux RSS disponible pour ce profil.
+          {{ $t('rss.modal.empty') }}
         </div>
 
         <button
@@ -79,7 +79,7 @@
                   v-if="feed.is_shared === false"
                   class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
                 >
-                  Privé
+                  {{ $t('common.private') }}
                 </span>
                 <span
                   v-if="feed.effective_min_age !== null && feed.effective_min_age !== undefined"
@@ -94,7 +94,7 @@
 
           <span class="inline-flex items-center gap-1 text-xs font-semibold text-orange-600 dark:text-orange-400 shrink-0">
             <Plus class="w-4 h-4" />
-            <span>Ajouter</span>
+            <span>{{ $t('common.add') }}</span>
           </span>
         </button>
 
@@ -118,10 +118,13 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Plus, Rss, X } from 'lucide-vue-next';
 import { api } from '../api/client';
 import { store, isAdmin, canCreateSites, loadRssCards, showToast } from '../stores/app';
 import SiteFormModal from './SiteFormModal.vue';
+
+const { t } = useI18n();
 
 const emit = defineEmits(['close']);
 
@@ -160,7 +163,7 @@ async function fetchFeeds() {
     categories.value = data.categories || [];
     feeds.value = data.sites || [];
   } catch (err) {
-    error.value = err.message || 'Impossible de charger les flux RSS.';
+    error.value = err.message || t('rss.modal.loadError');
   } finally {
     loading.value = false;
   }
@@ -175,10 +178,10 @@ async function addRssCard(feed) {
       user_id: isAdmin.value ? store.activeProfileId : undefined
     });
     await loadRssCards();
-    showToast(`Carte RSS "${feed.name}" ajoutée.`, 'success');
+    showToast(t('rss.modal.added', { name: feed.name }), 'success');
     emit('close');
   } catch (err) {
-    error.value = err.message || 'Impossible d’ajouter la carte RSS.';
+    error.value = err.message || t('rss.modal.addError');
   } finally {
     submittingId.value = null;
   }

@@ -128,12 +128,12 @@ async function fetchRssFeed(feedUrl, { forceRefresh = false, maxItems = DEFAULT_
   });
 
   if (!response.ok) {
-    throw new Error(`Le flux a répondu avec le statut ${response.status}.`);
+    throw new Error(`Feed responded with status ${response.status}.`);
   }
 
   const buffer = Buffer.from(await response.arrayBuffer());
   if (buffer.length > MAX_FEED_BYTES) {
-    throw new Error('Le flux RSS est trop volumineux.');
+    throw new Error('RSS feed is too large.');
   }
 
   const xml = buffer.toString('utf8');
