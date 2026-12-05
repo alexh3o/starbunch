@@ -1,12 +1,13 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { LARGE_ICONS_DIR, SCREENSHOTS_DIR } = require('../db');
+const { LARGE_ICONS_DIR, SCREENSHOTS_DIR, BACKGROUNDS_DIR } = require('../db');
 
 const LARGE_ICON_MIN_PX = 128;
 const LARGE_ICON_MAX_PX = 512;
 const MAX_LARGE_ICON_BYTES = 4 * 1024 * 1024;
 const MAX_SCREENSHOT_BYTES = 8 * 1024 * 1024;
+const MAX_BG_IMAGE_BYTES = 4 * 1024 * 1024;
 const FETCH_TIMEOUT_MS = 8000;
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Starbunch/1.0';
 
@@ -240,9 +241,26 @@ function saveScreenshotFromDataUrl(dataUrl) {
   return filename;
 }
 
+function saveBackgroundImageFromDataUrl(dataUrl) {
+  const { buffer, ext } = decodeDataUrlImage(dataUrl, MAX_BG_IMAGE_BYTES);
+  const dims = getImageDimensions(buffer, ext);
+  if (!dims || dims.width <= 0 || dims.height <= 0) {
+    throw createBadRequestError('Impossible de lire les dimensions de l’image de fond.');
+  }
+
+  const filename = `${crypto.randomBytes(16).toString('hex')}.${ext}`;
+  fs.writeFileSync(path.join(BACKGROUNDS_DIR, filename), buffer);
+  return filename;
+}
+
 function deleteMediaFile(type, filename) {
   if (!filename || !isSafeMediaFilename(filename)) return;
-  const dir = type === 'icon' ? LARGE_ICONS_DIR : SCREENSHOTS_DIR;
+  const dir =
+    type === 'icon'
+      ? LARGE_ICONS_DIR
+      : type === 'background'
+        ? BACKGROUNDS_DIR
+        : SCREENSHOTS_DIR;
   const fullPath = path.join(dir, filename);
   if (fs.existsSync(fullPath)) {
     try {
@@ -260,5 +278,6 @@ module.exports = {
   getImageDimensions,
   saveLargeIcon,
   saveScreenshotFromDataUrl,
+  saveBackgroundImageFromDataUrl,
   deleteMediaFile
 };

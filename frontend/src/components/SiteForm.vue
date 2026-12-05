@@ -14,7 +14,7 @@
           "
           @click="setItemType('link')"
         >
-          Lien
+          Site
         </button>
         <button
           type="button"
@@ -75,7 +75,7 @@
       </div>
 
       <div v-if="itemType !== 'search'">
-        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Catégories (étiquettes)</label>
+        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Catégories</label>
         <CategoryTagPicker
           v-model="form.categoryTags"
           :available-categories="categories"

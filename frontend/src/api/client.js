@@ -45,6 +45,16 @@ export const api = {
   importUserSites: (id, payload) => request(`/api/users/${id}/import`, { method: 'POST', body: payload }),
   updateMyPreferences: (payload) =>
     request('/api/users/me/preferences', { method: 'PATCH', body: payload }),
+  getBgImages: (userId) => {
+    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    return request(`/api/users/bg-images${query}`);
+  },
+  uploadBgImage: (payload) =>
+    request('/api/users/bg-images', { method: 'POST', body: payload }),
+  deleteBgImage: (id, userId) => {
+    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    return request(`/api/users/bg-images/${id}${query}`, { method: 'DELETE' });
+  },
   setTileSize: (payload) =>
     request('/api/users/tile-size', { method: 'PUT', body: payload }),
   setCategoryTileSize: (payload) =>

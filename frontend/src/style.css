@@ -4,6 +4,9 @@
 
 @layer base {
   body {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--sb-bg-color);
     background-image:
       radial-gradient(circle at 15% 0%, rgba(14, 165, 233, 0.09), transparent 40%),
       radial-gradient(circle at 85% 10%, rgba(99, 102, 241, 0.08), transparent 40%);
@@ -11,9 +14,23 @@
   }
 
   .dark body {
+    background-color: var(--sb-bg-color);
     background-image:
       radial-gradient(circle at 15% 0%, rgba(14, 165, 233, 0.08), transparent 35%),
       radial-gradient(circle at 85% 10%, rgba(99, 102, 241, 0.08), transparent 35%);
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--sb-bg-image);
+    background-repeat: repeat;
+    background-position: 0 0;
+    background-size: var(--sb-bg-image-size) auto;
+    opacity: var(--sb-bg-image-opacity);
   }
 }
 
@@ -21,15 +38,45 @@
   --sb-card-radius: 16px;
   --sb-tile-radius: 12px;
   --sb-control-radius: 12px;
+  --sb-light-bg-color: #f1f5f9;
+  --sb-dark-bg-color: #020617;
+  --sb-light-card-rgb: 255, 255, 255;
+  --sb-dark-card-rgb: 15, 23, 42;
+  --sb-card-opacity: 0.9;
+  --sb-bg-color: var(--sb-light-bg-color);
+  --sb-card-rgb: var(--sb-light-card-rgb);
+  --sb-light-bg-image: none;
+  --sb-dark-bg-image: none;
+  --sb-bg-image: var(--sb-light-bg-image);
+  --sb-bg-image-opacity: 1;
+  --sb-bg-image-size: 160px;
+}
+
+.dark {
+  --sb-bg-color: var(--sb-dark-bg-color);
+  --sb-card-rgb: var(--sb-dark-card-rgb);
+  --sb-bg-image: var(--sb-dark-bg-image);
 }
 
 .sb-card {
   border-radius: var(--sb-card-radius);
 }
 
+.sb-card-surface {
+  background-color: rgba(var(--sb-card-rgb), var(--sb-card-opacity));
+}
+
 .sb-card-header {
   border-top-left-radius: var(--sb-card-radius);
   border-top-right-radius: var(--sb-card-radius);
+}
+
+.sb-card-header-surface {
+  background-color: rgba(15, 23, 42, 0.035);
+}
+
+.dark .sb-card-header-surface {
+  background-color: rgba(255, 255, 255, 0.035);
 }
 
 .sb-card-body {

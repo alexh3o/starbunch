@@ -4,7 +4,7 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 
 // Initialise SQLite et les dossiers /data dès le démarrage
-const { FAVICONS_DIR, LARGE_ICONS_DIR, SCREENSHOTS_DIR, DATA_DIR } = require('./db');
+const { FAVICONS_DIR, LARGE_ICONS_DIR, SCREENSHOTS_DIR, BACKGROUNDS_DIR, DATA_DIR } = require('./db');
 const { isSafeFaviconFilename } = require('./services/favicon');
 const { isSafeMediaFilename } = require('./services/media');
 
@@ -81,6 +81,7 @@ function sendMediaFile(dir, req, res) {
 
 app.get('/api/media/icons/:filename', (req, res) => sendMediaFile(LARGE_ICONS_DIR, req, res));
 app.get('/api/media/screenshots/:filename', (req, res) => sendMediaFile(SCREENSHOTS_DIR, req, res));
+app.get('/api/media/backgrounds/:filename', (req, res) => sendMediaFile(BACKGROUNDS_DIR, req, res));
 
 // Erreur 404 propre pour les routes API inexistantes
 app.use('/api', (req, res) => {

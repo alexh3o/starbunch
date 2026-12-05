@@ -36,7 +36,7 @@
             <template v-if="!category.is_shared">
               <option value="uncategorized">Sans catégorie</option>
               <option v-for="cat in availableCategories" :key="cat.id" :value="String(cat.id)">
-                {{ cat.icon ? `${cat.icon} ` : '' }}{{ cat.name }}
+                {{ cat.icon && !isLucideIconName(cat.icon) ? `${cat.icon} ` : '' }}{{ cat.name }}
               </option>
             </template>
           </select>
@@ -213,6 +213,7 @@ import { api } from '../api/client';
 import { store, isAdmin, canCreateSites, loadCategories, showToast } from '../stores/app';
 import SiteFormModal from './SiteFormModal.vue';
 import CategoryIcon from './CategoryIcon.vue';
+import { isLucideIconName } from '../utils/icons';
 
 const props = defineProps({
   category: {

@@ -19,6 +19,7 @@ const {
 } = require('../db');
 const { requireAuth, requireAdmin, canEditTargetUser } = require('../middleware/auth');
 const { exportMemberSitesJson, importSitesBatch, validateCategoryName } = require('../services/siteImport');
+const { saveBackgroundImageFromDataUrl, deleteMediaFile } = require('../services/media');
 
 const router = express.Router();
 const ALLOWED_SEARCH_ENGINES = ['google', 'duckduckgo', 'qwant', 'ecosia', 'bing'];
@@ -934,6 +935,194 @@ router.post('/:id/import', (req, res) => {
     error_count: result.errors.length,
     errors: result.errors
   });
+});
+
+// ---------------------------------------------------------------------------
+// Images de fond tileables (15 dernières par utilisateur)
+// ---------------------------------------------------------------------------
+
+const MAX_USER_BG_IMAGES = 15;
+
+function serializeBgImage(row) {
+  return {
+    id: row.id,
+    filename: row.filename,
+    url: `/api/media/backgrounds/${row.filename}`,
+    original_name: row.original_name || '',
+    created_at: row.created_at
+  };
+}
+
+function resolveBgTargetUser(req, rawUserId) {
+  if (rawUserId === undefined || rawUserId === null || rawUserId === '') {
+    return { userId: req.user.id };
+  }
+  const parsedId = Number(rawUserId);
+  if (parsedId === req.user.id) {
+    return { userId: req.user.id };
+  }
+  if (req.user.role !== 'admin') {
+    return { errorStatus: 403, error: 'Accès refusé.' };
+  }
+  if (!Number.isInteger(parsedId) || parsedId <= 0) {
+    return { errorStatus: 400, error: 'Utilisateur invalide.' };
+  }
+  return { userId: parsedId };
+}
+
+function clearRemovedBgFromPrefs(userId, removedFilenames) {
+  const userRow = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+  if (!userRow) return null;
+  if (!removedFilenames.length) return serializeUser(userRow);
+
+  const prefs = normalizeUiPreferences(userRow.ui_preferences);
+  let changed = false;
+  if (prefs.light_bg_image && removedFilenames.includes(prefs.light_bg_image)) {
+    prefs.light_bg_image = null;
+    changed = true;
+  }
+  if (prefs.dark_bg_image && removedFilenames.includes(prefs.dark_bg_image)) {
+    prefs.dark_bg_image = null;
+    changed = true;
+  }
+  if (changed) {
+    db.prepare('UPDATE users SET ui_preferences = ? WHERE id = ?').run(JSON.stringify(prefs), userId);
+    const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+    return serializeUser(updated);
+  }
+  return serializeUser(userRow);
+}
+
+function deleteUnreferencedBgFiles(filenames) {
+  const countStmt = db.prepare('SELECT COUNT(*) AS count FROM user_bg_images WHERE filename = ?');
+  for (const filename of filenames) {
+    const { count } = countStmt.get(filename);
+    if (count === 0) {
+      deleteMediaFile('background', filename);
+    }
+  }
+}
+
+// GET /api/users/bg-images - Liste des 15 dernières images de fond d'un utilisateur
+router.get('/bg-images', (req, res) => {
+  const resolved = resolveBgTargetUser(req, req.query?.userId);
+  if (resolved.error) {
+    return res.status(resolved.errorStatus).json({ error: resolved.error });
+  }
+  const rows = db
+    .prepare('SELECT * FROM user_bg_images WHERE user_id = ? ORDER BY id DESC LIMIT ?')
+    .all(resolved.userId, MAX_USER_BG_IMAGES);
+  return res.json({ images: rows.map(serializeBgImage) });
+});
+
+// POST /api/users/bg-images - Charge une nouvelle image de fond et conserve les 15 plus récentes
+router.post('/bg-images', (req, res) => {
+  const resolved = resolveBgTargetUser(req, req.body?.user_id);
+  if (resolved.error) {
+    return res.status(resolved.errorStatus).json({ error: resolved.error });
+  }
+  if (req.user.role !== 'admin' && req.user.is_locked) {
+    return res.status(403).json({ error: 'Ce profil est verrouillé par un administrateur.' });
+  }
+  const targetUser = db.prepare('SELECT id FROM users WHERE id = ?').get(resolved.userId);
+  if (!targetUser) {
+    return res.status(404).json({ error: 'Utilisateur introuvable.' });
+  }
+
+  const dataUrl = typeof req.body?.data_url === 'string' ? req.body.data_url : '';
+  if (!dataUrl) {
+    return res.status(400).json({ error: 'Aucune image fournie.' });
+  }
+  const originalName = String(req.body?.original_name || '').trim().slice(0, 120);
+
+  let filename;
+  try {
+    filename = saveBackgroundImageFromDataUrl(dataUrl);
+  } catch (err) {
+    return res.status(err.status || 400).json({ error: err.message || 'Image invalide.' });
+  }
+
+  let result;
+  try {
+    result = db.transaction(() => {
+      const insertInfo = db
+        .prepare('INSERT INTO user_bg_images (user_id, filename, original_name) VALUES (?, ?, ?)')
+        .run(resolved.userId, filename, originalName);
+
+      const allRows = db
+        .prepare('SELECT * FROM user_bg_images WHERE user_id = ? ORDER BY id DESC')
+        .all(resolved.userId);
+
+      const keptRows = allRows.slice(0, MAX_USER_BG_IMAGES);
+      const removedRows = allRows.slice(MAX_USER_BG_IMAGES);
+      const removedFilenames = removedRows.map((r) => r.filename);
+
+      if (removedRows.length > 0) {
+        const delStmt = db.prepare('DELETE FROM user_bg_images WHERE id = ?');
+        for (const row of removedRows) {
+          delStmt.run(row.id);
+        }
+      }
+
+      const updatedUser = clearRemovedBgFromPrefs(resolved.userId, removedFilenames);
+      const createdRow = keptRows.find((r) => r.id === Number(insertInfo.lastInsertRowid)) || keptRows[0];
+
+      return {
+        image: serializeBgImage(createdRow),
+        images: keptRows.map(serializeBgImage),
+        removedFilenames,
+        user: updatedUser
+      };
+    })();
+  } catch (err) {
+    deleteMediaFile('background', filename);
+    throw err;
+  }
+
+  deleteUnreferencedBgFiles(result.removedFilenames);
+  return res.status(201).json({
+    image: result.image,
+    images: result.images,
+    user: result.user
+  });
+});
+
+// DELETE /api/users/bg-images/:id - Supprime une image de fond de l'historique utilisateur
+router.delete('/bg-images/:id', (req, res) => {
+  const imageId = Number(req.params.id);
+  if (!Number.isInteger(imageId) || imageId <= 0) {
+    return res.status(400).json({ error: 'Image invalide.' });
+  }
+
+  const resolved = resolveBgTargetUser(req, req.query?.userId);
+  if (resolved.error) {
+    return res.status(resolved.errorStatus).json({ error: resolved.error });
+  }
+  if (req.user.role !== 'admin' && req.user.is_locked) {
+    return res.status(403).json({ error: 'Ce profil est verrouillé par un administrateur.' });
+  }
+
+  const existing = db
+    .prepare('SELECT * FROM user_bg_images WHERE id = ? AND user_id = ?')
+    .get(imageId, resolved.userId);
+  if (!existing) {
+    return res.status(404).json({ error: 'Image introuvable.' });
+  }
+
+  const result = db.transaction(() => {
+    db.prepare('DELETE FROM user_bg_images WHERE id = ?').run(imageId);
+    const updatedUser = clearRemovedBgFromPrefs(resolved.userId, [existing.filename]);
+    const remaining = db
+      .prepare('SELECT * FROM user_bg_images WHERE user_id = ? ORDER BY id DESC LIMIT ?')
+      .all(resolved.userId, MAX_USER_BG_IMAGES);
+    return {
+      images: remaining.map(serializeBgImage),
+      user: updatedUser
+    };
+  })();
+
+  deleteUnreferencedBgFiles([existing.filename]);
+  return res.json(result);
 });
 
 module.exports = router;

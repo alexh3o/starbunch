@@ -4,13 +4,43 @@ import { api } from '../api/client';
 let toastTimer = null;
 const THEME_STORAGE_KEY = 'starbunch_theme';
 
+export const LIGHT_THEME_COLORS = [
+  { value: 'pure_white', label: 'Blanc pur', hex: '#ffffff', rgb: '255, 255, 255' },
+  { value: 'pearl_gray', label: 'Gris perle', hex: '#f1f5f9', rgb: '241, 245, 249' },
+  { value: 'cream', label: 'Crème', hex: '#fdf8ee', rgb: '253, 248, 238' },
+  { value: 'ice_blue', label: 'Bleu glacier', hex: '#eef6fc', rgb: '238, 246, 252' },
+  { value: 'pale_sage', label: 'Vert sauge très pâle', hex: '#eef5f0', rgb: '238, 245, 240' },
+  { value: 'powder_pink', label: 'Rose poudré', hex: '#fcf0f4', rgb: '252, 240, 244' }
+];
+
+export const DARK_THEME_COLORS = [
+  { value: 'slate', label: 'Ardoise', hex: '#0f172a', rgb: '15, 23, 42' },
+  { value: 'deep_black', label: 'Noir profond', hex: '#020617', rgb: '2, 6, 23' },
+  { value: 'midnight_blue', label: 'Bleu nuit', hex: '#0b162c', rgb: '11, 22, 44' },
+  { value: 'forest_green', label: 'Vert forêt', hex: '#0b1d17', rgb: '11, 29, 23' },
+  { value: 'dark_burgundy', label: 'Bordeaux sombre', hex: '#220e16', rgb: '34, 14, 22' },
+  { value: 'midnight_purple', label: 'Violet nuit', hex: '#191029', rgb: '25, 16, 41' }
+];
+
+const LIGHT_COLOR_MAP = Object.fromEntries(LIGHT_THEME_COLORS.map((c) => [c.value, c]));
+const DARK_COLOR_MAP = Object.fromEntries(DARK_THEME_COLORS.map((c) => [c.value, c]));
+
 export const DEFAULT_UI_PREFERENCES = {
   card_radius: 16,
   tile_radius: 12,
   control_radius: 12,
   text_scale: 100,
   show_topbar_labels: true,
-  sidebar_mode: 'always'
+  sidebar_mode: 'always',
+  light_bg_color: 'pearl_gray',
+  light_card_color: 'pure_white',
+  dark_bg_color: 'deep_black',
+  dark_card_color: 'slate',
+  card_opacity: 90,
+  light_bg_image: null,
+  dark_bg_image: null,
+  bg_image_opacity: 100,
+  bg_image_scale: 160
 };
 
 function normalizeRadius(value, fallback) {
@@ -27,6 +57,33 @@ function normalizeTextScale(value, fallback) {
   return Math.min(135, Math.max(75, Math.round(n)));
 }
 
+function normalizeCardOpacity(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(100, Math.max(20, Math.round(n)));
+}
+
+function normalizeBgImageFilename(value) {
+  if (!value || typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return /^[a-f0-9]{32}\.(png|jpg|gif|webp)$/i.test(trimmed) ? trimmed : null;
+}
+
+function normalizeBgImageOpacity(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(100, Math.max(5, Math.round(n)));
+}
+
+function normalizeBgImageScale(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(512, Math.max(32, Math.round(n)));
+}
+
 export function normalizeUiPreferences(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
   const allowedSidebar = ['always', 'hidden', 'auto'];
@@ -39,7 +96,24 @@ export function normalizeUiPreferences(raw) {
       src.show_topbar_labels === undefined ? DEFAULT_UI_PREFERENCES.show_topbar_labels : Boolean(src.show_topbar_labels),
     sidebar_mode: allowedSidebar.includes(src.sidebar_mode)
       ? src.sidebar_mode
-      : DEFAULT_UI_PREFERENCES.sidebar_mode
+      : DEFAULT_UI_PREFERENCES.sidebar_mode,
+    light_bg_color: LIGHT_COLOR_MAP[src.light_bg_color]
+      ? src.light_bg_color
+      : DEFAULT_UI_PREFERENCES.light_bg_color,
+    light_card_color: LIGHT_COLOR_MAP[src.light_card_color]
+      ? src.light_card_color
+      : DEFAULT_UI_PREFERENCES.light_card_color,
+    dark_bg_color: DARK_COLOR_MAP[src.dark_bg_color]
+      ? src.dark_bg_color
+      : DEFAULT_UI_PREFERENCES.dark_bg_color,
+    dark_card_color: DARK_COLOR_MAP[src.dark_card_color]
+      ? src.dark_card_color
+      : DEFAULT_UI_PREFERENCES.dark_card_color,
+    card_opacity: normalizeCardOpacity(src.card_opacity, DEFAULT_UI_PREFERENCES.card_opacity),
+    light_bg_image: normalizeBgImageFilename(src.light_bg_image),
+    dark_bg_image: normalizeBgImageFilename(src.dark_bg_image),
+    bg_image_opacity: normalizeBgImageOpacity(src.bg_image_opacity, DEFAULT_UI_PREFERENCES.bg_image_opacity),
+    bg_image_scale: normalizeBgImageScale(src.bg_image_scale, DEFAULT_UI_PREFERENCES.bg_image_scale)
   };
 }
 
@@ -80,6 +154,21 @@ export function applyUiPreferences(prefs) {
     rootStyle.setProperty('--sb-card-radius', `${normalized.card_radius}px`);
     rootStyle.setProperty('--sb-tile-radius', `${normalized.tile_radius}px`);
     rootStyle.setProperty('--sb-control-radius', `${normalized.control_radius}px`);
+    rootStyle.setProperty('--sb-light-bg-color', LIGHT_COLOR_MAP[normalized.light_bg_color].hex);
+    rootStyle.setProperty('--sb-dark-bg-color', DARK_COLOR_MAP[normalized.dark_bg_color].hex);
+    rootStyle.setProperty('--sb-light-card-rgb', LIGHT_COLOR_MAP[normalized.light_card_color].rgb);
+    rootStyle.setProperty('--sb-dark-card-rgb', DARK_COLOR_MAP[normalized.dark_card_color].rgb);
+    rootStyle.setProperty('--sb-card-opacity', (normalized.card_opacity / 100).toFixed(2));
+    rootStyle.setProperty(
+      '--sb-light-bg-image',
+      normalized.light_bg_image ? `url('/api/media/backgrounds/${normalized.light_bg_image}')` : 'none'
+    );
+    rootStyle.setProperty(
+      '--sb-dark-bg-image',
+      normalized.dark_bg_image ? `url('/api/media/backgrounds/${normalized.dark_bg_image}')` : 'none'
+    );
+    rootStyle.setProperty('--sb-bg-image-opacity', (normalized.bg_image_opacity / 100).toFixed(2));
+    rootStyle.setProperty('--sb-bg-image-size', `${normalized.bg_image_scale}px`);
     rootStyle.fontSize = `${normalized.text_scale}%`;
   }
 }

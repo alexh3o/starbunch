@@ -1,214 +1,31 @@
 <template>
   <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-    <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="text-xl font-bold text-slate-900 dark:text-white">Catalogue de contenus</h2>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
           Gérez les sites, flux RSS, moteurs de recherche et catégories du catalogue.
         </p>
       </div>
-      <button
-        v-if="isAdmin"
-        type="button"
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 text-sm font-semibold transition-colors shrink-0"
-        @click="showImportModal = true"
-      >
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5-5m0 0l5 5m-5-5v12" />
-        </svg>
-        <span>Uploader</span>
-      </button>
-    </div>
-
-    <!-- Bloc Ajouter / Modifier un élément (compact par défaut, dépliable) -->
-    <div class="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-3">
-          <h3 class="text-sm font-semibold text-slate-900 dark:text-white">
-            {{
-              editingCategory
-                ? `Modifier la catégorie « ${editingCategory.name} »`
-                : editingSite
-                  ? `Modifier « ${editingSite.name} »`
-                  : 'Ajouter un élément'
-            }}
-          </h3>
-
-          <div
-            v-if="!editingSite && !editingCategory"
-            class="flex flex-wrap items-center gap-2"
-          >
-            <span class="text-xs font-medium text-slate-600 dark:text-slate-400">Type</span>
-            <div class="inline-flex flex-wrap items-center rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 p-0.5">
-              <button
-                v-for="opt in ADD_TYPES"
-                :key="opt.value"
-                type="button"
-                class="px-3 py-1 rounded-lg text-xs font-medium transition-colors"
-                :class="
-                  addExpanded && addFormType === opt.value
-                    ? opt.activeClass
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                "
-                @click="openAddForm(opt.value)"
-              >
-                {{ opt.label }}
-              </button>
-            </div>
-          </div>
-        </div>
-
+      <div class="flex items-center gap-2 shrink-0">
         <button
-          v-if="isFormPanelOpen"
+          v-if="isAdmin"
           type="button"
-          class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
-          title="Fermer"
-          @click="closeAddPanel"
+          class="inline-flex items-center gap-2 px-3.5 py-2 sb-control bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
+          @click="showImportModal = true"
         >
-          <X class="w-4 h-4" />
+          <Upload class="w-4 h-4" />
+          <span>Importer</span>
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 px-4 py-2 sb-control bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 text-sm font-semibold shadow-sm transition-colors"
+          @click="openAddModal"
+        >
+          <Plus class="w-4 h-4" />
+          <span>Ajouter</span>
         </button>
       </div>
-
-      <template v-if="isFormPanelOpen">
-        <!-- Formulaire Catégorie -->
-        <form
-          v-if="editingCategory || addFormType === 'category'"
-          class="space-y-4 pt-2 border-t border-slate-200 dark:border-slate-800"
-          @submit.prevent="submitCategory"
-        >
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nom</label>
-              <input
-                v-model="catForm.name"
-                type="text"
-                required
-                maxlength="60"
-                placeholder="ex: Vidéos, Jeux, École..."
-                class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
-              />
-            </div>
-
-            <div>
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Icône (emoji ou nom Lucide)</label>
-              <div class="flex items-center gap-2">
-                <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-200">
-                  <CategoryIcon :icon="catForm.icon" icon-class="w-4 h-4" emoji-class="text-base leading-none" />
-                </div>
-                <input
-                  v-model="catForm.icon"
-                  type="text"
-                  maxlength="60"
-                  placeholder="ex: 🎬 ou Film"
-                  class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
-                />
-              </div>
-              <div class="flex flex-wrap gap-1.5 mt-2">
-                <button
-                  v-for="emoji in QUICK_EMOJIS"
-                  :key="emoji"
-                  type="button"
-                  class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-950 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-base transition-colors"
-                  @click="catForm.icon = emoji"
-                >
-                  {{ emoji }}
-                </button>
-              </div>
-            </div>
-
-            <div v-if="isAdmin">
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Âge minimum par défaut</label>
-              <input
-                v-model="catForm.min_age"
-                type="number"
-                min="0"
-                max="99"
-                placeholder="Aucune restriction"
-                class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
-              />
-              <p class="text-[0.6875rem] text-slate-500 mt-1">
-                S’applique aux sites de la catégorie dont l’âge minimum n’est pas renseigné.
-              </p>
-            </div>
-
-            <div>
-              <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Couleur du cadre</label>
-              <div class="flex items-center gap-2">
-                <input
-                  type="color"
-                  :value="catForm.color || '#38bdf8'"
-                  class="h-10 w-14 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 cursor-pointer"
-                  @input="catForm.color = $event.target.value"
-                />
-                <span class="text-xs text-slate-500 dark:text-slate-400 font-mono">{{ catForm.color || 'aucune' }}</span>
-                <button
-                  v-if="catForm.color"
-                  type="button"
-                  class="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white underline underline-offset-2"
-                  @click="catForm.color = ''"
-                >
-                  Retirer
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Aperçu -->
-          <div>
-            <div class="text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Aperçu</div>
-            <div
-              class="max-w-xs rounded-2xl bg-white dark:bg-slate-900/75 border overflow-hidden"
-              :class="catForm.color ? '' : 'border-slate-200 dark:border-slate-800'"
-              :style="catPreviewStyle"
-            >
-              <div class="px-4 py-3 flex items-center gap-2 bg-slate-50 dark:bg-slate-900/90">
-                <CategoryIcon :icon="catForm.icon" icon-class="w-4 h-4 text-slate-700 dark:text-slate-200 shrink-0" />
-                <span class="text-base font-semibold text-slate-900 dark:text-white truncate">{{ catForm.name || 'Nom de la catégorie' }}</span>
-                <span
-                  v-if="catForm.min_age !== '' && catForm.min_age !== null"
-                  class="shrink-0 text-[0.6875rem] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
-                >
-                  {{ catForm.min_age }}+
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <p v-if="catError" class="text-sm text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2">
-            {{ catError }}
-          </p>
-
-          <div class="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
-              @click="closeAddPanel"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              :disabled="catSubmitting"
-              class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
-            >
-              {{ catSubmitting ? 'Enregistrement...' : editingCategory ? 'Mettre à jour' : 'Créer la catégorie' }}
-            </button>
-          </div>
-        </form>
-
-        <!-- Formulaire Site / RSS / Moteur de recherche -->
-        <div v-else class="pt-2 border-t border-slate-200 dark:border-slate-800">
-          <SiteForm
-            :editing-site="editingSite"
-            :forced-type="editingSite ? null : addFormType"
-            :categories="categories"
-            :default-shared="isAdmin"
-            :show-cancel="true"
-            @saved="onSiteSaved"
-            @cancel="closeAddPanel"
-          />
-        </div>
-      </template>
     </div>
 
     <!-- Liste -->
@@ -222,210 +39,144 @@
     </div>
 
     <div v-else class="space-y-5">
-      <!-- Barre de filtres, mode d'affichage, recherche et sélection globale -->
-      <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              class="px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors"
-              :class="
-                ageFilter === 'all'
-                  ? 'bg-sky-500/20 border-sky-400 text-sky-700 dark:text-sky-200'
-                  : 'bg-slate-50 dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-              "
-              @click="ageFilter = 'all'"
-            >
-              Tous ({{ sites.length }})
-            </button>
-            <button
-              type="button"
-              class="px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors"
-              :class="
-                ageFilter === 'unassigned'
-                  ? 'bg-amber-500/20 border-amber-400 text-amber-700 dark:text-amber-200'
-                  : 'bg-slate-50 dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-              "
-              @click="ageFilter = 'unassigned'"
-            >
-              Sans âge ({{ unassignedCount }})
-            </button>
+      <!-- Onglets principaux par type -->
+      <nav class="flex flex-wrap items-center gap-1.5 border-b border-slate-200 dark:border-slate-800 pb-2.5">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 sb-control text-xs sm:text-sm font-medium transition-colors"
+          :class="
+            typeFilter === 'all'
+              ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30'
+              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white border border-transparent'
+          "
+          @click="typeFilter = 'all'"
+        >
+          <span>Tout</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[0.6875rem] bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            {{ sites.length + searchEngines.length }}
+          </span>
+        </button>
 
-            <!-- Filtre Type : Tous / Liens / RSS / Recherche / Catégories -->
-            <div class="inline-flex flex-wrap items-center rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 p-0.5">
-              <button
-                type="button"
-                class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
-                :class="
-                  typeFilter === 'all'
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                "
-                @click="typeFilter = 'all'"
-              >
-                Tous
-              </button>
-              <button
-                type="button"
-                class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
-                :class="
-                  typeFilter === 'links'
-                    ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                "
-                @click="typeFilter = 'links'"
-              >
-                Liens ({{ linksCount }})
-              </button>
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
-                :class="
-                  typeFilter === 'rss'
-                    ? 'bg-orange-500/15 text-orange-700 dark:text-orange-300 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-300'
-                "
-                @click="typeFilter = 'rss'"
-              >
-                <Rss class="w-3 h-3" />
-                <span>RSS ({{ rssCount }})</span>
-              </button>
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
-                :class="
-                  typeFilter === 'search'
-                    ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-violet-600 dark:hover:text-violet-300'
-                "
-                @click="typeFilter = 'search'"
-              >
-                <Search class="w-3 h-3" />
-                <span>Recherche ({{ searchCount }})</span>
-              </button>
-              <button
-                type="button"
-                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
-                :class="
-                  typeFilter === 'categories'
-                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-300'
-                "
-                @click="typeFilter = 'categories'"
-              >
-                <FolderKanban class="w-3 h-3" />
-                <span>Catégories ({{ managedCategories.length }})</span>
-              </button>
-            </div>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 sb-control text-xs sm:text-sm font-medium transition-colors"
+          :class="
+            typeFilter === 'links'
+              ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30'
+              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white border border-transparent'
+          "
+          @click="typeFilter = 'links'"
+        >
+          <Globe class="w-3.5 h-3.5" />
+          <span>Sites</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[0.6875rem] bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            {{ linksCount }}
+          </span>
+        </button>
 
-            <!-- Filtre Visibilité : Tous / Partagés / Privés -->
-            <div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 p-0.5">
-              <button
-                type="button"
-                class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
-                :class="
-                  visibilityFilter === 'all'
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                "
-                @click="visibilityFilter = 'all'"
-              >
-                Tous
-              </button>
-              <button
-                type="button"
-                class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
-                :class="
-                  visibilityFilter === 'shared'
-                    ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                "
-                @click="visibilityFilter = 'shared'"
-              >
-                Partagés ({{ sharedCount }})
-              </button>
-              <button
-                type="button"
-                class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
-                :class="
-                  visibilityFilter === 'private'
-                    ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-300'
-                "
-                @click="visibilityFilter = 'private'"
-              >
-                Privés ({{ privateCount }})
-              </button>
-            </div>
-          </div>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 sb-control text-xs sm:text-sm font-medium transition-colors"
+          :class="
+            typeFilter === 'rss'
+              ? 'bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30'
+              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-orange-600 dark:hover:text-orange-300 border border-transparent'
+          "
+          @click="typeFilter = 'rss'"
+        >
+          <Rss class="w-3.5 h-3.5" />
+          <span>Flux RSS</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[0.6875rem] bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            {{ rssCount }}
+          </span>
+        </button>
 
-          <!-- Sélecteur d'affichage : Par catégorie / Ordre alphabétique -->
-          <div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 p-0.5 shrink-0">
-            <button
-              type="button"
-              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
-              :class="
-                displayMode === 'categories'
-                  ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              "
-              @click="displayMode = 'categories'"
-            >
-              <FolderTree class="w-3.5 h-3.5" />
-              <span>Par catégorie</span>
-            </button>
-            <button
-              type="button"
-              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
-              :class="
-                displayMode === 'alpha'
-                  ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              "
-              @click="displayMode = 'alpha'"
-            >
-              <ArrowDownAZ class="w-3.5 h-3.5" />
-              <span>Alphabétique</span>
-            </button>
-          </div>
-        </div>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 sb-control text-xs sm:text-sm font-medium transition-colors"
+          :class="
+            typeFilter === 'search'
+              ? 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30'
+              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-violet-600 dark:hover:text-violet-300 border border-transparent'
+          "
+          @click="typeFilter = 'search'"
+        >
+          <Search class="w-3.5 h-3.5" />
+          <span>Moteurs de recherche</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[0.6875rem] bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            {{ searchCount }}
+          </span>
+        </button>
 
-        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80">
-          <div class="flex flex-wrap items-center gap-2">
-            <select
-              v-model="categoryFilter"
-              class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-sky-500"
-            >
-              <option value="">Toutes les catégories</option>
-              <option value="uncategorized">Sans catégorie ({{ uncategorizedCount }})</option>
-              <option v-for="cat in managedCategories" :key="cat.id" :value="String(cat.id)">
-                {{ cat.icon && !isLucideIconName(cat.icon) ? `${cat.icon} ` : '' }}{{ cat.name }}
-              </option>
-            </select>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 sb-control text-xs sm:text-sm font-medium transition-colors"
+          :class="
+            typeFilter === 'categories'
+              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
+              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-emerald-600 dark:hover:text-emerald-300 border border-transparent'
+          "
+          @click="typeFilter = 'categories'"
+        >
+          <FolderKanban class="w-3.5 h-3.5" />
+          <span>Catégories</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[0.6875rem] bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            {{ managedCategories.length }}
+          </span>
+        </button>
+      </nav>
 
-            <select
-              v-if="availableLanguages.length > 0"
-              v-model="languageFilter"
-              class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-sky-500"
-            >
-              <option value="">Toutes les langues</option>
-              <option v-for="lang in availableLanguages" :key="lang" :value="lang">
-                {{ lang.toUpperCase() }}
-              </option>
-            </select>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-3 flex-1 sm:flex-initial justify-end">
+      <!-- Barre de recherche dominante, filtres pertinents et mode d'affichage -->
+      <div class="p-3.5 sb-card sb-card-surface border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <!-- Recherche dominante à gauche -->
+          <div class="relative flex-1 min-w-[220px]">
+            <Search class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               v-model="searchQuery"
               type="search"
-              placeholder="Rechercher un élément ou une URL..."
-              class="w-full sm:w-56 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
+              placeholder="Rechercher un élément, une URL..."
+              class="w-full pl-9 pr-3 py-2 sb-control bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
             />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <!-- Sélecteur d'affichage : masqué sur Moteurs de recherche et Catégories -->
+            <div
+              v-if="typeFilter !== 'search' && typeFilter !== 'categories'"
+              class="inline-flex items-center sb-control bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 p-0.5"
+            >
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
+                :class="
+                  displayMode === 'categories'
+                    ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                "
+                @click="displayMode = 'categories'"
+              >
+                <FolderTree class="w-3.5 h-3.5" />
+                <span>Par catégorie</span>
+              </button>
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
+                :class="
+                  displayMode === 'alpha'
+                    ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                "
+                @click="displayMode = 'alpha'"
+              >
+                <ArrowDownAZ class="w-3.5 h-3.5" />
+                <span>Alphabétique</span>
+              </button>
+            </div>
 
             <label
-              v-if="typeFilter !== 'categories'"
-              class="inline-flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none"
+              v-if="isAdmin && typeFilter !== 'categories'"
+              class="inline-flex items-center gap-2 px-2.5 py-1.5 sb-control bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none"
             >
               <input
                 type="checkbox"
@@ -438,6 +189,102 @@
               <span>Tout sélectionner ({{ visibleSelectableItems.length }})</span>
             </label>
           </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+          <!-- Filtre d'âge -->
+          <div class="inline-flex items-center sb-control bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 p-0.5">
+            <button
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
+              :class="
+                ageFilter === 'all'
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              "
+              @click="ageFilter = 'all'"
+            >
+              Tous les âges
+            </button>
+            <button
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
+              :class="
+                ageFilter === 'unassigned'
+                  ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-300'
+              "
+              @click="ageFilter = 'unassigned'"
+            >
+              Tout public ({{ unassignedCount }})
+            </button>
+          </div>
+
+          <!-- Filtre Visibilité -->
+          <div class="inline-flex items-center sb-control bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 p-0.5">
+            <button
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
+              :class="
+                visibilityFilter === 'all'
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              "
+              @click="visibilityFilter = 'all'"
+            >
+              Toutes visibilités
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
+              :class="
+                visibilityFilter === 'shared'
+                  ? 'bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              "
+              @click="visibilityFilter = 'shared'"
+            >
+              <Users class="w-3 h-3" />
+              <span>Partagés ({{ sharedCount }})</span>
+            </button>
+            <button
+              type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
+              :class="
+                visibilityFilter === 'private'
+                  ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-amber-600 dark:hover:text-amber-300'
+              "
+              @click="visibilityFilter = 'private'"
+            >
+              <Lock class="w-3 h-3" />
+              <span>Privés ({{ privateCount }})</span>
+            </button>
+          </div>
+
+          <!-- Filtres Catégorie et Langue (masqués sur Moteurs de recherche et Catégories) -->
+          <select
+            v-if="typeFilter !== 'search' && typeFilter !== 'categories'"
+            v-model="categoryFilter"
+            class="px-3 py-1.5 sb-control bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-sky-500"
+          >
+            <option value="">Toutes les catégories</option>
+            <option value="uncategorized">Sans catégorie ({{ uncategorizedCount }})</option>
+            <option v-for="cat in managedCategories" :key="cat.id" :value="String(cat.id)">
+              {{ cat.icon && !isLucideIconName(cat.icon) ? `${cat.icon} ` : '' }}{{ cat.name }}
+            </option>
+          </select>
+
+          <select
+            v-if="typeFilter !== 'search' && typeFilter !== 'categories' && availableLanguages.length > 0"
+            v-model="languageFilter"
+            class="px-3 py-1.5 sb-control bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-sky-500"
+          >
+            <option value="">Toutes les langues</option>
+            <option v-for="lang in availableLanguages" :key="lang" :value="lang">
+              {{ lang.toUpperCase() }}
+            </option>
+          </select>
         </div>
       </div>
 
@@ -617,7 +464,7 @@
       <!-- État vide -->
       <div
         v-if="activeSiteGroups.length === 0 && !showAlphaCategoriesSection"
-        class="text-center py-10 px-6 rounded-2xl bg-white/70 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400"
+        class="text-center py-10 px-6 sb-card bg-white/70 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400"
       >
         Aucun élément ne correspond aux filtres actuels.
       </div>
@@ -626,13 +473,13 @@
       <section
         v-for="group in activeSiteGroups"
         :key="group.key"
-        class="rounded-2xl bg-white dark:bg-slate-900/75 border overflow-hidden shadow-sm"
-        :style="group.color ? { borderColor: group.color } : {}"
+        class="sb-card sb-card-surface border shadow-sm"
+        :style="group.color ? { borderColor: group.color + '80' } : {}"
         :class="group.color ? '' : 'border-slate-200 dark:border-slate-800'"
       >
         <header
-          class="px-4 py-3 bg-slate-50 dark:bg-slate-900/90 flex flex-wrap items-center justify-between gap-2"
-          :class="typeFilter === 'categories' ? '' : 'border-b border-slate-200 dark:border-slate-800/80'"
+          class="px-4 py-3 sb-card-header-surface flex flex-wrap items-center justify-between gap-2"
+          :class="typeFilter === 'categories' || group.sites.length === 0 ? 'sb-card' : 'sb-card-header border-b border-slate-200 dark:border-slate-800/80'"
         >
           <div class="flex items-center gap-2.5 min-w-0">
             <input
@@ -643,19 +490,26 @@
               class="rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-950 text-sky-500 focus:ring-sky-500"
               @change="toggleGroupSelection(group, $event)"
             />
-            <CategoryIcon :icon="group.icon" icon-class="w-4 h-4 text-slate-700 dark:text-slate-200 shrink-0" />
+            <div
+              class="w-7 h-7 sb-control flex items-center justify-center shrink-0 border"
+              :style="group.color ? { backgroundColor: group.color + '20', borderColor: group.color + '45', color: group.color } : {}"
+              :class="group.color ? '' : 'bg-slate-200/70 dark:bg-slate-800 border-slate-300/70 dark:border-slate-700 text-slate-700 dark:text-slate-200'"
+            >
+              <CategoryIcon :icon="group.icon" icon-class="w-4 h-4 shrink-0" emoji-class="text-sm leading-none" />
+            </div>
             <h4 class="text-sm font-semibold text-slate-900 dark:text-white truncate">{{ group.name }}</h4>
-            <span v-if="group.categoryObj" class="text-xs text-slate-500">
+            <span v-if="group.categoryObj" class="text-xs text-slate-500 dark:text-slate-400">
               {{ group.categoryObj.site_count }} site{{ group.categoryObj.site_count > 1 ? 's' : '' }} ·
               {{ group.categoryObj.link_count }} lien{{ group.categoryObj.link_count > 1 ? 's' : '' }}
             </span>
-            <span v-else class="text-xs text-slate-500">{{ group.sites.length }}</span>
+            <span v-else class="text-xs text-slate-500 dark:text-slate-400">{{ group.sites.length }}</span>
           </div>
 
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex items-center gap-1.5 shrink-0">
             <span
               v-if="group.min_age !== null && group.min_age !== undefined"
               class="shrink-0 text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+              title="Âge minimum par défaut pour les sites de cette catégorie"
             >
               {{ group.min_age }}+ par défaut
             </span>
@@ -664,24 +518,27 @@
               <template v-if="canEditCat(group.categoryObj)">
                 <button
                   type="button"
-                  class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                  class="p-1.5 sb-control bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+                  title="Modifier la catégorie"
                   @click="startEditCategory(group.categoryObj)"
                 >
-                  Modifier
+                  <Pencil class="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
-                  class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-slate-300 dark:border-slate-700 hover:border-rose-500/40 text-xs text-rose-600 dark:text-rose-300 transition-colors"
+                  class="p-1.5 sb-control bg-white dark:bg-slate-900 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-slate-300 dark:border-slate-700 hover:border-rose-500/40 text-rose-600 dark:text-rose-300 transition-colors"
+                  title="Supprimer la catégorie"
                   @click="removeCategory(group.categoryObj)"
                 >
-                  Supprimer
+                  <Trash2 class="w-3.5 h-3.5" />
                 </button>
               </template>
               <span
                 v-else
-                class="text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                class="inline-flex items-center gap-1 text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
               >
-                Partagée
+                <Users class="w-3 h-3" />
+                <span>Partagée</span>
               </span>
             </template>
           </div>
@@ -689,7 +546,7 @@
 
         <ul
           v-if="typeFilter !== 'categories' && group.sites.length > 0"
-          class="divide-y divide-slate-200 dark:divide-slate-800/80"
+          class="divide-y divide-slate-200 dark:divide-slate-800/80 sb-card-body"
         >
           <li
             v-for="site in group.sites"
@@ -713,7 +570,7 @@
                 class="rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-950 text-sky-500 focus:ring-sky-500 shrink-0"
                 @click="onItemCheckboxClick(site, $event)"
               />
-              <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700/70 flex items-center justify-center overflow-hidden shrink-0">
+              <div class="w-9 h-9 sb-tile bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700/70 flex items-center justify-center overflow-hidden shrink-0">
                 <img
                   v-if="site.large_icon_url || site.favicon_url"
                   :src="site.large_icon_url || site.favicon_url"
@@ -743,36 +600,41 @@
                     <span>RSS</span>
                   </span>
                   <span
-                    v-else
-                    class="shrink-0 text-[0.625rem] font-medium px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
-                  >
-                    Lien
-                  </span>
-                  <span
                     v-if="site.is_shared === false"
-                    class="shrink-0 text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
-                    title="Site privé (non partagé)"
+                    class="shrink-0 inline-flex items-center gap-1 text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                    title="Élément privé (non partagé)"
                   >
-                    Privé
+                    <Lock class="w-2.5 h-2.5" />
+                    <span>Privé</span>
                   </span>
                   <span
-                    v-if="site.effective_min_age !== null && site.effective_min_age !== undefined"
+                    v-if="!isAdmin && site.effective_min_age !== null && site.effective_min_age !== undefined && site.effective_min_age > 0"
                     class="shrink-0 text-[0.6875rem] font-semibold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+                    :class="site.min_age === null ? 'border-dashed italic font-medium' : ''"
                     :title="site.min_age !== null ? 'Âge minimum du site' : 'Âge minimum hérité de la catégorie'"
                   >
-                    {{ site.effective_min_age }}+{{ site.min_age === null ? ' (cat.)' : '' }}
+                    {{ site.effective_min_age }}+{{ site.min_age === null ? ' (hérité)' : '' }}
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  <span
+                    class="truncate max-w-[260px] sm:max-w-sm"
+                    :title="site.url"
+                  >
+                    {{ formatShortUrl(site.url) }}
                   </span>
                   <span
                     v-for="lang in (site.languages || [])"
                     :key="lang"
-                    class="shrink-0 text-[0.625rem] font-semibold uppercase px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20"
+                    class="shrink-0 text-[0.625rem] font-semibold uppercase px-1.5 py-0.2 rounded bg-sky-500/10 text-sky-700 dark:text-sky-300 border border-sky-500/20"
                   >
                     {{ lang }}
                   </span>
                   <span
-                    v-for="cat in (site.categories || [])"
+                    v-for="cat in getSecondaryCategories(site, group)"
                     :key="cat.id"
-                    class="shrink-0 inline-flex items-center gap-1 text-[0.625rem] px-1.5 py-0.5 rounded border"
+                    class="shrink-0 inline-flex items-center gap-1 text-[0.625rem] px-1.5 py-0.2 rounded border"
                     :class="
                       cat.is_primary
                         ? 'bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300 font-medium'
@@ -782,63 +644,149 @@
                     <Star v-if="cat.is_primary" class="w-2.5 h-2.5 fill-current" />
                     <span>{{ cat.name }}</span>
                   </span>
-                  <span v-if="site.description" title="Description Markdown renseignée" class="inline-flex items-center text-slate-500 dark:text-slate-400">
+                  <span v-if="site.description" title="Description Markdown renseignée" class="inline-flex items-center text-slate-400 dark:text-slate-500">
                     <FileText class="w-3.5 h-3.5" />
                   </span>
-                  <span v-if="site.screenshot_url" title="Screenshot attaché" class="inline-flex items-center text-slate-500 dark:text-slate-400">
+                  <span v-if="site.screenshot_url" title="Screenshot attaché" class="inline-flex items-center text-slate-400 dark:text-slate-500">
                     <ImageIcon class="w-3.5 h-3.5" />
                   </span>
                 </div>
-                <a
-                  :href="site.url"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="block text-xs text-slate-500 hover:text-sky-600 dark:hover:text-sky-300 truncate"
-                >
-                  {{ site.url }}
-                </a>
               </div>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0">
-              <div
-                v-if="isAdmin"
-                class="flex items-center gap-1"
-                title="Âge minimum du site (laisser vide pour hériter de la catégorie)"
-              >
-                <input
-                  type="number"
-                  min="0"
-                  max="99"
-                  :value="site.min_age === null || site.min_age === undefined ? '' : site.min_age"
-                  :placeholder="site.effective_min_age !== null && site.effective_min_age !== undefined ? `${site.effective_min_age}` : 'Âge'"
-                  :disabled="savingSiteAgeId === site.id"
-                  class="w-16 px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500 disabled:opacity-50"
-                  @change="onInlineAgeChange(site, $event)"
-                  @keydown.enter="$event.target.blur()"
+            <div class="flex items-center gap-1.5 shrink-0">
+              <!-- Badge d'âge cliquable avec popover (admin) -->
+              <div v-if="isAdmin" class="relative">
+                <div
+                  v-if="openAgePopoverKey === itemKey(site)"
+                  class="fixed inset-0 z-30"
+                  @click="closeAgePopover"
                 />
+                <button
+                  type="button"
+                  :disabled="savingSiteAgeId === itemKey(site)"
+                  class="relative z-20 inline-flex items-center gap-1 px-2 py-1 sb-control text-xs font-medium border transition-colors disabled:opacity-50"
+                  :class="ageBadgeClasses(site)"
+                  :title="site.min_age === null && site.effective_min_age > 0 ? 'Âge hérité de la catégorie — cliquer pour modifier' : 'Cliquer pour définir l’âge minimum'"
+                  @click="openAgePopover(site)"
+                >
+                  <span>{{ formatAgeLabel(site) }}</span>
+                  <ChevronDown class="w-3 h-3 opacity-60" />
+                </button>
+
+                <div
+                  v-if="openAgePopoverKey === itemKey(site)"
+                  class="absolute right-0 mt-1.5 z-40 w-64 p-3 sb-card bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-2.5"
+                >
+                  <div class="flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-200">
+                    <span>Âge minimum</span>
+                    <button
+                      type="button"
+                      class="p-0.5 rounded text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                      @click="closeAgePopover"
+                    >
+                      <X class="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+
+                  <div class="flex flex-wrap gap-1.5">
+                    <button
+                      v-if="!site.is_search && getSiteCategoryDefaultAge(site) !== null"
+                      type="button"
+                      class="px-2 py-1 rounded-lg text-xs font-medium border transition-colors"
+                      :class="
+                        site.min_age === null
+                          ? 'bg-sky-500/15 border-sky-500/40 text-sky-700 dark:text-sky-300'
+                          : 'bg-slate-50 dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      "
+                      @click="setItemAge(site, null)"
+                    >
+                      Hérité ({{ getSiteCategoryDefaultAge(site) }}+)
+                    </button>
+
+                    <button
+                      type="button"
+                      class="px-2 py-1 rounded-lg text-xs font-medium border transition-colors"
+                      :class="
+                        isToutPublicActive(site)
+                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-slate-50 dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      "
+                      @click="setItemAge(site, !site.is_search && getSiteCategoryDefaultAge(site) !== null ? 0 : null)"
+                    >
+                      Tout public
+                    </button>
+
+                    <button
+                      v-for="preset in AGE_PRESETS"
+                      :key="preset"
+                      type="button"
+                      class="px-2 py-1 rounded-lg text-xs font-medium border transition-colors"
+                      :class="
+                        site.min_age === preset
+                          ? 'bg-sky-500/15 border-sky-500/40 text-sky-700 dark:text-sky-300'
+                          : 'bg-slate-50 dark:bg-slate-950 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      "
+                      @click="setItemAge(site, preset)"
+                    >
+                      {{ preset }}+
+                    </button>
+                  </div>
+
+                  <form class="flex items-center gap-1.5 pt-1.5 border-t border-slate-200 dark:border-slate-800" @submit.prevent="submitCustomAge(site)">
+                    <input
+                      v-model="customAgeInput"
+                      type="number"
+                      min="0"
+                      max="99"
+                      placeholder="Âge libre..."
+                      class="flex-1 min-w-0 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-sky-500"
+                    />
+                    <button
+                      type="submit"
+                      class="px-2.5 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 text-xs font-semibold transition-colors"
+                    >
+                      OK
+                    </button>
+                  </form>
+                </div>
               </div>
+
+              <a
+                v-if="!site.is_search"
+                :href="site.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="p-1.5 sb-control bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-300 transition-colors"
+                title="Ouvrir le lien dans un nouvel onglet"
+              >
+                <ExternalLink class="w-3.5 h-3.5" />
+              </a>
+
               <template v-if="canEditSite(site)">
                 <button
                   type="button"
-                  class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                  class="p-1.5 sb-control bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+                  title="Modifier"
                   @click="startEdit(site)"
                 >
-                  Modifier
+                  <Pencil class="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
-                  class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-slate-300 dark:border-slate-700 hover:border-rose-500/40 text-xs text-rose-600 dark:text-rose-300 transition-colors"
+                  class="p-1.5 sb-control bg-slate-100 dark:bg-slate-900 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-slate-300 dark:border-slate-700 hover:border-rose-500/40 text-rose-600 dark:text-rose-300 transition-colors"
+                  title="Supprimer"
                   @click="removeSite(site)"
                 >
-                  Supprimer
+                  <Trash2 class="w-3.5 h-3.5" />
                 </button>
               </template>
               <span
                 v-else
-                class="text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                class="inline-flex items-center gap-1 text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
               >
-                Partagé
+                <Users class="w-3 h-3" />
+                <span>Partagé</span>
               </span>
             </div>
           </li>
@@ -848,37 +796,40 @@
       <!-- Section Catégories (en mode alphabétique) -->
       <section
         v-if="showAlphaCategoriesSection"
-        class="rounded-2xl bg-white dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm"
+        class="sb-card sb-card-surface border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm"
       >
-        <header class="px-4 py-3 bg-slate-50 dark:bg-slate-900/90 border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2">
+        <header class="px-4 py-3 sb-card-header sb-card-header-surface border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
-            <FolderKanban class="w-4 h-4 text-emerald-500 shrink-0" />
+            <div class="w-7 h-7 sb-control bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <FolderKanban class="w-4 h-4 shrink-0" />
+            </div>
             <h4 class="text-sm font-semibold text-slate-900 dark:text-white truncate">Catégories</h4>
-            <span class="text-xs text-slate-500">{{ visibleAlphaCategories.length }}</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">{{ visibleAlphaCategories.length }}</span>
           </div>
         </header>
 
-        <ul class="divide-y divide-slate-200 dark:divide-slate-800/80">
+        <ul class="divide-y divide-slate-200 dark:divide-slate-800/80 sb-card-body">
           <li
             v-for="cat in visibleAlphaCategories"
             :key="cat.id"
             class="px-4 py-3 flex flex-wrap items-center justify-between gap-3"
           >
             <div class="flex items-center gap-2.5 min-w-0">
-              <span
-                v-if="cat.color"
-                class="w-2.5 h-2.5 rounded-full shrink-0"
-                :style="{ backgroundColor: cat.color }"
-              />
-              <CategoryIcon :icon="cat.icon" icon-class="w-4 h-4 text-slate-700 dark:text-slate-200 shrink-0" />
+              <div
+                class="w-7 h-7 sb-control flex items-center justify-center shrink-0 border"
+                :style="cat.color ? { backgroundColor: cat.color + '20', borderColor: cat.color + '45', color: cat.color } : {}"
+                :class="cat.color ? '' : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'"
+              >
+                <CategoryIcon :icon="cat.icon" icon-class="w-4 h-4 shrink-0" emoji-class="text-sm leading-none" />
+              </div>
               <span class="text-sm font-semibold text-slate-900 dark:text-white truncate">{{ cat.name }}</span>
-              <span class="text-xs text-slate-500">
+              <span class="text-xs text-slate-500 dark:text-slate-400">
                 {{ cat.site_count }} site{{ cat.site_count > 1 ? 's' : '' }} ·
                 {{ cat.link_count }} lien{{ cat.link_count > 1 ? 's' : '' }}
               </span>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0">
+            <div class="flex items-center gap-1.5 shrink-0">
               <span
                 v-if="cat.min_age !== null && cat.min_age !== undefined"
                 class="shrink-0 text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
@@ -889,29 +840,225 @@
               <template v-if="canEditCat(cat)">
                 <button
                   type="button"
-                  class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200 transition-colors"
+                  class="p-1.5 sb-control bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+                  title="Modifier la catégorie"
                   @click="startEditCategory(cat)"
                 >
-                  Modifier
+                  <Pencil class="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
-                  class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-slate-300 dark:border-slate-700 hover:border-rose-500/40 text-xs text-rose-600 dark:text-rose-300 transition-colors"
+                  class="p-1.5 sb-control bg-slate-100 dark:bg-slate-900 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-slate-300 dark:border-slate-700 hover:border-rose-500/40 text-rose-600 dark:text-rose-300 transition-colors"
+                  title="Supprimer la catégorie"
                   @click="removeCategory(cat)"
                 >
-                  Supprimer
+                  <Trash2 class="w-3.5 h-3.5" />
                 </button>
               </template>
               <span
                 v-else
-                class="text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
+                class="inline-flex items-center gap-1 text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700"
               >
-                Partagée
+                <Users class="w-3 h-3" />
+                <span>Partagée</span>
               </span>
             </div>
           </li>
         </ul>
       </section>
+    </div>
+
+    <!-- Modale dédiée Ajouter / Modifier un élément -->
+    <div
+      v-if="isFormPanelOpen"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 dark:bg-black/70 backdrop-blur-sm"
+      @click.self="closeAddPanel"
+    >
+      <div class="w-full max-w-2xl max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 sb-card shadow-2xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+          <h3 class="text-lg font-semibold text-slate-900 dark:text-white truncate">
+            {{
+              editingCategory
+                ? `Modifier la catégorie « ${editingCategory.name} »`
+                : editingSite
+                  ? `Modifier « ${editingSite.name} »`
+                  : 'Ajouter au catalogue'
+            }}
+          </h3>
+          <button
+            type="button"
+            class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors shrink-0"
+            title="Fermer"
+            @click="closeAddPanel"
+          >
+            <X class="w-5 h-5" />
+          </button>
+        </div>
+
+        <div class="p-6 overflow-y-auto space-y-4">
+          <div
+            v-if="!editingSite && !editingCategory"
+            class="flex flex-wrap items-center gap-2"
+          >
+            <span class="text-xs font-medium text-slate-600 dark:text-slate-400">Type :</span>
+            <div class="inline-flex flex-wrap items-center sb-control bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 p-0.5">
+              <button
+                v-for="opt in ADD_TYPES"
+                :key="opt.value"
+                type="button"
+                class="px-3 py-1 rounded-lg text-xs font-medium transition-colors"
+                :class="
+                  addFormType === opt.value
+                    ? opt.activeClass
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                "
+                @click="openAddForm(opt.value)"
+              >
+                {{ opt.label }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Formulaire Catégorie -->
+          <form
+            v-if="editingCategory || addFormType === 'category'"
+            class="space-y-4 pt-2 border-t border-slate-200 dark:border-slate-800"
+            @submit.prevent="submitCategory"
+          >
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Nom</label>
+                <input
+                  v-model="catForm.name"
+                  type="text"
+                  required
+                  maxlength="60"
+                  placeholder="ex: Vidéos, Jeux, École..."
+                  class="w-full px-3 py-2 sb-control bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                />
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Icône (emoji ou nom Lucide)</label>
+                <div class="flex items-center gap-2">
+                  <div class="w-9 h-9 sb-control bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-700 dark:text-slate-200">
+                    <CategoryIcon :icon="catForm.icon" icon-class="w-4 h-4" emoji-class="text-base leading-none" />
+                  </div>
+                  <input
+                    v-model="catForm.icon"
+                    type="text"
+                    maxlength="60"
+                    placeholder="ex: 🎬 ou Film"
+                    class="flex-1 px-3 py-2 sb-control bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                  />
+                </div>
+                <div class="flex flex-wrap gap-1.5 mt-2">
+                  <button
+                    v-for="emoji in QUICK_EMOJIS"
+                    :key="emoji"
+                    type="button"
+                    class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-950 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-base transition-colors"
+                    @click="catForm.icon = emoji"
+                  >
+                    {{ emoji }}
+                  </button>
+                </div>
+              </div>
+
+              <div v-if="isAdmin">
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Âge minimum par défaut</label>
+                <input
+                  v-model="catForm.min_age"
+                  type="number"
+                  min="0"
+                  max="99"
+                  placeholder="Aucune restriction"
+                  class="w-full px-3 py-2 sb-control bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
+                />
+                <p class="text-[0.6875rem] text-slate-500 mt-1">
+                  S’applique aux sites de la catégorie dont l’âge minimum n’est pas renseigné.
+                </p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Couleur du cadre</label>
+                <div class="flex items-center gap-2">
+                  <input
+                    type="color"
+                    :value="catForm.color || '#38bdf8'"
+                    class="h-10 w-14 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 cursor-pointer"
+                    @input="catForm.color = $event.target.value"
+                  />
+                  <span class="text-xs text-slate-500 dark:text-slate-400 font-mono">{{ catForm.color || 'aucune' }}</span>
+                  <button
+                    v-if="catForm.color"
+                    type="button"
+                    class="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white underline underline-offset-2"
+                    @click="catForm.color = ''"
+                  >
+                    Retirer
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Aperçu -->
+            <div>
+              <div class="text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">Aperçu</div>
+              <div
+                class="max-w-xs sb-card bg-white dark:bg-slate-900/75 border overflow-hidden"
+                :class="catForm.color ? '' : 'border-slate-200 dark:border-slate-800'"
+                :style="catPreviewStyle"
+              >
+                <div class="px-4 py-3 flex items-center gap-2 bg-slate-50 dark:bg-slate-900/90">
+                  <CategoryIcon :icon="catForm.icon" icon-class="w-4 h-4 text-slate-700 dark:text-slate-200 shrink-0" />
+                  <span class="text-base font-semibold text-slate-900 dark:text-white truncate">{{ catForm.name || 'Nom de la catégorie' }}</span>
+                  <span
+                    v-if="catForm.min_age !== '' && catForm.min_age !== null"
+                    class="shrink-0 text-[0.6875rem] font-semibold px-1.5 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
+                  >
+                    {{ catForm.min_age }}+
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <p v-if="catError" class="text-sm text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/30 sb-control px-3.5 py-2">
+              {{ catError }}
+            </p>
+
+            <div class="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                class="px-4 py-2 sb-control bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
+                @click="closeAddPanel"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                :disabled="catSubmitting"
+                class="px-4 py-2 sb-control bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
+              >
+                {{ catSubmitting ? 'Enregistrement...' : editingCategory ? 'Mettre à jour' : 'Créer la catégorie' }}
+              </button>
+            </div>
+          </form>
+
+          <!-- Formulaire Site / RSS / Moteur de recherche -->
+          <div v-else class="pt-2 border-t border-slate-200 dark:border-slate-800">
+            <SiteForm
+              :editing-site="editingSite"
+              :forced-type="editingSite ? null : addFormType"
+              :categories="categories"
+              :default-shared="isAdmin"
+              :show-cancel="true"
+              @saved="onSiteSaved"
+              @cancel="closeAddPanel"
+            />
+          </div>
+        </div>
+      </div>
     </div>
 
     <SitesImportModal
@@ -929,13 +1076,21 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import {
   ArrowDownAZ,
   ChevronDown,
+  ExternalLink,
   FileText,
   FolderKanban,
   FolderTree,
+  Globe,
   Image as ImageIcon,
+  Lock,
+  Pencil,
+  Plus,
   Rss,
   Search,
   Star,
+  Trash2,
+  Upload,
+  Users,
   X
 } from 'lucide-vue-next';
 import { api } from '../api/client';
@@ -952,9 +1107,9 @@ function isLucideIconName(icon) {
 const AGE_PRESETS = [6, 8, 10, 12, 14, 16, 18];
 const QUICK_EMOJIS = ['🏠', '🖥️', '🎬', '🎮', '📚', '🛠️', '🎵', '🛒', '⚡', '⭐'];
 const ADD_TYPES = [
-  { value: 'link', label: 'Lien', activeClass: 'bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 shadow-sm' },
+  { value: 'link', label: 'Site', activeClass: 'bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 shadow-sm' },
   { value: 'rss', label: 'Flux RSS', activeClass: 'bg-orange-500/15 text-orange-700 dark:text-orange-300 shadow-sm' },
-  { value: 'search', label: 'Moteur de Recherche', activeClass: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 shadow-sm' },
+  { value: 'search', label: 'Moteur de recherche', activeClass: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 shadow-sm' },
   { value: 'category', label: 'Catégorie', activeClass: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 shadow-sm' }
 ];
 
@@ -1008,6 +1163,8 @@ const batchRemoveCatIds = ref(new Set());
 const batchCatMenuOpen = ref(false);
 const batchUpdating = ref(false);
 const savingSiteAgeId = ref(null);
+const openAgePopoverKey = ref(null);
+const customAgeInput = ref('');
 let faviconRefreshTimer = null;
 
 const isFormPanelOpen = computed(() => addExpanded.value || Boolean(editingSite.value) || Boolean(editingCategory.value));
@@ -1023,6 +1180,18 @@ function resetCategoryForm() {
   catForm.min_age = '';
   catForm.color = '';
   catError.value = '';
+}
+
+function openAddModal() {
+  const defaultType =
+    typeFilter.value === 'rss'
+      ? 'rss'
+      : typeFilter.value === 'search'
+        ? 'search'
+        : typeFilter.value === 'categories'
+          ? 'category'
+          : 'link';
+  openAddForm(defaultType);
 }
 
 function openAddForm(type) {
@@ -1078,8 +1247,10 @@ onUnmounted(() => {
 
 const unassignedCount = computed(
   () =>
-    sites.value.filter((s) => s.effective_min_age === null || s.effective_min_age === undefined).length +
-    searchEngines.value.filter((e) => e.min_age === null || e.min_age === undefined).length
+    sites.value.filter(
+      (s) => s.effective_min_age === null || s.effective_min_age === undefined || s.effective_min_age === 0
+    ).length +
+    searchEngines.value.filter((e) => e.min_age === null || e.min_age === undefined || e.min_age === 0).length
 );
 
 const uncategorizedCount = computed(
@@ -1117,7 +1288,9 @@ const visibleSites = computed(() => {
 
   return sites.value.filter((site) => {
     if (ageFilter.value === 'unassigned') {
-      if (site.effective_min_age !== null && site.effective_min_age !== undefined) return false;
+      if (site.effective_min_age !== null && site.effective_min_age !== undefined && site.effective_min_age !== 0) {
+        return false;
+      }
     }
     if (typeFilter.value === 'links' && site.is_rss) return false;
     if (typeFilter.value === 'rss' && !site.is_rss) return false;
@@ -1142,12 +1315,12 @@ const visibleSites = computed(() => {
 
 const visibleSearchEngines = computed(() => {
   if (typeFilter.value === 'links' || typeFilter.value === 'rss' || typeFilter.value === 'categories') return [];
-  if (categoryFilter.value || languageFilter.value) return [];
+  if (typeFilter.value !== 'search' && (categoryFilter.value || languageFilter.value)) return [];
   const q = searchQuery.value.trim().toLowerCase();
 
   return searchEngines.value.filter((engine) => {
     if (ageFilter.value === 'unassigned') {
-      if (engine.min_age !== null && engine.min_age !== undefined) return false;
+      if (engine.min_age !== null && engine.min_age !== undefined && engine.min_age !== 0) return false;
     }
     if (visibilityFilter.value === 'shared' && engine.is_shared === false) return false;
     if (visibilityFilter.value === 'private' && engine.is_shared !== false) return false;
@@ -1162,13 +1335,15 @@ const visibleSearchEngines = computed(() => {
 
 const visibleCategories = computed(() => {
   if (typeFilter.value !== 'all' && typeFilter.value !== 'categories') return [];
-  if (categoryFilter.value === 'uncategorized' || languageFilter.value) return [];
-  const catId = categoryFilter.value ? Number(categoryFilter.value) : null;
+  if (typeFilter.value !== 'categories' && (categoryFilter.value === 'uncategorized' || languageFilter.value)) return [];
+  const catId = typeFilter.value !== 'categories' && categoryFilter.value ? Number(categoryFilter.value) : null;
   const q = searchQuery.value.trim().toLowerCase();
 
   return managedCategories.value.filter((cat) => {
     if (catId && cat.id !== catId) return false;
-    if (ageFilter.value === 'unassigned' && cat.min_age !== null && cat.min_age !== undefined) return false;
+    if (ageFilter.value === 'unassigned' && cat.min_age !== null && cat.min_age !== undefined && cat.min_age !== 0) {
+      return false;
+    }
     if (visibilityFilter.value === 'shared' && !cat.is_shared) return false;
     if (visibilityFilter.value === 'private' && cat.is_shared) return false;
     if (q && !cat.name.toLowerCase().includes(q)) return false;
@@ -1554,35 +1729,131 @@ async function applyBatchActions() {
   }
 }
 
-async function onInlineAgeChange(site, event) {
-  const raw = String(event.target.value ?? '').trim();
-  const nextAge = raw === '' ? null : Number(raw);
-  const currentAge = site.min_age === undefined ? null : site.min_age;
+function formatShortUrl(rawUrl) {
+  if (!rawUrl) return '';
+  try {
+    const parsed = new URL(rawUrl);
+    const host = parsed.hostname.replace(/^www\./, '');
+    const path = parsed.pathname && parsed.pathname !== '/' ? parsed.pathname.replace(/\/$/, '') : '';
+    return `${host}${path}`;
+  } catch {
+    return rawUrl.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+  }
+}
 
-  if (nextAge === currentAge) return;
-  if (nextAge !== null && (!Number.isInteger(nextAge) || nextAge < 0 || nextAge > 99)) {
-    event.target.value = currentAge === null ? '' : String(currentAge);
-    showToast('L’âge minimum doit être un entier entre 0 et 99.', 'error');
+function getSecondaryCategories(site, group) {
+  const cats = site.categories || [];
+  if (displayMode.value === 'categories' && group && !group.isUncategorized && !group.isSearchGroup) {
+    return cats.filter((c) => Number(c.id) !== Number(group.id));
+  }
+  return cats;
+}
+
+function getSiteCategoryDefaultAge(site) {
+  if (site.is_search) return null;
+  const catId = site.primary_category_id || site.category_id;
+  if (!catId) return null;
+  const cat =
+    managedCategories.value.find((c) => Number(c.id) === Number(catId)) ||
+    categories.value.find((c) => Number(c.id) === Number(catId));
+  return cat && cat.min_age !== null && cat.min_age !== undefined ? cat.min_age : null;
+}
+
+function isToutPublicActive(site) {
+  if (site.min_age === 0) return true;
+  if (site.min_age === null || site.min_age === undefined) {
+    return site.effective_min_age === null || site.effective_min_age === undefined || site.effective_min_age === 0;
+  }
+  return false;
+}
+
+function formatAgeLabel(site) {
+  if (site.min_age !== null && site.min_age !== undefined) {
+    return site.min_age === 0 ? 'Tout public' : `${site.min_age}+`;
+  }
+  if (site.effective_min_age !== null && site.effective_min_age !== undefined && site.effective_min_age > 0) {
+    return `${site.effective_min_age}+ (hérité)`;
+  }
+  return 'Tout public';
+}
+
+function ageBadgeClasses(site) {
+  if (site.min_age !== null && site.min_age !== undefined && site.min_age > 0) {
+    return 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-200 hover:border-sky-500/60';
+  }
+  if (site.min_age === null && site.effective_min_age !== null && site.effective_min_age !== undefined && site.effective_min_age > 0) {
+    return 'bg-slate-50 dark:bg-slate-900 border-dashed border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 italic hover:border-sky-500/60';
+  }
+  return 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:border-emerald-500/60';
+}
+
+function openAgePopover(site) {
+  const key = itemKey(site);
+  if (openAgePopoverKey.value === key) {
+    closeAgePopover();
     return;
   }
+  openAgePopoverKey.value = key;
+  customAgeInput.value = site.min_age !== null && site.min_age !== undefined ? String(site.min_age) : '';
+}
 
-  savingSiteAgeId.value = site.id;
+function closeAgePopover() {
+  openAgePopoverKey.value = null;
+  customAgeInput.value = '';
+}
+
+async function setItemAge(site, nextAge) {
+  const currentAge = site.min_age === undefined ? null : site.min_age;
+  closeAgePopover();
+  if (nextAge === currentAge) return;
+
+  const key = itemKey(site);
+  savingSiteAgeId.value = key;
   try {
-    const res = await api.updateSite(site.id, { min_age: nextAge });
-    const idx = sites.value.findIndex((s) => s.id === site.id);
-    if (idx !== -1 && res?.site) {
-      sites.value[idx] = res.site;
+    if (site.is_search) {
+      const res = await api.updateSearchEngine(site.id, { min_age: nextAge });
+      const idx = searchEngines.value.findIndex((e) => e.id === site.id);
+      if (idx !== -1 && res?.searchEngine) {
+        searchEngines.value[idx] = {
+          ...res.searchEngine,
+          url: res.searchEngine.url_template,
+          effective_min_age: res.searchEngine.min_age,
+          is_search: true,
+          is_rss: false,
+          categories: [],
+          languages: []
+        };
+      }
+    } else {
+      const res = await api.updateSite(site.id, { min_age: nextAge });
+      const idx = sites.value.findIndex((s) => s.id === site.id);
+      if (idx !== -1 && res?.site) {
+        sites.value[idx] = res.site;
+      }
     }
     showToast(
-      nextAge === null ? `Âge retiré pour « ${site.name} ».` : `Âge ${nextAge}+ enregistré pour « ${site.name} ».`,
+      nextAge === null
+        ? `Âge réinitialisé pour « ${site.name} ».`
+        : nextAge === 0
+          ? `« ${site.name} » défini en Tout public.`
+          : `Âge ${nextAge}+ enregistré pour « ${site.name} ».`,
       'success'
     );
   } catch (err) {
-    event.target.value = currentAge === null ? '' : String(currentAge);
     showToast(err.message || 'Erreur lors de la mise à jour.', 'error');
   } finally {
     savingSiteAgeId.value = null;
   }
+}
+
+function submitCustomAge(site) {
+  const raw = String(customAgeInput.value ?? '').trim();
+  const nextAge = raw === '' ? null : Number(raw);
+  if (nextAge !== null && (!Number.isInteger(nextAge) || nextAge < 0 || nextAge > 99)) {
+    showToast('L’âge minimum doit être un entier entre 0 et 99.', 'error');
+    return;
+  }
+  setItemAge(site, nextAge);
 }
 
 async function onImported({ createdCount, updatedCount = 0, skippedCount, defaultMinAge }) {
@@ -1616,7 +1887,6 @@ function startEdit(site) {
   resetCategoryForm();
   editingSite.value = site;
   addExpanded.value = true;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function startEditCategory(cat) {
@@ -1629,7 +1899,6 @@ function startEditCategory(cat) {
   catError.value = '';
   addFormType.value = 'category';
   addExpanded.value = true;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 async function submitCategory() {

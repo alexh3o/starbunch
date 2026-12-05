@@ -10,6 +10,7 @@ const FAVICONS_DIR = path.join(DATA_DIR, 'favicons');
 const MEDIA_DIR = path.join(DATA_DIR, 'media');
 const LARGE_ICONS_DIR = path.join(MEDIA_DIR, 'icons');
 const SCREENSHOTS_DIR = path.join(MEDIA_DIR, 'screenshots');
+const BACKGROUNDS_DIR = path.join(MEDIA_DIR, 'backgrounds');
 const DB_PATH = path.join(DATA_DIR, 'app.db');
 
 // S'assurer que les dossiers de persistance existent
@@ -17,6 +18,7 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 fs.mkdirSync(FAVICONS_DIR, { recursive: true });
 fs.mkdirSync(LARGE_ICONS_DIR, { recursive: true });
 fs.mkdirSync(SCREENSHOTS_DIR, { recursive: true });
+fs.mkdirSync(BACKGROUNDS_DIR, { recursive: true });
 
 const db = new Database(DB_PATH);
 
@@ -52,6 +54,17 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
   CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
+
+  CREATE TABLE IF NOT EXISTS user_bg_images (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    filename TEXT NOT NULL,
+    original_name TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_user_bg_images_user ON user_bg_images(user_id, id DESC);
 
   CREATE TABLE IF NOT EXISTS categories (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -646,13 +659,38 @@ function parseMinAge(value) {
 const ALLOWED_THEMES = ['dark', 'light'];
 const ALLOWED_TILE_SIZES = ['mini', 'small', 'normal', 'large', 'xlarge'];
 const ALLOWED_SIDEBAR_MODES = ['always', 'hidden', 'auto'];
+const ALLOWED_LIGHT_THEME_COLORS = [
+  'pure_white',
+  'pearl_gray',
+  'cream',
+  'ice_blue',
+  'pale_sage',
+  'powder_pink'
+];
+const ALLOWED_DARK_THEME_COLORS = [
+  'slate',
+  'deep_black',
+  'midnight_blue',
+  'forest_green',
+  'dark_burgundy',
+  'midnight_purple'
+];
 const DEFAULT_UI_PREFERENCES = {
   card_radius: 16,
   tile_radius: 12,
   control_radius: 12,
   text_scale: 100,
   show_topbar_labels: true,
-  sidebar_mode: 'always'
+  sidebar_mode: 'always',
+  light_bg_color: 'pearl_gray',
+  light_card_color: 'pure_white',
+  dark_bg_color: 'deep_black',
+  dark_card_color: 'slate',
+  card_opacity: 90,
+  light_bg_image: null,
+  dark_bg_image: null,
+  bg_image_opacity: 100,
+  bg_image_scale: 160
 };
 
 function normalizeRadius(value, fallback) {
@@ -667,6 +705,33 @@ function normalizeTextScale(value, fallback) {
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
   return Math.min(135, Math.max(75, Math.round(n)));
+}
+
+function normalizeCardOpacity(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(100, Math.max(20, Math.round(n)));
+}
+
+function normalizeBgImageFilename(value) {
+  if (!value || typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return /^[a-f0-9]{32}\.(png|jpg|gif|webp)$/i.test(trimmed) ? trimmed : null;
+}
+
+function normalizeBgImageOpacity(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(100, Math.max(5, Math.round(n)));
+}
+
+function normalizeBgImageScale(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(512, Math.max(32, Math.round(n)));
 }
 
 function normalizeUiPreferences(raw) {
@@ -692,7 +757,24 @@ function normalizeUiPreferences(raw) {
       obj.show_topbar_labels === undefined ? DEFAULT_UI_PREFERENCES.show_topbar_labels : Boolean(obj.show_topbar_labels),
     sidebar_mode: ALLOWED_SIDEBAR_MODES.includes(obj.sidebar_mode)
       ? obj.sidebar_mode
-      : DEFAULT_UI_PREFERENCES.sidebar_mode
+      : DEFAULT_UI_PREFERENCES.sidebar_mode,
+    light_bg_color: ALLOWED_LIGHT_THEME_COLORS.includes(obj.light_bg_color)
+      ? obj.light_bg_color
+      : DEFAULT_UI_PREFERENCES.light_bg_color,
+    light_card_color: ALLOWED_LIGHT_THEME_COLORS.includes(obj.light_card_color)
+      ? obj.light_card_color
+      : DEFAULT_UI_PREFERENCES.light_card_color,
+    dark_bg_color: ALLOWED_DARK_THEME_COLORS.includes(obj.dark_bg_color)
+      ? obj.dark_bg_color
+      : DEFAULT_UI_PREFERENCES.dark_bg_color,
+    dark_card_color: ALLOWED_DARK_THEME_COLORS.includes(obj.dark_card_color)
+      ? obj.dark_card_color
+      : DEFAULT_UI_PREFERENCES.dark_card_color,
+    card_opacity: normalizeCardOpacity(obj.card_opacity, DEFAULT_UI_PREFERENCES.card_opacity),
+    light_bg_image: normalizeBgImageFilename(obj.light_bg_image),
+    dark_bg_image: normalizeBgImageFilename(obj.dark_bg_image),
+    bg_image_opacity: normalizeBgImageOpacity(obj.bg_image_opacity, DEFAULT_UI_PREFERENCES.bg_image_opacity),
+    bg_image_scale: normalizeBgImageScale(obj.bg_image_scale, DEFAULT_UI_PREFERENCES.bg_image_scale)
   };
 }
 
@@ -853,6 +935,7 @@ module.exports = {
   MEDIA_DIR,
   LARGE_ICONS_DIR,
   SCREENSHOTS_DIR,
+  BACKGROUNDS_DIR,
   DB_PATH,
   ALLOWED_THEMES,
   ALLOWED_TILE_SIZES,

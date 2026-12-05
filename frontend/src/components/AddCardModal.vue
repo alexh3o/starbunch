@@ -112,7 +112,7 @@
             >
               <option value="">Toutes les catégories</option>
               <option v-for="cat in availableCategories" :key="cat.id" :value="String(cat.id)">
-                {{ cat.icon ? `${cat.icon} ` : '' }}{{ cat.name }}
+                {{ cat.icon && !isLucideIconName(cat.icon) ? `${cat.icon} ` : '' }}{{ cat.name }}
               </option>
             </select>
 
@@ -515,6 +515,7 @@ import {
 import SiteFormModal from './SiteFormModal.vue';
 import WidgetFormFields from './WidgetFormFields.vue';
 import CategoryIcon from './CategoryIcon.vue';
+import { isLucideIconName } from '../utils/icons';
 
 const emit = defineEmits(['close']);
 

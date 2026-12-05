@@ -18,3 +18,7 @@ export function resolveLucideIcon(name) {
   const match = Object.keys(LucideIcons).find((k) => k.toLowerCase() === lower);
   return match ? LucideIcons[match] : null;
 }
+
+export function isLucideIconName(name) {
+  return Boolean(resolveLucideIcon(name));
+}
