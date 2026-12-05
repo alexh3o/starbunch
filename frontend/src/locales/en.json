@@ -49,7 +49,14 @@
     "finishEdit": "Finish editing",
     "home": "Home",
     "logout": "Sign out",
-    "logoutShort": "Sign out"
+    "logoutShort": "Sign out",
+    "networkAuto": "Auto",
+    "networkLan": "LAN",
+    "networkRemote": "External",
+    "networkTitleAutoLan": "Network: Auto (LAN detected) — click to force LAN",
+    "networkTitleAutoRemote": "Network: Auto (External detected) — click to force LAN",
+    "networkTitleLan": "Network: Forced LAN — click to force External",
+    "networkTitleRemote": "Network: Forced External — click to return to Auto"
   },
   "theme": {
     "light": "Light",
@@ -412,7 +419,8 @@
       "organizationSection": "Organization",
       "duplicate": "Duplicate",
       "moveTo": "Move to...",
-      "removeFromTab": "Remove from tab"
+      "removeFromTab": "Remove from tab",
+      "removeFromCard": "Remove from this card"
     },
     "toast": {
       "searchBoxRemoved": "Search box \"{name}\" removed.",
@@ -422,7 +430,8 @@
       "cardDuplicated": "Card duplicated.",
       "cardMoved": "Card moved to \"{tab}\".",
       "categoryDeleted": "Category deleted.",
-      "linkDeleted": "Link deleted."
+      "linkDeleted": "Link deleted.",
+      "removedFromCard": "\"{name}\" removed from this card."
     },
     "errors": {
       "reorderCards": "Unable to reorder cards.",
@@ -501,6 +510,9 @@
       "titlePlaceholder": "e.g. Dockge, Wikipedia, YouTube...",
       "urlLabel": "URL",
       "urlPlaceholder": "https://example.com or http://192.168.1.105:5001",
+      "lanUrlLabel": "Local address (LAN, optional)",
+      "lanUrlHint": "Used automatically on the local network. Leave main URL empty to hide the tile when remote.",
+      "urlOrLanRequired": "Please enter at least a main URL or a local (LAN) address.",
       "categoriesLabel": "Categories",
       "languagesLabel": "Languages",
       "refreshFavicon": "Re-download favicon to local cache",
@@ -546,7 +558,8 @@
     "subtitle": "Manage family members, permissions, and content languages.",
     "tabs": {
       "members": "Members",
-      "settings": "Languages"
+      "settings": "Languages",
+      "network": "Network"
     },
     "membersCount": "Members ({count})",
     "newMemberButton": "New member",
@@ -584,6 +597,18 @@
       "isLockedLabel": "Lock profile (prevents editing cards and layout)",
       "parentalControlLabel": "Parental control (hides catalog management)",
       "createSubmit": "Create member"
+    },
+    "lan": {
+      "title": "Local addresses (LAN)",
+      "subtitle": "Addresses or hostnames used to access Starbunch from your local network.",
+      "statusLocal": "Local network (LAN)",
+      "statusRemote": "Remote connection",
+      "empty": "No local address configured. Add the address used at home (e.g. 192.168.1.50:3080 or starbunch.local).",
+      "placeholder": "e.g. 192.168.1.50:3080, starbunch.local, http://nas.lan:3080",
+      "addSubmit": "Add",
+      "addCurrentHost": "+ Add \"{host}\"",
+      "deleteTooltip": "Remove {address}",
+      "savedToast": "Local addresses updated."
     },
     "languages": {
       "titleCount": "Content languages ({count})",
@@ -808,6 +833,9 @@
       "searchUrlMissingPlaceholder": "URL must contain %s",
       "searchUrlHint": "Use %s where the search query should be inserted.",
       "urlLabel": "URL",
+      "lanUrlLabel": "Local address (LAN, optional)",
+      "lanUrlHint": "Used automatically when connected from the local network. Leave main URL empty to hide the tile when remote.",
+      "urlOrLanRequired": "Please enter at least a main URL or a local (LAN) address.",
       "rssHint": "URL of an RSS 2.0 or Atom feed.",
       "categoriesLabel": "Categories",
       "categoriesPlaceholder": "Add or create a category...",

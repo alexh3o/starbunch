@@ -65,7 +65,7 @@
         <input
           v-model="form.url"
           type="text"
-          required
+          :required="itemType === 'search'"
           :placeholder="itemType === 'search' ? $t('sites.form.searchUrlPlaceholder') : 'https://www.youtube.com'"
           class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
         />
@@ -79,6 +79,21 @@
             <code class="text-sky-600 dark:text-sky-300">%s</code>
           </template>
         </i18n-t>
+      </div>
+
+      <div v-if="itemType !== 'search'" class="sm:col-span-2">
+        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
+          {{ $t('sites.form.lanUrlLabel') }}
+        </label>
+        <input
+          v-model="form.lan_url"
+          type="text"
+          placeholder="http://192.168.1.50:8080"
+          class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
+        />
+        <p class="text-[0.6875rem] text-slate-500 mt-1">
+          {{ $t('sites.form.lanUrlHint') }}
+        </p>
       </div>
 
       <div v-if="itemType !== 'search'">
@@ -168,30 +183,45 @@
       {{ error }}
     </p>
 
-    <div class="flex items-center justify-end gap-2">
-      <button
-        v-if="showCancel || editingSite"
-        type="button"
-        class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
-        @click="onCancel"
-      >
-        {{ $t('common.cancel') }}
-      </button>
-      <button
-        type="submit"
-        :disabled="submitting || (itemType !== 'search' && mediaHasError)"
-        class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
-      >
-        {{
-          submitting
-            ? $t('common.saving')
-            : editingSite
-              ? $t('common.update')
-              : itemType === 'search'
-                ? $t('sites.form.addEngineSubmit')
-                : $t('sites.form.addSiteSubmit')
-        }}
-      </button>
+    <div class="flex items-center justify-between gap-2 pt-1">
+      <div>
+        <button
+          v-if="editingSite && canDeleteEditingSite"
+          type="button"
+          :disabled="submitting"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-sm font-semibold transition-colors"
+          @click="deleteEditingItem"
+        >
+          <Trash2 class="w-4 h-4" />
+          <span>{{ $t('common.delete') }}</span>
+        </button>
+      </div>
+
+      <div class="flex items-center justify-end gap-2">
+        <button
+          v-if="showCancel || editingSite"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
+          @click="onCancel"
+        >
+          {{ $t('common.cancel') }}
+        </button>
+        <button
+          type="submit"
+          :disabled="submitting || (itemType !== 'search' && mediaHasError)"
+          class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
+        >
+          {{
+            submitting
+              ? $t('common.saving')
+              : editingSite
+                ? $t('common.update')
+                : itemType === 'search'
+                  ? $t('sites.form.addEngineSubmit')
+                  : $t('sites.form.addSiteSubmit')
+          }}
+        </button>
+      </div>
     </div>
   </form>
 </template>
@@ -199,8 +229,9 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { Trash2 } from 'lucide-vue-next';
 import { api } from '../api/client';
-import { store, showToast } from '../stores/app';
+import { store, isAdmin, showToast } from '../stores/app';
 import CategoryTagPicker from './CategoryTagPicker.vue';
 import LanguagePicker from './LanguagePicker.vue';
 import SiteMediaFields from './SiteMediaFields.vue';
@@ -246,7 +277,42 @@ const props = defineProps({
   }
 });
 
-const emit = defineEmits(['saved', 'cancel']);
+const emit = defineEmits(['saved', 'cancel', 'deleted']);
+
+const canDeleteEditingSite = computed(() => {
+  if (!props.editingSite) return false;
+  if (isAdmin.value) return true;
+  if (store.user?.parental_control || store.user?.is_locked) return false;
+  return !props.editingSite.is_shared && Number(props.editingSite.owner_user_id) === Number(store.user?.id);
+});
+
+async function deleteEditingItem() {
+  if (!props.editingSite || submitting.value) return;
+  const isSearch = itemType.value === 'search';
+  const confirmMsg = isSearch
+    ? t('sites.admin.deleteSearchEngineConfirm', { name: props.editingSite.name })
+    : t('sites.admin.deleteSiteConfirm', { name: props.editingSite.name });
+  if (!window.confirm(confirmMsg)) return;
+
+  error.value = '';
+  submitting.value = true;
+  try {
+    if (isSearch) {
+      await api.deleteSearchEngine(props.editingSite.id);
+      showToast(t('sites.admin.searchEngineDeletedToast'), 'success');
+    } else {
+      await api.deleteSite(props.editingSite.id);
+      showToast(t('sites.admin.siteDeletedToast'), 'success');
+    }
+    const deleted = props.editingSite;
+    populateFromSite(null);
+    emit('deleted', deleted);
+  } catch (err) {
+    error.value = err.message || t('common.deleteError');
+  } finally {
+    submitting.value = false;
+  }
+}
 
 const shareCheckboxId = `site-shared-${Math.random().toString(36).slice(2, 8)}`;
 const rssCheckboxId = `site-rss-${Math.random().toString(36).slice(2, 8)}`;
@@ -264,6 +330,7 @@ function setItemType(nextType) {
 const form = reactive({
   name: '',
   url: '',
+  lan_url: '',
   min_age: '',
   categoryTags: [],
   languages: [],
@@ -283,6 +350,7 @@ function populateFromSite(site) {
     itemType.value = nextType;
     form.name = '';
     form.url = '';
+    form.lan_url = '';
     form.min_age = '';
     form.categoryTags = props.defaultCategory
       ? [{
@@ -309,7 +377,8 @@ function populateFromSite(site) {
   const isSearch = Boolean(site.is_search || site.url_template !== undefined);
   itemType.value = isSearch ? 'search' : site.is_rss ? 'rss' : 'link';
   form.name = site.name;
-  form.url = isSearch ? (site.url_template || site.url || '') : site.url;
+  form.url = isSearch ? (site.url_template || site.url || '') : (site.url || '');
+  form.lan_url = isSearch ? '' : (site.lan_url || '');
   form.min_age = site.min_age === null || site.min_age === undefined ? '' : String(site.min_age);
   form.categoryTags =
     !isSearch && Array.isArray(site.categories) && site.categories.length > 0
@@ -401,6 +470,13 @@ async function submit() {
     return;
   }
 
+  const urlVal = form.url.trim();
+  const lanUrlVal = form.lan_url.trim();
+  if (!urlVal && !lanUrlVal) {
+    error.value = t('sites.form.urlOrLanRequired');
+    return;
+  }
+
   submitting.value = true;
   const primary = form.categoryTags.find((t) => t.is_primary) || form.categoryTags[0] || null;
   const categoryIds = form.categoryTags
@@ -413,7 +489,8 @@ async function submit() {
 
   const payload = {
     name: form.name.trim(),
-    url: form.url.trim(),
+    url: urlVal,
+    lan_url: lanUrlVal,
     category_ids: categoryIds,
     primary_category_id: primary?.id ? Number(primary.id) : null,
     categories: extraCategoryNames,

@@ -195,6 +195,7 @@ function mergeSiteRecords(existing, incoming) {
     ...existing,
     name: pickFilledThenExisting(existing.name, incoming.name),
     url: pickFilledThenExisting(existing.url, incoming.url),
+    lanUrl: pickFilledThenExisting(existing.lanUrl, incoming.lanUrl),
     description: pickFilledThenExisting(existing.description, incoming.description),
     minAge: mergeMinAges(existing.minAge, incoming.minAge),
     categoryNames: mergedCategories,
@@ -287,13 +288,15 @@ function loadExistingSitesByUrlKey(targetUserId = null) {
 
   const map = new Map();
   for (const row of siteRows) {
-    const normalizedUrl = normalizeAndValidateUrl(row.url) || row.url;
+    const primaryOrLan = row.url || row.lan_url || '';
+    const normalizedUrl = normalizeAndValidateUrl(primaryOrLan) || primaryOrLan;
     const key = normalizeUrlKey(normalizedUrl);
     const catMeta = catsBySiteId.get(row.id) || { names: [], primaryName: null };
     const record = {
       id: row.id,
       name: row.name || '',
-      url: row.url,
+      url: row.url || '',
+      lanUrl: row.lan_url || null,
       categoryNames: catMeta.names,
       primaryName: catMeta.primaryName || catMeta.names[0] || null,
       minAge: row.min_age === undefined ? null : row.min_age,
@@ -656,23 +659,29 @@ function importSitesBatch({
       return;
     }
 
-    const normalizedUrl = normalizeAndValidateUrl(rawUrl);
-    if (!normalizedUrl) {
+    const hasUrl = rawUrl !== undefined && rawUrl !== null && String(rawUrl).trim() !== '';
+    const rawLanUrl = item.lan_url ?? item.lanUrl ?? '';
+    const hasLanUrl = rawLanUrl !== undefined && rawLanUrl !== null && String(rawLanUrl).trim() !== '';
+    const normalizedUrl = hasUrl ? normalizeAndValidateUrl(rawUrl) : '';
+    const normalizedLanUrl = hasLanUrl ? normalizeAndValidateUrl(rawLanUrl) : null;
+
+    if ((hasUrl && !normalizedUrl) || (hasLanUrl && !normalizedLanUrl) || (!normalizedUrl && !normalizedLanUrl)) {
       errors.push({
         index,
         name: String(item.name ?? item.nom ?? item.title ?? '').trim(),
-        url: String(rawUrl),
+        url: String(rawUrl || rawLanUrl),
         error: 'Invalid URL (http:// or https:// required).'
       });
       return;
     }
 
+    const effectiveDisplayUrl = normalizedUrl || normalizedLanUrl;
     let name = String(item.name ?? item.nom ?? item.title ?? '').trim();
     if (!name) {
-      name = new URL(normalizedUrl).hostname.replace(/^www\./, '');
+      name = new URL(effectiveDisplayUrl).hostname.replace(/^www\./, '');
     }
     if (name.length < 1 || name.length > 100) {
-      errors.push({ index, name, url: normalizedUrl, error: 'Name must be between 1 and 100 characters.' });
+      errors.push({ index, name, url: effectiveDisplayUrl, error: 'Name must be between 1 and 100 characters.' });
       return;
     }
 
@@ -721,7 +730,8 @@ function importSitesBatch({
 
     const parsedItem = {
       name,
-      url: normalizedUrl,
+      url: normalizedUrl || '',
+      lanUrl: normalizedLanUrl || null,
       categoryNames: catResolution.names,
       primaryName: catResolution.primaryName,
       minAge: minAge === undefined ? null : minAge,
@@ -734,7 +744,7 @@ function importSitesBatch({
       tabs
     };
 
-    const urlKey = normalizeUrlKey(normalizedUrl);
+    const urlKey = normalizeUrlKey(effectiveDisplayUrl);
     if (duplicateMode === 'skip') {
       if (existingMap.has(urlKey) || seenInBatch.has(urlKey)) {
         skippedCount += 1;
@@ -772,12 +782,12 @@ function importSitesBatch({
   };
 
   const insertStmt = db.prepare(`
-    INSERT INTO sites (category_id, name, url, min_age, favicon_file, languages, description, is_shared, owner_user_id, is_rss)
-    VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)
+    INSERT INTO sites (category_id, name, url, lan_url, min_age, favicon_file, languages, description, is_shared, owner_user_id, is_rss)
+    VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)
   `);
   const updateStmt = db.prepare(`
     UPDATE sites
-    SET category_id = ?, name = ?, min_age = ?, languages = ?, description = ?, is_shared = ?, owner_user_id = ?, is_rss = ?
+    SET category_id = ?, name = ?, url = ?, lan_url = ?, min_age = ?, languages = ?, description = ?, is_shared = ?, owner_user_id = ?, is_rss = ?
     WHERE id = ?
   `);
   const deleteJoinStmt = db.prepare('DELETE FROM site_categories WHERE site_id = ?');
@@ -814,7 +824,7 @@ function importSitesBatch({
 
   const runTx = db.transaction(() => {
     for (const incoming of batchItems) {
-      const urlKey = normalizeUrlKey(incoming.url);
+      const urlKey = normalizeUrlKey(incoming.url || incoming.lanUrl);
       const existing = existingMap.get(urlKey);
 
       if (existing) {
@@ -831,6 +841,8 @@ function importSitesBatch({
         updateStmt.run(
           primaryCat.id,
           merged.name,
+          merged.url || '',
+          merged.lanUrl || null,
           merged.minAge,
           JSON.stringify(merged.languages),
           merged.description,
@@ -845,11 +857,11 @@ function importSitesBatch({
           insertJoinStmt.run(existing.id, rec.category.id, rec.isPrimary ? 1 : 0);
         }
 
-        updated.push({ id: existing.id, url: existing.url, hasFavicon: existing.hasFavicon });
+        updated.push({ id: existing.id, url: merged.url || merged.lanUrl, hasFavicon: existing.hasFavicon });
         urlToSiteId.set(urlKey, existing.id);
         allAffected.push({
           id: existing.id,
-          url: existing.url,
+          url: merged.url || merged.lanUrl,
           isRss: merged.isRss,
           maxItems: incoming.maxItems,
           tabs: incoming.tabs,
@@ -868,7 +880,8 @@ function importSitesBatch({
         const info = insertStmt.run(
           primaryCat.id,
           incoming.name,
-          incoming.url,
+          incoming.url || '',
+          incoming.lanUrl || null,
           incoming.minAge,
           JSON.stringify(incoming.languages),
           incoming.description,
@@ -881,11 +894,11 @@ function importSitesBatch({
           insertJoinStmt.run(siteId, rec.category.id, rec.isPrimary ? 1 : 0);
         }
 
-        inserted.push({ id: siteId, url: incoming.url });
+        inserted.push({ id: siteId, url: incoming.url || incoming.lanUrl });
         urlToSiteId.set(urlKey, siteId);
         allAffected.push({
           id: siteId,
-          url: incoming.url,
+          url: incoming.url || incoming.lanUrl,
           isRss: incoming.isRss,
           maxItems: incoming.maxItems,
           tabs: incoming.tabs,
@@ -1071,7 +1084,8 @@ function exportMemberSitesJson(userRow) {
   const byUrlKey = new Map();
 
   const addEntry = (entry) => {
-    const normalizedUrl = normalizeAndValidateUrl(entry.url) || entry.url;
+    const rawKeyUrl = entry.url || entry.lan_url || '';
+    const normalizedUrl = normalizeAndValidateUrl(rawKeyUrl) || rawKeyUrl;
     const key = normalizeUrlKey(normalizedUrl);
     if (!byUrlKey.has(key)) {
       byUrlKey.set(key, entry);
@@ -1085,6 +1099,8 @@ function exportMemberSitesJson(userRow) {
     byUrlKey.set(key, {
       ...existing,
       name: pickFilledThenExisting(existing.name, entry.name),
+      url: pickFilledThenExisting(existing.url, entry.url),
+      lan_url: pickFilledThenExisting(existing.lan_url, entry.lan_url) || null,
       description: pickFilledThenExisting(existing.description, entry.description),
       min_age: mergeMinAges(existing.min_age, entry.min_age),
       categories: mergedCats,
@@ -1116,7 +1132,8 @@ function exportMemberSitesJson(userRow) {
 
     addEntry({
       name: row.name,
-      url: row.url,
+      url: row.url || null,
+      lan_url: row.lan_url || null,
       categories: meta.names.length > 0 ? meta.names : [row.selected_cat_name],
       primary_category: meta.primaryName || row.selected_cat_name,
       min_age: row.min_age === undefined ? null : row.min_age,
@@ -1142,7 +1159,8 @@ function exportMemberSitesJson(userRow) {
     const meta = siteCatsMap.get(row.id) || { names: [], primaryName: null };
     addEntry({
       name: row.name,
-      url: row.url,
+      url: row.url || null,
+      lan_url: row.lan_url || null,
       categories: meta.names,
       primary_category: meta.primaryName || meta.names[0] || null,
       min_age: row.min_age === undefined ? null : row.min_age,
@@ -1170,7 +1188,8 @@ function exportMemberSitesJson(userRow) {
     const tabName = tabNameById.get(row.tab_id) || defaultTab.name;
     addEntry({
       name: row.name,
-      url: row.url,
+      url: row.url || null,
+      lan_url: row.lan_url || null,
       categories: meta.names,
       primary_category: meta.primaryName || meta.names[0] || null,
       min_age: row.min_age === undefined ? null : row.min_age,
@@ -1184,60 +1203,7 @@ function exportMemberSitesJson(userRow) {
     });
   }
 
-  // 4. Liens personnels (et liens partagés / non rattachés si admin, ou dans les catégories partagées épinglées)
-  const linkRows = isAdminUser
-    ? db.prepare(`
-        SELECT l.*, c.id AS cat_id, c.name AS cat_name, c.tab_id AS cat_tab_id, c.is_shared AS cat_is_shared, lc.is_primary
-        FROM links l
-        JOIN link_categories lc ON lc.link_id = l.id
-        JOIN categories c ON c.id = lc.category_id
-        WHERE c.user_id = ? OR c.is_shared = 1 OR c.user_id IS NULL
-        ORDER BY c.position ASC, l.position ASC, l.id ASC
-      `).all(userId)
-    : db.prepare(`
-        SELECT DISTINCT l.*, c.id AS cat_id, c.name AS cat_name, c.tab_id AS cat_tab_id, c.is_shared AS cat_is_shared, lc.is_primary
-        FROM links l
-        JOIN link_categories lc ON lc.link_id = l.id
-        JOIN categories c ON c.id = lc.category_id
-        LEFT JOIN user_added_categories uac ON uac.category_id = c.id AND uac.user_id = ?
-        WHERE c.user_id = ? OR (c.is_shared = 1 AND uac.user_id IS NOT NULL)
-        ORDER BY c.position ASC, l.position ASC, l.id ASC
-      `).all(userId, userId);
-
-  const linkMeta = new Map();
-  for (const row of linkRows) {
-    if (!linkMeta.has(row.id)) {
-      linkMeta.set(row.id, { row, categories: [], primary: null, tabs: [], isShared: false });
-    }
-    const entry = linkMeta.get(row.id);
-    entry.categories.push(row.cat_name);
-    if (row.is_primary && !entry.primary) entry.primary = row.cat_name;
-    if (row.cat_is_shared) {
-      entry.isShared = true;
-      const sharedTabs = tabsBySharedCatId.get(row.cat_id) || [];
-      entry.tabs.push(...sharedTabs);
-    } else if (row.cat_tab_id) {
-      entry.tabs.push(tabNameById.get(row.cat_tab_id) || defaultTab.name);
-    }
-  }
-
-  for (const { row, categories, primary, tabs, isShared } of linkMeta.values()) {
-    addEntry({
-      name: row.title,
-      url: row.url,
-      categories: mergeUniqueStrings([], categories),
-      primary_category: primary || categories[0] || null,
-      min_age: null,
-      languages: safeJsonParseArray(row.languages),
-      description: row.description || '',
-      is_shared: isShared,
-      is_rss: false,
-      tabs: mergeUniqueStrings([], tabs),
-      type: 'link'
-    });
-  }
-
-  // 5. Moteurs de recherche affichés sur la page du membre (user_search_boxes) + moteurs privés
+  // 4. Moteurs de recherche affichés sur la page du membre (user_search_boxes) + moteurs privés
   const userSearchRows = db.prepare(`
     SELECT usb.tab_id, se.*
     FROM user_search_boxes usb
@@ -1321,22 +1287,6 @@ function exportMemberSitesJson(userRow) {
           url: s.url,
           tile_size: tilePrefByKey.get(`site:${cat.id}:${s.site_id}`) || 'normal',
           position: Number(s.position) || 0
-        });
-      }
-
-      const catLinks = db.prepare(`
-        SELECT l.id, l.url, l.position
-        FROM link_categories lc
-        JOIN links l ON l.id = lc.link_id
-        WHERE lc.category_id = ?
-        ORDER BY l.position ASC, l.id ASC
-      `).all(cat.id);
-      for (const l of catLinks) {
-        items.push({
-          item_type: 'link',
-          url: l.url,
-          tile_size: tilePrefByKey.get(`link:${cat.id}:${l.id}`) || 'normal',
-          position: Number(l.position) || 0
         });
       }
 

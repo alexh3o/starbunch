@@ -97,6 +97,11 @@ db.exec(`
     domain TEXT NOT NULL UNIQUE COLLATE NOCASE,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
+
+  CREATE TABLE IF NOT EXISTS app_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
 `);
 
 // ---------------------------------------------------------------------------
@@ -156,6 +161,12 @@ if (!columnExists('users', 'language')) {
   db.exec("ALTER TABLE users ADD COLUMN language TEXT NOT NULL DEFAULT 'en'");
 }
 
+if (!columnExists('sites', 'lan_url')) {
+  db.exec('ALTER TABLE sites ADD COLUMN lan_url TEXT DEFAULT NULL');
+}
+if (!columnExists('links', 'lan_url')) {
+  db.exec('ALTER TABLE links ADD COLUMN lan_url TEXT DEFAULT NULL');
+}
 if (!columnExists('sites', 'is_shared')) {
   db.exec('ALTER TABLE sites ADD COLUMN is_shared INTEGER NOT NULL DEFAULT 1');
 }
@@ -972,6 +983,54 @@ function parseColor(value) {
   return /^#[0-9a-fA-F]{6}$/.test(str) ? str.toLowerCase() : null;
 }
 
+// Normalise une liste d'adresses locales (hôtes, IP, host:port ou URLs)
+function normalizeLocalAddresses(rawList) {
+  let items = [];
+  if (Array.isArray(rawList)) {
+    items = rawList;
+  } else if (typeof rawList === 'string') {
+    items = rawList.split(/[\r\n,;]+/);
+  } else if (rawList !== undefined && rawList !== null) {
+    return null;
+  }
+
+  const seen = new Set();
+  const result = [];
+  for (const raw of items) {
+    const cleaned = String(raw || '').trim().toLowerCase().replace(/\/+$/, '');
+    if (!cleaned) continue;
+    if (cleaned.length > 255) return null;
+    if (!seen.has(cleaned)) {
+      seen.add(cleaned);
+      result.push(cleaned);
+    }
+    if (result.length > 50) return null;
+  }
+  return result;
+}
+
+function getLocalAddresses() {
+  const row = db.prepare('SELECT value FROM app_settings WHERE key = ?').get('local_addresses');
+  if (!row) return [];
+  try {
+    const parsed = JSON.parse(row.value);
+    return Array.isArray(parsed) ? parsed.filter((v) => typeof v === 'string' && v.trim()) : [];
+  } catch {
+    return [];
+  }
+}
+
+function setLocalAddresses(addresses) {
+  const normalized = normalizeLocalAddresses(addresses);
+  if (normalized === null) return null;
+  db.prepare(`
+    INSERT INTO app_settings (key, value)
+    VALUES ('local_addresses', ?)
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value
+  `).run(JSON.stringify(normalized));
+  return normalized;
+}
+
 function serializeUser(row) {
   if (!row) return null;
   return {
@@ -1024,7 +1083,8 @@ function serializeSite(row, categoryMinAge = null, extra = {}) {
     id: row.id,
     category_id: row.category_id,
     name: row.name,
-    url: row.url,
+    url: row.url || null,
+    lan_url: row.lan_url || null,
     favicon_url: row.favicon_file ? `/api/favicons/${row.favicon_file}` : null,
     large_icon_url: row.large_icon_file ? `/api/media/icons/${row.large_icon_file}` : null,
     screenshot_url: row.screenshot_file ? `/api/media/screenshots/${row.screenshot_file}` : null,
@@ -1040,25 +1100,6 @@ function serializeSite(row, categoryMinAge = null, extra = {}) {
     is_shared: row.is_shared === undefined ? true : Boolean(row.is_shared),
     is_rss: Boolean(row.is_rss),
     owner_user_id: row.owner_user_id ?? null,
-    created_at: row.created_at
-  };
-}
-
-function serializeLink(row, extra = {}) {
-  return {
-    id: row.id,
-    category_id: row.category_id,
-    title: row.title,
-    url: row.url,
-    favicon_url: row.favicon_file ? `/api/favicons/${row.favicon_file}` : null,
-    large_icon_url: row.large_icon_file ? `/api/media/icons/${row.large_icon_file}` : null,
-    screenshot_url: row.screenshot_file ? `/api/media/screenshots/${row.screenshot_file}` : null,
-    languages: safeJsonParseArray(row.languages),
-    description: row.description || '',
-    categories: extra.categories || [],
-    primary_category_id: extra.primaryCategoryId ?? null,
-    tile_size: extra.tileSize || 'normal',
-    position: row.position,
     created_at: row.created_at
   };
 }
@@ -1093,9 +1134,11 @@ module.exports = {
   normalizeUiPreferences,
   normalizeUiLanguage,
   ensureDefaultTab,
+  normalizeLocalAddresses,
+  getLocalAddresses,
+  setLocalAddresses,
   serializeUser,
   serializeCategory,
-  serializeLink,
   serializeSite,
   serializeSearchEngine,
   parseBirthDate,

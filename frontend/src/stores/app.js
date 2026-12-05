@@ -4,6 +4,17 @@ import { i18n, getAppLocale, setAppLocale, detectBrowserLocale } from '../i18n';
 
 let toastTimer = null;
 const THEME_STORAGE_KEY = 'starbunch_theme';
+const NETWORK_MODE_STORAGE_KEY = 'starbunch_network_mode';
+
+function readStoredNetworkMode() {
+  try {
+    const val = localStorage.getItem(NETWORK_MODE_STORAGE_KEY);
+    if (val === 'lan' || val === 'remote' || val === 'auto') return val;
+  } catch {
+    // Ignorer les erreurs localStorage
+  }
+  return 'auto';
+}
 
 export const LIGHT_THEME_COLORS = [
   { value: 'pure_white', label: 'Blanc pur', hex: '#ffffff', rgb: '255, 255, 255' },
@@ -167,6 +178,8 @@ export const store = reactive({
   rssCards: [],
   widgets: [],
   languageTags: [],
+  localAddresses: [],
+  networkMode: readStoredNetworkMode(),
   loadingCategories: false,
   editMode: false,
   view: 'home',
@@ -316,6 +329,76 @@ export function canEditCategory(category) {
   return Number(category.user_id) === Number(store.user.id);
 }
 
+// Vérifie si l'URL courante du navigateur correspond à l'une des adresses locales configurées
+export function matchesLocalAddressEntry(entry) {
+  if (typeof window === 'undefined') return false;
+  const cleaned = String(entry || '').trim().toLowerCase().replace(/\/+$/, '');
+  if (!cleaned) return false;
+
+  const currentHostname = (window.location.hostname || '').toLowerCase();
+  const currentHost = (window.location.host || '').toLowerCase();
+  const currentOrigin = (window.location.origin || '').toLowerCase();
+
+  if (/^https?:\/\//.test(cleaned)) {
+    try {
+      const parsed = new URL(cleaned);
+      if (parsed.port) {
+        return parsed.origin.toLowerCase() === currentOrigin;
+      }
+      return (
+        parsed.protocol.toLowerCase() === window.location.protocol.toLowerCase() &&
+        parsed.hostname.toLowerCase() === currentHostname
+      );
+    } catch {
+      return false;
+    }
+  }
+
+  if (cleaned.includes(':') && !cleaned.startsWith('[')) {
+    return cleaned === currentHost;
+  }
+
+  return cleaned === currentHostname;
+}
+
+export const detectedIsLan = computed(() =>
+  (store.localAddresses || []).some((entry) => matchesLocalAddressEntry(entry))
+);
+
+export const isLanConnection = computed(() => {
+  if (store.networkMode === 'lan') return true;
+  if (store.networkMode === 'remote') return false;
+  return detectedIsLan.value;
+});
+
+export function cycleNetworkMode() {
+  const next =
+    store.networkMode === 'auto'
+      ? 'lan'
+      : store.networkMode === 'lan'
+        ? 'remote'
+        : 'auto';
+  store.networkMode = next;
+  try {
+    localStorage.setItem(NETWORK_MODE_STORAGE_KEY, next);
+  } catch {
+    // Ignorer les erreurs localStorage
+  }
+  return next;
+}
+
+export function resolveItemUrl(item) {
+  if (!item) return null;
+  if (isLanConnection.value) {
+    return item.lan_url || item.url || null;
+  }
+  return item.url || null;
+}
+
+export function isItemAvailableOnCurrentNetwork(item) {
+  return Boolean(resolveItemUrl(item));
+}
+
 export function showToast(message, type = 'info') {
   if (toastTimer) clearTimeout(toastTimer);
   store.toast = { message, type };
@@ -330,6 +413,7 @@ export async function initApp() {
     const status = await api.getAuthStatus();
     store.needsSetup = status.needsSetup;
     store.user = status.user;
+    store.localAddresses = Array.isArray(status.local_addresses) ? status.local_addresses : [];
     store.editMode = false;
     store.view = 'home';
 
@@ -342,7 +426,14 @@ export async function initApp() {
         await loadUsers();
       }
       await loadTabs();
-      await Promise.all([loadCategories(), loadSearchBoxes(), loadRssCards(), loadWidgets(), loadLanguageTags()]);
+      await Promise.all([
+    loadCategories(),
+    loadSearchBoxes(),
+    loadRssCards(),
+    loadWidgets(),
+    loadLanguageTags(),
+    loadLocalAddresses()
+  ]);
     }
   } catch (err) {
     showToast(err.message || i18n.global.t('errors.serverUnreachable'), 'error');
@@ -411,6 +502,16 @@ export async function loadLanguageTags() {
   }
 }
 
+export async function loadLocalAddresses() {
+  if (!store.user) return;
+  try {
+    const data = await api.getLocalAddresses();
+    store.localAddresses = Array.isArray(data.local_addresses) ? data.local_addresses : [];
+  } catch {
+    // Conserver la liste actuelle en cas d'erreur réseau transitoire
+  }
+}
+
 export async function loadSearchBoxes() {
   if (!store.user) return;
   try {
@@ -469,7 +570,14 @@ export async function handleAuthSuccess(user) {
     store.users = [];
   }
   await loadTabs();
-  await Promise.all([loadCategories(), loadSearchBoxes(), loadRssCards(), loadWidgets(), loadLanguageTags()]);
+  await Promise.all([
+    loadCategories(),
+    loadSearchBoxes(),
+    loadRssCards(),
+    loadWidgets(),
+    loadLanguageTags(),
+    loadLocalAddresses()
+  ]);
 }
 
 export async function logout() {
@@ -485,6 +593,7 @@ export async function logout() {
     store.rssCards = [];
     store.widgets = [];
     store.languageTags = [];
+    store.localAddresses = [];
     store.activeProfileId = null;
     store.editMode = false;
     store.view = 'home';

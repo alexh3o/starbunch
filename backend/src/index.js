@@ -11,7 +11,6 @@ const { isSafeMediaFilename } = require('./services/media');
 const authRoutes = require('./routes/auth');
 const usersRoutes = require('./routes/users');
 const categoriesRoutes = require('./routes/categories');
-const linksRoutes = require('./routes/links');
 const sitesRoutes = require('./routes/sites');
 const searchEnginesRoutes = require('./routes/searchEngines');
 const languagesRoutes = require('./routes/languages');
@@ -19,6 +18,7 @@ const searchBoxesRoutes = require('./routes/searchBoxes');
 const rssCardsRoutes = require('./routes/rssCards');
 const widgetsRoutes = require('./routes/widgets');
 const tabsRoutes = require('./routes/tabs');
+const settingsRoutes = require('./routes/settings');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -40,7 +40,6 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/users', usersRoutes);
 app.use('/api/categories', categoriesRoutes);
-app.use('/api/links', linksRoutes);
 app.use('/api/sites', sitesRoutes);
 app.use('/api/search-engines', searchEnginesRoutes);
 app.use('/api/languages', languagesRoutes);
@@ -48,6 +47,7 @@ app.use('/api/search-boxes', searchBoxesRoutes);
 app.use('/api/rss-cards', rssCardsRoutes);
 app.use('/api/widgets', widgetsRoutes);
 app.use('/api/tabs', tabsRoutes);
+app.use('/api/settings', settingsRoutes);
 
 // Service sécurisé des favicons mis en cache dans /data/favicons
 app.get('/api/favicons/:filename', (req, res) => {

@@ -106,6 +106,7 @@
       :forced-type="siteCreateModal.editingSite ? null : 'link'"
       @close="siteCreateModal.open = false"
       @created="onSiteCreatedFromCard"
+      @deleted="onSiteCreatedFromCard"
     />
 
     <SiteSelectionModal

@@ -29,6 +29,7 @@
           :default-category="defaultCategory"
           :attach-to-category-id="attachToCategoryId"
           @saved="onSaved"
+          @deleted="onDeleted"
           @cancel="$emit('close')"
         />
       </div>
@@ -75,10 +76,15 @@ defineProps({
   }
 });
 
-const emit = defineEmits(['close', 'created']);
+const emit = defineEmits(['close', 'created', 'deleted']);
 
 function onSaved(site) {
   emit('created', site);
+  emit('close');
+}
+
+function onDeleted(site) {
+  emit('deleted', site);
   emit('close');
 }
 </script>

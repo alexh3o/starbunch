@@ -1,7 +1,6 @@
 const express = require('express');
-const { db, serializeCategory, serializeLink, serializeSite, getUserAge, isAllowed, parseMinAge, parseColor, ensureDefaultTab } = require('../db');
+const { db, serializeCategory, serializeSite, getUserAge, isAllowed, parseMinAge, parseColor, ensureDefaultTab } = require('../db');
 const { requireAuth, requireAdmin, canEditTargetUser, canEditCategory } = require('../middleware/auth');
-const { deleteMediaFile } = require('../services/media');
 
 const router = express.Router();
 
@@ -57,58 +56,6 @@ router.get('/', (req, res) => {
     tileSizeMap.set(key, pref.tile_size);
     if (pref.height_mode) tileHeightMap.set(key, pref.height_mode);
     if (pref.max_items !== null && pref.max_items !== undefined) tileMaxItemsMap.set(key, Number(pref.max_items));
-  }
-
-  // Liens via link_categories
-  const linkRows = db.prepare(`
-    SELECT l.*, lc.category_id AS join_category_id
-    FROM link_categories lc
-    JOIN links l ON l.id = lc.link_id
-    WHERE lc.category_id IN (${placeholders})
-    ORDER BY l.position ASC, l.id ASC
-  `).all(...categoryIds);
-
-  const uniqueLinkIds = [...new Set(linkRows.map((r) => r.id))];
-  const linkCategoriesMap = new Map();
-  if (uniqueLinkIds.length > 0) {
-    const lPlaceholders = uniqueLinkIds.map(() => '?').join(',');
-    const lcRows = db.prepare(`
-      SELECT lc.link_id, lc.category_id, lc.is_primary, c.name, c.icon, c.color
-      FROM link_categories lc
-      JOIN categories c ON c.id = lc.category_id
-      WHERE lc.link_id IN (${lPlaceholders})
-      ORDER BY lc.is_primary DESC, c.position ASC, c.id ASC
-    `).all(...uniqueLinkIds);
-    for (const r of lcRows) {
-      if (!linkCategoriesMap.has(r.link_id)) {
-        linkCategoriesMap.set(r.link_id, { categories: [], primaryCategoryId: null });
-      }
-      const entry = linkCategoriesMap.get(r.link_id);
-      entry.categories.push({
-        id: r.category_id,
-        name: r.name,
-        icon: r.icon || '',
-        color: r.color || '',
-        is_primary: Boolean(r.is_primary)
-      });
-      if (r.is_primary) entry.primaryCategoryId = r.category_id;
-    }
-  }
-
-  const linksByCategory = new Map();
-  for (const row of linkRows) {
-    const catId = row.join_category_id;
-    if (!linksByCategory.has(catId)) {
-      linksByCategory.set(catId, []);
-    }
-    const meta = linkCategoriesMap.get(row.id) || { categories: [], primaryCategoryId: null };
-    linksByCategory.get(catId).push(
-      serializeLink(row, {
-        categories: meta.categories,
-        primaryCategoryId: meta.primaryCategoryId,
-        tileSize: tileSizeMap.get(`link:${catId}:${row.id}`) || 'normal'
-      })
-    );
   }
 
   const targetUser = db.prepare('SELECT * FROM users WHERE id = ?').get(targetUserId);
@@ -244,10 +191,9 @@ router.get('/', (req, res) => {
     const restricted = !isAllowed(age, cat.min_age);
     // Catégorie interdite pour cet âge et sans site accessible : on la masque complètement
     if (restricted && !selectableCategoryIds.has(cat.id)) continue;
-    const links = restricted ? [] : linksByCategory.get(cat.id) || [];
     const cardPref = cardPrefMap.get(cat.id);
     categories.push(
-      serializeCategory(cat, links, selectedSitesByCategory.get(cat.id) || [], {
+      serializeCategory(cat, [], selectedSitesByCategory.get(cat.id) || [], {
         isHidden: hiddenCategoryIds.has(cat.id),
         colSpan: cardPref?.col_span || 1,
         cardTileSize: cardPref?.tile_size || null,
@@ -270,16 +216,14 @@ router.get('/manage', (req, res) => {
   const rows = req.user.role === 'admin'
     ? db.prepare(`
         SELECT c.*,
-          (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count,
-          (SELECT COUNT(DISTINCT lc.link_id) FROM link_categories lc WHERE lc.category_id = c.id) AS link_count
+          (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count
         FROM categories c
         WHERE c.is_shared = 1
         ORDER BY c.name COLLATE NOCASE ASC, c.id ASC
       `).all()
     : db.prepare(`
         SELECT c.*,
-          (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count,
-          (SELECT COUNT(DISTINCT lc.link_id) FROM link_categories lc WHERE lc.category_id = c.id) AS link_count
+          (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count
         FROM categories c
         WHERE c.is_shared = 1 OR c.user_id = ?
         ORDER BY c.is_shared ASC, c.name COLLATE NOCASE ASC, c.id ASC
@@ -291,7 +235,7 @@ router.get('/manage', (req, res) => {
     categories: rows.map((row) => ({
       ...serializeCategory(row),
       site_count: row.site_count,
-      link_count: row.link_count,
+      link_count: 0,
       can_edit: canEditCategory(req.user, row)
     }))
   });
@@ -600,12 +544,7 @@ router.patch('/:id', (req, res) => {
   }
 
   const updated = db.prepare('SELECT * FROM categories WHERE id = ?').get(categoryId);
-  const links = db
-    .prepare('SELECT * FROM links WHERE category_id = ? ORDER BY position ASC, id ASC')
-    .all(categoryId)
-    .map(serializeLink);
-
-  return res.json({ category: serializeCategory(updated, links) });
+  return res.json({ category: serializeCategory(updated, []) });
 });
 
 // DELETE /api/categories/:id - Supprimer une catégorie et ses liens
@@ -619,9 +558,6 @@ router.delete('/:id', (req, res) => {
   if (!canEditCategory(req.user, existing)) {
     return res.status(403).json({ error: 'You do not have permission to delete this category.' });
   }
-
-  const orphanIcons = [];
-  const orphanScreenshots = [];
 
   const deleteTx = db.transaction(() => {
     // Réassigner les sites ayant cette catégorie comme category_id (vers une autre catégorie, sinon Sans catégorie)
@@ -645,33 +581,10 @@ router.delete('/:id', (req, res) => {
       }
     }
 
-    // Réassigner les liens ayant cette catégorie comme category_id mais présents dans d'autres catégories
-    const affectedLinks = db.prepare('SELECT id, large_icon_file, screenshot_file FROM links WHERE category_id = ?').all(categoryId);
-    const findOtherLinkCat = db.prepare(`
-      SELECT category_id FROM link_categories
-      WHERE link_id = ? AND category_id != ?
-      ORDER BY is_primary DESC, category_id ASC
-      LIMIT 1
-    `);
-    const updateLinkCat = db.prepare('UPDATE links SET category_id = ? WHERE id = ?');
-
-    for (const link of affectedLinks) {
-      const other = findOtherLinkCat.get(link.id, categoryId);
-      if (other) {
-        updateLinkCat.run(other.category_id, link.id);
-      } else {
-        if (link.large_icon_file) orphanIcons.push(link.large_icon_file);
-        if (link.screenshot_file) orphanScreenshots.push(link.screenshot_file);
-      }
-    }
-
     db.prepare('DELETE FROM categories WHERE id = ?').run(categoryId);
   });
 
   deleteTx();
-
-  for (const f of orphanIcons) deleteMediaFile('icon', f);
-  for (const f of orphanScreenshots) deleteMediaFile('screenshot', f);
 
   return res.json({ ok: true });
 });

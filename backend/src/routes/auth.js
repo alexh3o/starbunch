@@ -1,6 +1,6 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { db, serializeUser, normalizeUiLanguage, ensureDefaultTab } = require('../db');
+const { db, serializeUser, normalizeUiLanguage, ensureDefaultTab, getLocalAddresses } = require('../db');
 const {
   SESSION_COOKIE_NAME,
   getCookieOptions,
@@ -21,7 +21,8 @@ router.get('/status', (req, res) => {
   res.json({
     needsSetup,
     authenticated: Boolean(user),
-    user
+    user,
+    local_addresses: user ? getLocalAddresses() : []
   });
 });
 

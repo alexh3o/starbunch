@@ -626,10 +626,19 @@
 
                 <div class="flex items-center gap-2 flex-wrap mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                   <span
+                    v-if="site.url"
                     class="truncate max-w-[260px] sm:max-w-sm"
                     :title="site.url"
                   >
                     {{ formatShortUrl(site.url) }}
+                  </span>
+                  <span
+                    v-if="site.lan_url"
+                    class="inline-flex items-center gap-1 truncate max-w-[260px] sm:max-w-sm text-emerald-700 dark:text-emerald-300"
+                    :title="site.lan_url"
+                  >
+                    <span class="text-[0.625rem] font-semibold uppercase px-1 py-0.2 rounded bg-emerald-500/15 border border-emerald-500/30">LAN</span>
+                    {{ formatShortUrl(site.lan_url) }}
                   </span>
                   <span
                     v-for="lang in (site.languages || [])"
@@ -761,7 +770,7 @@
 
               <a
                 v-if="!site.is_search"
-                :href="site.url"
+                :href="site.url || site.lan_url"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="p-1.5 sb-control bg-slate-100 dark:bg-slate-900 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-300 transition-colors"
@@ -1061,6 +1070,7 @@
               :default-shared="isAdmin"
               :show-cancel="true"
               @saved="onSiteSaved"
+              @deleted="onSiteSaved"
               @cancel="closeAddPanel"
             />
           </div>
@@ -1071,7 +1081,7 @@
     <SitesImportModal
       v-if="showImportModal"
       :categories="categories"
-      :existing-urls="sites.map((s) => s.url)"
+      :existing-urls="sites.map((s) => s.url || s.lan_url).filter(Boolean)"
       @close="showImportModal = false"
       @imported="onImported"
     />
@@ -1317,7 +1327,7 @@ const visibleSites = computed(() => {
     if (lang && !(site.languages || []).includes(lang)) return false;
     if (q) {
       const matchName = site.name.toLowerCase().includes(q);
-      const matchUrl = site.url.toLowerCase().includes(q);
+      const matchUrl = (site.url || '').toLowerCase().includes(q) || (site.lan_url || '').toLowerCase().includes(q);
       if (!matchName && !matchUrl) return false;
     }
     return true;

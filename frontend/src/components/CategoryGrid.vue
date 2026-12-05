@@ -519,7 +519,7 @@
             class="group/card absolute min-w-0 sb-card sb-card-surface border transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
             :style="[categoryStyle(category), cardPositionStyle(boardItem.key)]"
             :class="[
-              dragOverCategoryId === category.id && (dragState.type === 'link' || dragState.type === 'site')
+              dragOverCategoryId === category.id && dragState.type === 'site'
                 ? 'border-emerald-400 ring-2 ring-emerald-500/30'
                 : 'border-slate-200 dark:border-slate-800/90'
             ]"
@@ -690,7 +690,6 @@
                   isEntryDraggable(entry, category)
                     ? 'border-slate-300 dark:border-slate-800 cursor-grab active:cursor-grabbing hover:border-slate-400 dark:hover:border-slate-600'
                     : 'border-slate-200 dark:border-slate-800/70 hover:border-sky-500/50',
-                  (entry.type === 'link' && dragOverLinkId === entry.item.id && dragState.type === 'link') ||
                   (entry.type === 'site' && dragOverSiteId === entry.item.id && dragState.type === 'site' && dragState.sourceCategoryId === category.id) ||
                   (entry.type === 'tab' && dragOverTabId === entry.item.id && dragState.type === 'tab' && dragState.sourceCategoryId === category.id)
                     ? 'border-sky-400 ring-2 ring-sky-500/40'
@@ -904,7 +903,7 @@
             <!-- MINI : icône seule carrée (60x60) -->
             <a
               v-else-if="entry.item.tile_size === 'mini'"
-              :href="entry.item.url"
+              :href="entryUrl(entry)"
               target="_blank"
               rel="noopener noreferrer"
               class="w-full h-full flex items-center justify-center p-2"
@@ -923,7 +922,7 @@
                   @error="markIconFailed(smallIconKey(entry))"
                 />
                 <span v-else class="text-sm font-bold uppercase text-white select-none">
-                  {{ getInitial(entry.label, entry.item.url) }}
+                  {{ getInitial(entry.label, entryUrl(entry)) }}
                 </span>
               </div>
             </a>
@@ -931,7 +930,7 @@
             <!-- PETIT : icône + nom (2 par ligne, 60px de haut) -->
             <a
               v-else-if="entry.item.tile_size === 'small'"
-              :href="entry.item.url"
+              :href="entryUrl(entry)"
               target="_blank"
               rel="noopener noreferrer"
               class="w-full h-full flex items-center gap-2.5 px-2.5 py-2"
@@ -950,7 +949,7 @@
                   @error="markIconFailed(smallIconKey(entry))"
                 />
                 <span v-else class="text-sm font-bold uppercase text-white select-none">
-                  {{ getInitial(entry.label, entry.item.url) }}
+                  {{ getInitial(entry.label, entryUrl(entry)) }}
                 </span>
               </div>
               <span class="text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-300 truncate transition-colors">
@@ -972,7 +971,7 @@
               </span>
 
               <a
-                :href="entry.item.url"
+                :href="entryUrl(entry)"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="flex items-center gap-3 min-w-0 flex-1 pr-4"
@@ -991,7 +990,7 @@
                     @error="markIconFailed(smallIconKey(entry))"
                   />
                   <span v-else class="text-sm font-bold uppercase text-white select-none">
-                    {{ getInitial(entry.label, entry.item.url) }}
+                    {{ getInitial(entry.label, entryUrl(entry)) }}
                   </span>
                 </div>
 
@@ -1002,6 +1001,12 @@
                     </span>
                     <template v-if="store.editMode">
                       <span
+                        v-if="!entry.item.url && entry.item.lan_url"
+                        class="shrink-0 text-[0.5625rem] font-semibold uppercase px-1 py-[1px] rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+                      >
+                        LAN
+                      </span>
+                      <span
                         v-for="lang in (entry.item.languages || []).slice(0, 2)"
                         :key="lang"
                         class="shrink-0 text-[0.5625rem] font-semibold uppercase px-1 py-[1px] rounded bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
@@ -1011,7 +1016,7 @@
                     </template>
                   </div>
                   <div class="text-xs text-slate-500 truncate">
-                    {{ extractHost(entry.item.url) }}
+                    {{ extractHost(entryUrl(entry)) }}
                   </div>
                 </div>
               </a>
@@ -1030,7 +1035,7 @@
               <!-- Partie haute : Grande icône x2 + Infos + Description Markdown -->
               <div class="flex items-start gap-3 min-h-0" :class="entry.item.tile_size === 'xlarge' ? 'h-[104px] shrink-0' : 'flex-1'">
                 <a
-                  :href="entry.item.url"
+                  :href="entryUrl(entry)"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="w-[72px] h-[72px] rounded-2xl flex items-center justify-center shrink-0 overflow-hidden border border-slate-300/80 dark:border-slate-700/70 self-center"
@@ -1046,14 +1051,14 @@
                     @error="markIconFailed(largeIconKey(entry))"
                   />
                   <span v-else class="text-2xl font-bold uppercase text-white select-none">
-                    {{ getInitial(entry.label, entry.item.url) }}
+                    {{ getInitial(entry.label, entryUrl(entry)) }}
                   </span>
                 </a>
 
                 <div class="min-w-0 flex-1 flex flex-col h-full">
                   <div class="flex items-start justify-between gap-2 pr-5">
                     <a
-                      :href="entry.item.url"
+                      :href="entryUrl(entry)"
                       target="_blank"
                       rel="noopener noreferrer"
                       class="min-w-0 flex-1"
@@ -1064,6 +1069,12 @@
                           {{ entry.label }}
                         </span>
                         <template v-if="store.editMode">
+                          <span
+                            v-if="!entry.item.url && entry.item.lan_url"
+                            class="text-[0.625rem] font-semibold uppercase px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30"
+                          >
+                            LAN
+                          </span>
                           <span
                             v-if="entry.item.effective_min_age"
                             class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
@@ -1080,7 +1091,7 @@
                         </template>
                       </div>
                       <div class="text-xs text-slate-500 truncate">
-                        {{ extractHost(entry.item.url) }}
+                        {{ extractHost(entryUrl(entry)) }}
                       </div>
                     </a>
                   </div>
@@ -1104,7 +1115,7 @@
               >
                 <a
                   v-if="entry.item.screenshot_url"
-                  :href="entry.item.url"
+                  :href="entryUrl(entry)"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="block w-full h-full"
@@ -1605,14 +1616,21 @@
             <Pencil class="w-3.5 h-3.5 text-slate-400" />
             <span>{{ $t('common.edit') }}</span>
           </button>
+        </template>
+
+        <template v-if="tileMenu.type === 'site' || tileMenu.type === 'tab'">
+          <div
+            v-if="!(tileMenu.type === 'site' && canManageSite(tileMenu.item))"
+            class="my-1 border-t border-slate-100 dark:border-slate-800"
+          />
 
           <button
             type="button"
             class="w-full px-3 py-2 text-left flex items-center gap-2 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors"
-            @click="onTileMenuDelete"
+            @click="onTileMenuRemoveFromCard"
           >
             <Trash2 class="w-3.5 h-3.5" />
-            <span>{{ $t('common.delete') }}</span>
+            <span>{{ $t('grid.menu.removeFromCard') }}</span>
           </button>
         </template>
       </div>
@@ -1685,6 +1703,8 @@ import {
   canCreateSites,
   canEditCurrentProfile,
   canEditCategory,
+  resolveItemUrl,
+  isItemAvailableOnCurrentNetwork,
   loadCategories,
   loadSearchBoxes,
   loadRssCards,
@@ -1745,7 +1765,6 @@ const dragState = reactive({
 });
 
 const dragOverCategoryId = ref(null);
-const dragOverLinkId = ref(null);
 const dragOverSiteId = ref(null);
 const dragOverTabId = ref(null);
 
@@ -2342,12 +2361,10 @@ async function applyCardTileSize(category, nextSize) {
   if (!category) return;
   const targetUserId = isAdmin.value ? store.activeProfileId : undefined;
   const prevCardSize = category.card_tile_size;
-  const prevLinks = (category.links || []).map((l) => l.tile_size);
   const prevSites = (category.sites || []).map((s) => s.tile_size);
   const prevTabs = (category.tabs || []).map((t) => t.tile_size);
 
   category.card_tile_size = nextSize;
-  for (const l of category.links || []) l.tile_size = nextSize;
   for (const s of category.sites || []) s.tile_size = nextSize;
   for (const t of category.tabs || []) t.tile_size = nextSize;
 
@@ -2368,7 +2385,6 @@ async function applyCardTileSize(category, nextSize) {
     ]);
   } catch (err) {
     category.card_tile_size = prevCardSize;
-    (category.links || []).forEach((l, i) => { l.tile_size = prevLinks[i]; });
     (category.sites || []).forEach((s, i) => { s.tile_size = prevSites[i]; });
     (category.tabs || []).forEach((t, i) => { t.tile_size = prevTabs[i]; });
     showToast(err.message || t('grid.errors.updateSize'), 'error');
@@ -2569,28 +2585,28 @@ function onCardMenuDelete() {
 
 function isEntryDraggable(entry, category) {
   if (!store.editMode) return false;
-  if (entry.type === 'link') return canEditCategory(category);
   if (entry.type === 'site' || entry.type === 'tab') return canEditCurrentProfile.value;
   return false;
 }
 
+function entryUrl(entry) {
+  return resolveItemUrl(entry?.item) || entry?.item?.lan_url || entry?.item?.url || '';
+}
+
 function categoryItems(category) {
-  const linkEntries = (category.links || []).map((link) => ({
-    type: 'link',
-    item: link,
-    label: link.title
-  }));
-  const siteEntries = (category.sites || []).map((site) => ({
-    type: 'site',
-    item: site,
-    label: site.name
-  }));
+  const siteEntries = (category.sites || [])
+    .filter((site) => store.editMode || isItemAvailableOnCurrentNetwork(site))
+    .map((site) => ({
+      type: 'site',
+      item: site,
+      label: site.name
+    }));
   const tabEntries = (category.tabs || []).map((tab) => ({
     type: 'tab',
     item: tab,
     label: tab.name
   }));
-  return [...linkEntries, ...siteEntries, ...tabEntries];
+  return [...siteEntries, ...tabEntries];
 }
 
 function effectiveCardSpan(category) {
@@ -2631,7 +2647,7 @@ function tileTooltip(entry) {
     return t('grid.goToTab', { name: entry.label });
   }
   const langs = (entry.item.languages || []).map((l) => l.toUpperCase()).join(', ');
-  const host = extractHost(entry.item.url);
+  const host = extractHost(entryUrl(entry));
   return langs ? `${entry.label} (${host}) [${langs}]` : `${entry.label} (${host})`;
 }
 
@@ -2701,10 +2717,12 @@ function onTileMenuEdit() {
   if (item) emit('edit-site', item);
 }
 
-function onTileMenuDelete() {
+function onTileMenuRemoveFromCard() {
+  const type = tileMenu.type;
   const item = tileMenu.item;
+  const category = tileMenu.category;
   closeTileMenu();
-  if (item) confirmDeleteSite(item);
+  if (item && category) removeItemFromCard(type, item, category);
 }
 
 async function applyRssTileMaxItems(maxItems) {
@@ -2844,7 +2862,10 @@ function onTabTileClick(tab) {
 
 async function confirmDeleteCategory(category) {
   const ok = window.confirm(
-    t('grid.confirmDeleteCategory', { name: category.name, count: category.links.length })
+    t('grid.confirmDeleteCategory', {
+      name: category.name,
+      count: (category.sites || []).length + (category.tabs || []).length
+    })
   );
   if (!ok) return;
 
@@ -2857,14 +2878,23 @@ async function confirmDeleteCategory(category) {
   }
 }
 
-async function confirmDeleteSite(site) {
-  const ok = window.confirm(t('sites.admin.deleteSiteConfirm', { name: site.name }));
-  if (!ok) return;
+async function removeItemFromCard(type, item, category) {
+  const nextSiteIds = (category.sites || [])
+    .filter((s) => !(type === 'site' && s.id === item.id))
+    .map((s) => s.id);
+  const nextTabIds = (category.tabs || [])
+    .filter((t) => !(type === 'tab' && t.id === item.id))
+    .map((t) => t.id);
 
   try {
-    await api.deleteSite(site.id);
+    await api.saveSiteSelection({
+      user_id: store.activeProfileId,
+      category_id: category.id,
+      site_ids: nextSiteIds,
+      tab_ids: nextTabIds
+    });
     await loadCategories();
-    showToast(t('grid.toast.linkDeleted'), 'success');
+    showToast(t('grid.toast.removedFromCard', { name: item.name }), 'success');
   } catch (err) {
     showToast(err.message || t('grid.errors.delete'), 'error');
   }
@@ -2888,8 +2918,6 @@ function onCategoryDragStart(event, category) {
 function onCategoryDragOver(event, targetCategory) {
   if (!store.editMode) return;
   if (dragState.type === 'category' && dragState.id !== targetCategory.id && canEditCategory(targetCategory)) {
-    dragOverCategoryId.value = targetCategory.id;
-  } else if (dragState.type === 'link' && canEditCategory(targetCategory)) {
     dragOverCategoryId.value = targetCategory.id;
   } else if (
     (dragState.type === 'site' || dragState.type === 'tab') &&
@@ -2934,11 +2962,6 @@ async function onCategoryDrop(event, targetCategory) {
     }
   }
 
-  if (dragState.type === 'link' && canEditCategory(targetCategory)) {
-    await moveLinkToCategory(dragState.id, dragState.sourceCategoryId, targetCategory.id, null);
-    return;
-  }
-
   if (
     dragState.type === 'site' &&
     dragState.sourceCategoryId === targetCategory.id &&
@@ -2977,12 +3000,7 @@ function onEntryDragStart(event, entry, category) {
 
 function onEntryDragOver(event, targetEntry, targetCategory) {
   if (!store.editMode) return;
-  if (dragState.type === 'link' && targetEntry.type === 'link' && canEditCategory(targetCategory)) {
-    if (dragState.id !== targetEntry.item.id) {
-      dragOverLinkId.value = targetEntry.item.id;
-      dragOverCategoryId.value = targetCategory.id;
-    }
-  } else if (
+  if (
     dragState.type === 'site' &&
     targetEntry.type === 'site' &&
     dragState.sourceCategoryId === targetCategory.id &&
@@ -3006,9 +3024,7 @@ function onEntryDragOver(event, targetEntry, targetCategory) {
 }
 
 function onEntryDragLeave(targetEntry) {
-  if (targetEntry.type === 'link' && dragOverLinkId.value === targetEntry.item.id) {
-    dragOverLinkId.value = null;
-  } else if (targetEntry.type === 'site' && dragOverSiteId.value === targetEntry.item.id) {
+  if (targetEntry.type === 'site' && dragOverSiteId.value === targetEntry.item.id) {
     dragOverSiteId.value = null;
   } else if (targetEntry.type === 'tab' && dragOverTabId.value === targetEntry.item.id) {
     dragOverTabId.value = null;
@@ -3018,15 +3034,6 @@ function onEntryDragLeave(targetEntry) {
 async function onEntryDrop(event, targetEntry, targetCategory) {
   if (!store.editMode) {
     resetDragState();
-    return;
-  }
-
-  if (dragState.type === 'link' && targetEntry.type === 'link' && canEditCategory(targetCategory)) {
-    if (dragState.id === targetEntry.item.id) {
-      resetDragState();
-      return;
-    }
-    await moveLinkToCategory(dragState.id, dragState.sourceCategoryId, targetCategory.id, targetEntry.item.id);
     return;
   }
 
@@ -3149,65 +3156,11 @@ async function moveTabInCategory(tabId, categoryId, beforeTabId) {
   }
 }
 
-async function moveLinkToCategory(linkId, sourceCategoryId, targetCategoryId, beforeLinkId) {
-  const sourceCat = store.categories.find((c) => c.id === sourceCategoryId);
-  const targetCat = store.categories.find((c) => c.id === targetCategoryId);
-
-  if (!sourceCat || !targetCat || !canEditCategory(sourceCat) || !canEditCategory(targetCat)) {
-    resetDragState();
-    return;
-  }
-
-  const fromIdx = sourceCat.links.findIndex((l) => l.id === linkId);
-  if (fromIdx === -1) {
-    resetDragState();
-    return;
-  }
-
-  const [movedLink] = sourceCat.links.splice(fromIdx, 1);
-  movedLink.category_id = targetCat.id;
-
-  if (beforeLinkId !== null) {
-    const targetIdx = targetCat.links.findIndex((l) => l.id === beforeLinkId);
-    if (targetIdx !== -1) {
-      targetCat.links.splice(targetIdx, 0, movedLink);
-    } else {
-      targetCat.links.push(movedLink);
-    }
-  } else {
-    targetCat.links.push(movedLink);
-  }
-
-  const items = [];
-  const affectedCats = sourceCat.id === targetCat.id ? [sourceCat] : [sourceCat, targetCat];
-  for (const cat of affectedCats) {
-    cat.links.forEach((lnk, idx) => {
-      lnk.position = idx;
-      items.push({
-        id: lnk.id,
-        category_id: cat.id,
-        source_category_id: lnk.id === linkId ? sourceCategoryId : cat.id,
-        position: idx
-      });
-    });
-  }
-
-  resetDragState();
-
-  try {
-    await api.reorderLinks(items);
-  } catch (err) {
-    showToast(err.message || t('grid.errors.moveLink'), 'error');
-    await loadCategories();
-  }
-}
-
 function resetDragState() {
   dragState.type = null;
   dragState.id = null;
   dragState.sourceCategoryId = null;
   dragOverCategoryId.value = null;
-  dragOverLinkId.value = null;
   dragOverSiteId.value = null;
   dragOverTabId.value = null;
 }

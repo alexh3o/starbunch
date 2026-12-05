@@ -160,7 +160,7 @@
                   {{ lang }}
                 </span>
               </div>
-              <div class="text-xs text-slate-500 truncate">{{ host(site.url) }}</div>
+              <div class="text-xs text-slate-500 truncate">{{ host(site.url || site.lan_url) }}</div>
             </div>
             <span
               v-if="site.effective_min_age !== null && site.effective_min_age !== undefined"
@@ -271,7 +271,7 @@ const filteredSites = computed(() => {
     }
     if (q) {
       const matchName = site.name.toLowerCase().includes(q);
-      const matchUrl = site.url.toLowerCase().includes(q);
+      const matchUrl = (site.url || '').toLowerCase().includes(q) || (site.lan_url || '').toLowerCase().includes(q);
       if (!matchName && !matchUrl) return false;
     }
     return true;

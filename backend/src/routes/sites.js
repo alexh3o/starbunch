@@ -517,7 +517,10 @@ router.post('/', async (req, res) => {
   }
 
   const name = String(req.body?.name || '').trim();
-  const normalizedUrl = normalizeAndValidateUrl(req.body?.url);
+  const hasUrl = req.body?.url !== undefined && req.body?.url !== null && String(req.body.url).trim() !== '';
+  const hasLanUrl = req.body?.lan_url !== undefined && req.body?.lan_url !== null && String(req.body.lan_url).trim() !== '';
+  const normalizedUrl = hasUrl ? normalizeAndValidateUrl(req.body.url) : '';
+  const normalizedLanUrl = hasLanUrl ? normalizeAndValidateUrl(req.body.lan_url) : null;
   const minAge = parseMinAge(req.body?.min_age);
   const languages = parseLanguages(req.body?.languages);
   const description = parseDescription(req.body?.description);
@@ -537,8 +540,14 @@ router.post('/', async (req, res) => {
   if (name.length < 1 || name.length > 100) {
     return res.status(400).json({ error: 'Site name must be between 1 and 100 characters.' });
   }
-  if (!normalizedUrl) {
+  if (hasUrl && !normalizedUrl) {
     return res.status(400).json({ error: 'Invalid URL (http:// or https:// required).' });
+  }
+  if (hasLanUrl && !normalizedLanUrl) {
+    return res.status(400).json({ error: 'Invalid LAN URL (http:// or https:// required).' });
+  }
+  if (!normalizedUrl && !normalizedLanUrl) {
+    return res.status(400).json({ error: 'At least one URL (main or LAN) is required.' });
   }
   if (Number.isNaN(minAge)) {
     return res.status(400).json({ error: 'Invalid minimum age (integer between 0 and 99).' });
@@ -597,7 +606,7 @@ router.post('/', async (req, res) => {
     return res.status(err.status || 400).json({ error: err.message });
   }
 
-  const faviconFile = await fetchAndCacheFavicon(normalizedUrl);
+  const faviconFile = await fetchAndCacheFavicon(normalizedUrl || normalizedLanUrl);
 
   try {
     const siteId = db.transaction(() => {
@@ -608,12 +617,13 @@ router.post('/', async (req, res) => {
         : null;
 
       const info = db.prepare(`
-        INSERT INTO sites (category_id, name, url, min_age, favicon_file, languages, description, large_icon_file, screenshot_file, is_shared, is_rss, owner_user_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO sites (category_id, name, url, lan_url, min_age, favicon_file, languages, description, large_icon_file, screenshot_file, is_shared, is_rss, owner_user_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         primaryCat ? primaryCat.id : null,
         name,
-        normalizedUrl,
+        normalizedUrl || '',
+        normalizedLanUrl || null,
         minAge === undefined ? null : minAge,
         faviconFile,
         JSON.stringify(languages || []),
@@ -983,19 +993,39 @@ router.patch('/:id', async (req, res) => {
     params.push(name);
   }
 
-  let effectiveUrl = existing.url;
+  let effectiveUrl = existing.url || '';
+  let effectiveLanUrl = existing.lan_url || null;
   let urlChanged = false;
   if (req.body.url !== undefined) {
-    const normalizedUrl = normalizeAndValidateUrl(req.body.url);
-    if (!normalizedUrl) {
+    const hasUrl = req.body.url !== null && String(req.body.url).trim() !== '';
+    const normalizedUrl = hasUrl ? normalizeAndValidateUrl(req.body.url) : '';
+    if (hasUrl && !normalizedUrl) {
       return res.status(400).json({ error: 'Invalid URL (http:// or https:// required).' });
     }
-    if (normalizedUrl !== existing.url) {
+    if (normalizedUrl !== (existing.url || '')) {
       effectiveUrl = normalizedUrl;
       urlChanged = true;
       updates.push('url = ?');
       params.push(normalizedUrl);
     }
+  }
+
+  if (req.body.lan_url !== undefined) {
+    const hasLanUrl = req.body.lan_url !== null && String(req.body.lan_url).trim() !== '';
+    const normalizedLanUrl = hasLanUrl ? normalizeAndValidateUrl(req.body.lan_url) : null;
+    if (hasLanUrl && !normalizedLanUrl) {
+      return res.status(400).json({ error: 'Invalid LAN URL (http:// or https:// required).' });
+    }
+    if (normalizedLanUrl !== (existing.lan_url || null)) {
+      effectiveLanUrl = normalizedLanUrl;
+      urlChanged = true;
+      updates.push('lan_url = ?');
+      params.push(normalizedLanUrl);
+    }
+  }
+
+  if (!effectiveUrl && !effectiveLanUrl) {
+    return res.status(400).json({ error: 'At least one URL (main or LAN) is required.' });
   }
 
   if (req.body.min_age !== undefined) {
@@ -1088,7 +1118,7 @@ router.patch('/:id', async (req, res) => {
   }
 
   if (urlChanged || req.body.refresh_favicon) {
-    const faviconFile = await fetchAndCacheFavicon(effectiveUrl, {
+    const faviconFile = await fetchAndCacheFavicon(effectiveUrl || effectiveLanUrl, {
       forceRefresh: Boolean(req.body.refresh_favicon)
     });
     updates.push('favicon_file = ?');

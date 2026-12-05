@@ -8,36 +8,11 @@
         </div>
         <div>
           <h1 class="text-lg font-bold text-slate-900 dark:text-white leading-tight tracking-tight">Starbunch</h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400 leading-tight">
-            {{ $t('topbar.connectedAs') }} <span class="text-slate-700 dark:text-slate-200 font-medium">{{ store.user?.display_name }}</span>
-          </p>
         </div>
       </div>
 
       <!-- Actions -->
       <div class="flex flex-wrap items-center gap-2">
-        <!-- Sélecteur de profil réservé à l'admin -->
-        <div
-          v-if="isAdmin && store.users.length > 0"
-          class="flex items-center gap-2 bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700/80 rounded-xl px-2.5 py-1.5"
-        >
-          <span class="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">{{ $t('topbar.profile') }}</span>
-          <select
-            :value="store.activeProfileId"
-            class="bg-transparent text-sm text-slate-800 dark:text-slate-100 font-medium focus:outline-none cursor-pointer pr-1"
-            @change="onProfileChange"
-          >
-            <option
-              v-for="member in store.users"
-              :key="member.id"
-              :value="member.id"
-              class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
-            >
-              {{ member.display_name }}{{ member.is_locked ? ` (${$t('topbar.lockedTag')})` : '' }}{{ member.id === store.user?.id ? ` (${$t('topbar.meTag')})` : '' }}
-            </option>
-          </select>
-        </div>
-
         <!-- Bouton + Carte (en mode édition) -->
         <button
           v-if="canEditCurrentProfile && store.editMode && store.view === 'home'"
@@ -115,16 +90,30 @@
           <span v-if="showLabels" class="hidden sm:inline">{{ store.theme === 'dark' ? $t('theme.light') : $t('theme.dark') }}</span>
         </button>
 
-        <!-- Déconnexion -->
+        <!-- Sélecteur mode Réseau (Auto / LAN / Extérieur) -->
         <button
           type="button"
-          class="inline-flex items-center justify-center gap-2 sb-control bg-white dark:bg-slate-900 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-slate-300 dark:border-slate-700 hover:border-rose-500/40 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-300 text-sm font-medium transition-colors"
-          :class="showLabels ? 'h-10 px-3.5' : 'w-10 h-10'"
-          :title="$t('topbar.logout')"
-          @click="logout"
+          class="inline-flex items-center justify-center gap-2 sb-control border text-sm font-medium transition-colors"
+          :class="[
+            showLabels ? 'h-10 w-10 sm:w-auto sm:px-3.5' : 'w-10 h-10',
+            isLanConnection
+              ? 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+              : 'bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+          ]"
+          :title="networkButtonTitle"
+          @click="cycleNetworkMode"
         >
-          <LogOut class="w-[18px] h-[18px] shrink-0" />
-          <span v-if="showLabels">{{ $t('topbar.logoutShort') }}</span>
+          <span class="relative inline-flex items-center justify-center shrink-0">
+            <Network v-if="isLanConnection" class="w-[18px] h-[18px]" />
+            <Globe v-else class="w-[18px] h-[18px]" />
+            <span
+              v-if="store.networkMode === 'auto'"
+              class="absolute -bottom-1 -right-1.5 w-3.5 h-3.5 rounded-full bg-sky-500 text-white dark:text-slate-950 text-[0.5rem] font-bold leading-none flex items-center justify-center ring-2 ring-white dark:ring-slate-900"
+            >
+              A
+            </span>
+          </span>
+          <span v-if="showLabels" class="hidden sm:inline">{{ networkButtonLabel }}</span>
         </button>
       </div>
     </div>
@@ -133,25 +122,44 @@
 
 <script setup>
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   Check,
   Compass,
+  Globe,
   Home,
-  LogOut,
   Moon,
+  Network,
   Pencil,
   Plus,
   SlidersHorizontal,
   Sun
 } from 'lucide-vue-next';
-import { store, isAdmin, canEditCurrentProfile, canCreateSites, selectProfile, logout, toggleTheme } from '../stores/app';
+import {
+  store,
+  canEditCurrentProfile,
+  canCreateSites,
+  isLanConnection,
+  detectedIsLan,
+  cycleNetworkMode,
+  toggleTheme
+} from '../stores/app';
 import LanguageSelector from './LanguageSelector.vue';
 
+const { t } = useI18n();
 const showLabels = computed(() => store.uiPreferences?.show_topbar_labels !== false);
 
-defineEmits(['add-card', 'open-display-options']);
+const networkButtonLabel = computed(() => {
+  if (store.networkMode === 'lan') return t('topbar.networkLan');
+  if (store.networkMode === 'remote') return t('topbar.networkRemote');
+  return t('topbar.networkAuto');
+});
 
-function onProfileChange(event) {
-  selectProfile(event.target.value);
-}
+const networkButtonTitle = computed(() => {
+  if (store.networkMode === 'lan') return t('topbar.networkTitleLan');
+  if (store.networkMode === 'remote') return t('topbar.networkTitleRemote');
+  return detectedIsLan.value ? t('topbar.networkTitleAutoLan') : t('topbar.networkTitleAutoRemote');
+});
+
+defineEmits(['add-card', 'open-display-options']);
 </script>

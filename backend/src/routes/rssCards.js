@@ -35,7 +35,8 @@ function serializeRssCard(row) {
     height_mode: row.height_mode || 'normal',
     card_position: row.card_position ?? null,
     name: row.name,
-    url: row.url,
+    url: row.url || null,
+    lan_url: row.lan_url || null,
     min_age: row.min_age === undefined ? null : row.min_age,
     favicon_url: row.favicon_file ? `/api/favicons/${row.favicon_file}` : null,
     is_shared: row.is_shared === undefined ? true : Boolean(row.is_shared),
@@ -71,7 +72,7 @@ router.get('/', (req, res) => {
               COALESCE(ucp.col_span, 1) AS col_span,
               COALESCE(ucp.height_mode, 'normal') AS height_mode,
               ucp.position AS card_position,
-              s.name, s.url, s.min_age, s.favicon_file, s.is_shared, s.owner_user_id, s.is_rss
+              s.name, s.url, s.lan_url, s.min_age, s.favicon_file, s.is_shared, s.owner_user_id, s.is_rss
        FROM user_rss_cards urc
        JOIN sites s ON s.id = urc.site_id
        LEFT JOIN user_card_preferences ucp
@@ -253,7 +254,7 @@ router.get('/site/:siteId/items', async (req, res) => {
 
   try {
     const forceRefresh = req.query.refresh === '1';
-    const feed = await fetchRssFeed(site.url, { forceRefresh, maxItems });
+    const feed = await fetchRssFeed(site.url || site.lan_url, { forceRefresh, maxItems });
     return res.json(feed);
   } catch (err) {
     return res.status(502).json({ error: err.message || 'Unable to load RSS feed.' });
@@ -270,7 +271,7 @@ router.get('/:id/items', async (req, res) => {
   const row = db
     .prepare(
       `SELECT urc.id, urc.user_id, urc.site_id, urc.max_items,
-              s.name, s.url, s.min_age, s.is_shared, s.owner_user_id, s.is_rss
+              s.name, s.url, s.lan_url, s.min_age, s.is_shared, s.owner_user_id, s.is_rss
        FROM user_rss_cards urc
        JOIN sites s ON s.id = urc.site_id
        WHERE urc.id = ? AND s.is_rss = 1`
@@ -297,7 +298,7 @@ router.get('/:id/items', async (req, res) => {
 
   try {
     const forceRefresh = req.query.refresh === '1';
-    const feed = await fetchRssFeed(row.url, {
+    const feed = await fetchRssFeed(row.url || row.lan_url, {
       forceRefresh,
       maxItems: Number(row.max_items) || 15
     });

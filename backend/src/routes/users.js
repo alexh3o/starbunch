@@ -180,7 +180,7 @@ router.put('/tile-size', (req, res) => {
   if (!Number.isInteger(requestedUserId) || requestedUserId <= 0) {
     return res.status(400).json({ error: 'Invalid user.' });
   }
-  if (itemType !== 'site' && itemType !== 'link' && itemType !== 'tab') {
+  if (itemType !== 'site' && itemType !== 'tab') {
     return res.status(400).json({ error: 'Invalid tile type.' });
   }
   if (!Number.isInteger(itemId) || itemId <= 0 || !Number.isInteger(categoryId) || categoryId <= 0) {
@@ -251,14 +251,10 @@ router.put('/category-tile-size', (req, res) => {
     DO UPDATE SET tile_size = excluded.tile_size
   `);
 
-  const linkIds = db.prepare('SELECT link_id FROM link_categories WHERE category_id = ?').all(categoryId).map((r) => r.link_id);
   const siteIds = db.prepare('SELECT site_id FROM user_sites WHERE user_id = ? AND category_id = ?').all(requestedUserId, categoryId).map((r) => r.site_id);
   const tabIds = db.prepare('SELECT tab_id FROM user_category_tabs WHERE user_id = ? AND category_id = ?').all(requestedUserId, categoryId).map((r) => r.tab_id);
 
   const tx = db.transaction(() => {
-    for (const lid of linkIds) {
-      upsertStmt.run(requestedUserId, 'link', lid, categoryId, tileSize);
-    }
     for (const sid of siteIds) {
       upsertStmt.run(requestedUserId, 'site', sid, categoryId, tileSize);
     }
@@ -560,47 +556,6 @@ router.post('/cards-duplicate', (req, res) => {
           SELECT tile_size FROM user_tile_preferences
           WHERE user_id = ? AND item_type = ? AND item_id = ? AND category_id = ?
         `);
-
-        const age = getUserAge(targetUser);
-        if (isAllowed(age, cat.min_age)) {
-          const linkRows = db.prepare(`
-            SELECT l.*
-            FROM link_categories lc
-            JOIN links l ON l.id = lc.link_id
-            WHERE lc.category_id = ?
-            ORDER BY l.position ASC, l.id ASC
-          `).all(cardId);
-
-          const insertLink = db.prepare(`
-            INSERT INTO links (category_id, title, url, favicon_file, position, languages, description, large_icon_file, screenshot_file)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-          `);
-          const insertLinkCat = db.prepare(
-            'INSERT INTO link_categories (link_id, category_id, is_primary) VALUES (?, ?, 1)'
-          );
-
-          linkRows.forEach((lnk, idx) => {
-            const clonedIcon = cloneMediaFile(LARGE_ICONS_DIR, lnk.large_icon_file);
-            const clonedShot = cloneMediaFile(SCREENSHOTS_DIR, lnk.screenshot_file);
-            const linkInfo = insertLink.run(
-              newCardId,
-              lnk.title,
-              lnk.url,
-              lnk.favicon_file,
-              idx,
-              lnk.languages || '[]',
-              lnk.description || '',
-              clonedIcon,
-              clonedShot
-            );
-            const newLinkId = Number(linkInfo.lastInsertRowid);
-            insertLinkCat.run(newLinkId, newCardId);
-            const pref = getTilePref.get(requestedUserId, 'link', lnk.id, cardId);
-            if (pref) {
-              upsertTilePref.run(requestedUserId, 'link', newLinkId, newCardId, pref.tile_size);
-            }
-          });
-        }
 
         const userSites = db.prepare(
           'SELECT site_id, position FROM user_sites WHERE user_id = ? AND category_id = ? ORDER BY position ASC'

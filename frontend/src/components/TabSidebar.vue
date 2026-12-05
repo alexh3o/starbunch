@@ -178,6 +178,132 @@
         <span v-if="!isRail" class="truncate">{{ $t('tabs.sidebar.admin') }}</span>
       </button>
     </div>
+
+    <!-- Sélecteur de profil (admin) + Utilisateur connecté + Déconnexion tout en bas -->
+    <div class="p-2 border-t border-slate-200 dark:border-slate-800/80 shrink-0 space-y-2">
+      <!-- Mode rail (barre repliée sur grand écran) -->
+      <template v-if="isRail">
+        <!-- Icône cliquable du sélecteur de profil (admin uniquement) -->
+        <div v-if="isAdmin && store.users.length > 0" class="relative flex justify-center">
+          <button
+            type="button"
+            class="w-full flex items-center justify-center py-2 sb-control border transition-colors"
+            :class="
+              isImpersonating
+                ? 'bg-indigo-500/15 border-indigo-500/35 text-indigo-700 dark:text-indigo-300'
+                : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+            "
+            :title="$t('topbar.profile')"
+            @click.stop="railProfileMenuOpen = !railProfileMenuOpen"
+          >
+            <span class="relative inline-flex items-center justify-center">
+              <User class="w-4 h-4" />
+              <span
+                v-if="isImpersonating"
+                class="absolute -top-1 -right-1.5 w-3 h-3 rounded-full bg-amber-500 text-white text-[0.5625rem] font-bold leading-none flex items-center justify-center"
+              >
+                !
+              </span>
+            </span>
+          </button>
+
+          <!-- Menu flottant des profils en mode rail -->
+          <div
+            v-if="railProfileMenuOpen"
+            class="absolute left-full bottom-0 ml-2 w-52 p-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl z-50 space-y-0.5"
+            @click.stop
+          >
+            <div class="px-2 py-1 text-[0.6875rem] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              {{ $t('topbar.profile') }}
+            </div>
+            <button
+              v-for="member in store.users"
+              :key="member.id"
+              type="button"
+              class="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs text-left transition-colors"
+              :class="
+                Number(member.id) === Number(store.activeProfileId)
+                  ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 font-semibold'
+                  : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+              "
+              @click="selectRailProfile(member.id)"
+            >
+              <span class="truncate">{{ member.display_name }}</span>
+              <span v-if="member.id === store.user?.id" class="text-[0.625rem] opacity-70 shrink-0">{{ $t('topbar.meTag') }}</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Initiale du login dans un rond -->
+        <div class="flex justify-center">
+          <div
+            class="w-8 h-8 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-700 dark:text-sky-300 text-xs font-bold flex items-center justify-center select-none"
+            :title="store.user?.display_name || store.user?.username"
+          >
+            {{ userLoginInitial }}
+          </div>
+        </div>
+
+        <!-- Bouton Déconnexion -->
+        <button
+          type="button"
+          class="w-full flex items-center justify-center py-2 sb-control border border-transparent text-slate-600 dark:text-slate-300 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 hover:border-rose-500/40 hover:text-rose-600 dark:hover:text-rose-300 transition-colors"
+          :title="$t('topbar.logout')"
+          @click="logout"
+        >
+          <LogOut class="w-4 h-4 shrink-0" />
+        </button>
+      </template>
+
+      <!-- Mode étendu -->
+      <template v-else>
+        <!-- Sélecteur de profil (admin uniquement) -->
+        <div
+          v-if="isAdmin && store.users.length > 0"
+          class="flex items-center gap-2 bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700/80 rounded-xl px-2.5 py-1.5"
+        >
+          <User class="w-3.5 h-3.5 shrink-0 text-slate-500 dark:text-slate-400" />
+          <select
+            :value="store.activeProfileId"
+            class="w-full min-w-0 bg-transparent text-xs text-slate-800 dark:text-slate-100 font-medium focus:outline-none cursor-pointer"
+            @change="onProfileChange"
+          >
+            <option
+              v-for="member in store.users"
+              :key="member.id"
+              :value="member.id"
+              class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+            >
+              {{ member.display_name }}{{ member.is_locked ? ` (${$t('topbar.lockedTag')})` : '' }}{{ member.id === store.user?.id ? ` (${$t('topbar.meTag')})` : '' }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Nom de l'utilisateur connecté + bouton Déconnexion à droite -->
+        <div class="flex items-center justify-between gap-2 px-1">
+          <div class="min-w-0 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-sky-500/15 border border-sky-500/30 text-sky-700 dark:text-sky-300 text-xs font-bold flex items-center justify-center shrink-0 select-none">
+              {{ userLoginInitial }}
+            </span>
+            <span
+              class="text-xs font-medium text-slate-800 dark:text-slate-200 truncate"
+              :title="store.user?.display_name"
+            >
+              {{ store.user?.display_name }}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            class="shrink-0 p-1.5 sb-control bg-white dark:bg-slate-900 hover:bg-rose-500/15 dark:hover:bg-rose-500/20 border border-slate-300 dark:border-slate-700 hover:border-rose-500/40 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-300 transition-colors"
+            :title="$t('topbar.logout')"
+            @click="logout"
+          >
+            <LogOut class="w-4 h-4 shrink-0" />
+          </button>
+        </div>
+      </template>
+    </div>
   </aside>
 </template>
 
@@ -191,9 +317,11 @@ import {
   ChevronRight,
   ChevronUp,
   Layers,
+  LogOut,
   Pencil,
   Plus,
-  Settings
+  Settings,
+  User
 } from 'lucide-vue-next';
 import { api } from '../api/client';
 import {
@@ -202,7 +330,9 @@ import {
   canCreateSites,
   canEditCurrentProfile,
   loadTabs,
+  selectProfile,
   selectTab,
+  logout,
   showToast
 } from '../stores/app';
 
@@ -211,7 +341,30 @@ const { t } = useI18n();
 
 const autoHovered = ref(false);
 const hiddenOpen = ref(false);
+const railProfileMenuOpen = ref(false);
 const isWideScreen = ref(typeof window !== 'undefined' ? window.innerWidth >= 768 : true);
+
+const isImpersonating = computed(
+  () => Boolean(store.user && store.activeProfileId && Number(store.activeProfileId) !== Number(store.user.id))
+);
+
+const userLoginInitial = computed(() => {
+  const raw = store.user?.username || store.user?.display_name || '?';
+  return String(raw).trim().slice(0, 1).toUpperCase() || '?';
+});
+
+function onProfileChange(event) {
+  selectProfile(event.target.value);
+}
+
+function selectRailProfile(userId) {
+  railProfileMenuOpen.value = false;
+  selectProfile(userId);
+}
+
+function closeRailProfileMenu() {
+  railProfileMenuOpen.value = false;
+}
 
 function handleResize() {
   isWideScreen.value = window.innerWidth >= 768;
@@ -219,10 +372,12 @@ function handleResize() {
 
 onMounted(() => {
   window.addEventListener('resize', handleResize);
+  window.addEventListener('click', closeRailProfileMenu);
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', handleResize);
+  window.removeEventListener('click', closeRailProfileMenu);
 });
 
 const sidebarMode = computed(() => store.uiPreferences?.sidebar_mode || 'always');

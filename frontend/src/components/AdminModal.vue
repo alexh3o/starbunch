@@ -275,7 +275,7 @@
         </form>
         </template>
 
-        <!-- Onglet Paramètres -->
+        <!-- Onglet Paramètres (Langues) -->
         <template v-else-if="activeTab === 'parametres'">
           <div class="space-y-2.5">
             <h4 class="text-sm font-semibold text-slate-800 dark:text-slate-200">
@@ -367,6 +367,101 @@
             </div>
           </form>
         </template>
+
+        <!-- Onglet Réseau -->
+        <template v-else-if="activeTab === 'reseau'">
+          <div class="space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                  {{ $t('admin.lan.title') }}
+                </h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                  {{ $t('admin.lan.subtitle') }}
+                </p>
+              </div>
+              <span
+                class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border"
+                :class="
+                  detectedIsLan
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+                    : 'bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
+                "
+              >
+                <span
+                  class="w-2 h-2 rounded-full"
+                  :class="detectedIsLan ? 'bg-emerald-500' : 'bg-slate-400'"
+                />
+                <span>
+                  {{ detectedIsLan ? $t('admin.lan.statusLocal') : $t('admin.lan.statusRemote') }}
+                  <span v-if="currentBrowserHost" class="opacity-75">({{ currentBrowserHost }})</span>
+                </span>
+              </span>
+            </div>
+
+            <div
+              v-if="store.localAddresses.length === 0"
+              class="p-4 text-center text-xs text-slate-500 rounded-xl border border-dashed border-slate-300 dark:border-slate-800"
+            >
+              {{ $t('admin.lan.empty') }}
+            </div>
+
+            <div
+              v-else
+              class="flex flex-wrap gap-2 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60"
+            >
+              <div
+                v-for="addr in store.localAddresses"
+                :key="addr"
+                class="inline-flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs"
+              >
+                <span class="font-mono text-slate-700 dark:text-slate-200">{{ addr }}</span>
+                <button
+                  type="button"
+                  :disabled="submittingLan"
+                  class="p-0.5 rounded-md text-slate-400 hover:text-rose-600 dark:hover:text-rose-300 hover:bg-rose-500/10 transition-colors disabled:opacity-50"
+                  :title="$t('admin.lan.deleteTooltip', { address: addr })"
+                  @click="removeLocalAddress(addr)"
+                >
+                  <X class="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <form
+              class="flex flex-wrap items-center gap-2"
+              @submit.prevent="addLocalAddress"
+            >
+              <input
+                v-model="lanAddressInput"
+                type="text"
+                maxlength="255"
+                :placeholder="$t('admin.lan.placeholder')"
+                class="flex-1 min-w-[220px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-sky-500"
+              />
+              <button
+                type="submit"
+                :disabled="submittingLan || !lanAddressInput.trim()"
+                class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
+              >
+                {{ $t('admin.lan.addSubmit') }}
+              </button>
+              <button
+                v-if="currentBrowserHost && !canSkipCurrentHostButton"
+                type="button"
+                :disabled="submittingLan"
+                class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 text-slate-700 dark:text-slate-200 text-xs font-medium transition-colors"
+                @click="addCurrentBrowserHost"
+              >
+                {{ $t('admin.lan.addCurrentHost', { host: currentBrowserHost }) }}
+              </button>
+            </form>
+
+            <p v-if="lanError" class="text-sm text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2">
+              {{ lanError }}
+            </p>
+          </div>
+        </template>
       </div>
     </div>
 
@@ -382,18 +477,20 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ArrowUpDown, Lock, Settings, Users, X } from 'lucide-vue-next';
+import { ArrowUpDown, Lock, Network, Settings, Users, X } from 'lucide-vue-next';
 import { api } from '../api/client';
 import {
   store,
+  detectedIsLan,
   loadUsers,
   loadTabs,
   loadCategories,
   loadRssCards,
   loadWidgets,
   loadLanguageTags,
+  loadLocalAddresses,
   loadSearchBoxes,
   selectProfile,
   showToast
@@ -406,7 +503,8 @@ const emit = defineEmits(['close']);
 
 const TABS = [
   { id: 'membres', labelKey: 'admin.tabs.members', icon: Users },
-  { id: 'parametres', labelKey: 'admin.tabs.settings', icon: Settings }
+  { id: 'parametres', labelKey: 'admin.tabs.settings', icon: Settings },
+  { id: 'reseau', labelKey: 'admin.tabs.network', icon: Network }
 ];
 const activeTab = ref('membres');
 
@@ -483,7 +581,7 @@ async function openMemberTransfer(member) {
     ]);
     managedCategories.value = catsData.categories || [];
     existingCatalogUrls.value = [
-      ...(sitesData.sites || []).map((s) => s.url),
+      ...(sitesData.sites || []).map((s) => s.url || s.lan_url).filter(Boolean),
       ...(enginesData.searchEngines || []).map((e) => e.url_template)
     ];
   } catch {
@@ -631,7 +729,65 @@ async function removeLanguage(lang) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Onglet Paramètres : Adresses locales (LAN)
+// ---------------------------------------------------------------------------
+const lanAddressInput = ref('');
+const lanError = ref('');
+const submittingLan = ref(false);
+const currentBrowserHost = typeof window !== 'undefined' ? (window.location.host || '').toLowerCase() : '';
+
+const canSkipCurrentHostButton = computed(() => {
+  if (!currentBrowserHost) return true;
+  return store.localAddresses.some((a) => a.toLowerCase() === currentBrowserHost);
+});
+
+async function saveLocalAddressesList(nextList, successMsg) {
+  lanError.value = '';
+  submittingLan.value = true;
+  try {
+    const res = await api.updateLocalAddresses(nextList);
+    store.localAddresses = Array.isArray(res?.local_addresses) ? res.local_addresses : [];
+    if (successMsg) showToast(successMsg, 'success');
+  } catch (err) {
+    lanError.value = err.message || t('common.saveError');
+  } finally {
+    submittingLan.value = false;
+  }
+}
+
+async function addLocalAddress() {
+  const parts = lanAddressInput.value
+    .split(/[\r\n,;]+/)
+    .map((s) => s.trim().toLowerCase().replace(/\/+$/, ''))
+    .filter(Boolean);
+  if (parts.length === 0) return;
+
+  const merged = [...store.localAddresses];
+  for (const p of parts) {
+    if (!merged.includes(p)) merged.push(p);
+  }
+  await saveLocalAddressesList(merged, t('admin.lan.savedToast'));
+  if (!lanError.value) {
+    lanAddressInput.value = '';
+  }
+}
+
+async function addCurrentBrowserHost() {
+  if (!currentBrowserHost) return;
+  const merged = store.localAddresses.includes(currentBrowserHost)
+    ? store.localAddresses
+    : [...store.localAddresses, currentBrowserHost];
+  await saveLocalAddressesList(merged, t('admin.lan.savedToast'));
+}
+
+async function removeLocalAddress(addr) {
+  const next = store.localAddresses.filter((item) => item !== addr);
+  await saveLocalAddressesList(next, t('admin.lan.savedToast'));
+}
+
 onMounted(() => {
   loadLanguageTags();
+  loadLocalAddresses();
 });
 </script>

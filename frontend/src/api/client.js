@@ -38,6 +38,14 @@ export const api = {
   login: (payload) => request('/api/auth/login', { method: 'POST', body: payload }),
   logout: () => request('/api/auth/logout', { method: 'POST' }),
 
+  // Settings
+  getLocalAddresses: () => request('/api/settings/local-addresses'),
+  updateLocalAddresses: (localAddresses) =>
+    request('/api/settings/local-addresses', {
+      method: 'PUT',
+      body: { local_addresses: localAddresses }
+    }),
+
   // Users
   getUsers: () => request('/api/users'),
   createUser: (payload) => request('/api/users', { method: 'POST', body: payload }),
@@ -105,12 +113,6 @@ export const api = {
     const qs = params.toString();
     return request(`/api/categories/${id}/from-page${qs ? `?${qs}` : ''}`, { method: 'DELETE' });
   },
-
-  // Links
-  createLink: (payload) => request('/api/links', { method: 'POST', body: payload }),
-  updateLink: (id, payload) => request(`/api/links/${id}`, { method: 'PATCH', body: payload }),
-  deleteLink: (id) => request(`/api/links/${id}`, { method: 'DELETE' }),
-  reorderLinks: (items) => request('/api/links/reorder', { method: 'PUT', body: { items } }),
 
   // Catalogue de sites (admin)
   getSites: () => request('/api/sites'),
