@@ -5,6 +5,15 @@ import { i18n, getAppLocale, setAppLocale, detectBrowserLocale } from '../i18n';
 let toastTimer = null;
 const THEME_STORAGE_KEY = 'starbunch_theme';
 const NETWORK_MODE_STORAGE_KEY = 'starbunch_network_mode';
+const SIDEBAR_MANUAL_OPEN_KEY = 'starbunch_sidebar_manual_open';
+
+function readStoredSidebarManualOpen() {
+  try {
+    return localStorage.getItem(SIDEBAR_MANUAL_OPEN_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
 
 function readStoredNetworkMode() {
   try {
@@ -43,7 +52,9 @@ export const DEFAULT_UI_PREFERENCES = {
   control_radius: 12,
   text_scale: 100,
   show_topbar_labels: true,
-  sidebar_mode: 'always',
+  show_topbar_clock: false,
+  topbar_clock_format: '24h',
+  sidebar_mode: 'manual',
   light_bg_color: 'pearl_gray',
   light_card_color: 'pure_white',
   dark_bg_color: 'deep_black',
@@ -121,7 +132,8 @@ function normalizeBgImageScale(value, fallback) {
 
 export function normalizeUiPreferences(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
-  const allowedSidebar = ['always', 'hidden', 'auto'];
+  const allowedSidebar = ['manual', 'hidden', 'auto'];
+  const rawSidebarMode = src.sidebar_mode === 'always' ? 'manual' : src.sidebar_mode;
   return {
     card_radius: normalizeRadius(src.card_radius, DEFAULT_UI_PREFERENCES.card_radius),
     tile_radius: normalizeRadius(src.tile_radius, DEFAULT_UI_PREFERENCES.tile_radius),
@@ -129,8 +141,11 @@ export function normalizeUiPreferences(raw) {
     text_scale: normalizeTextScale(src.text_scale, DEFAULT_UI_PREFERENCES.text_scale),
     show_topbar_labels:
       src.show_topbar_labels === undefined ? DEFAULT_UI_PREFERENCES.show_topbar_labels : Boolean(src.show_topbar_labels),
-    sidebar_mode: allowedSidebar.includes(src.sidebar_mode)
-      ? src.sidebar_mode
+    show_topbar_clock:
+      src.show_topbar_clock === undefined ? DEFAULT_UI_PREFERENCES.show_topbar_clock : Boolean(src.show_topbar_clock),
+    topbar_clock_format: src.topbar_clock_format === '12h' ? '12h' : '24h',
+    sidebar_mode: allowedSidebar.includes(rawSidebarMode)
+      ? rawSidebarMode
       : DEFAULT_UI_PREFERENCES.sidebar_mode,
     light_bg_color: LIGHT_COLOR_MAP[src.light_bg_color]
       ? src.light_bg_color
@@ -186,8 +201,30 @@ export const store = reactive({
   theme: readStoredTheme(),
   language: getAppLocale(),
   uiPreferences: { ...DEFAULT_UI_PREFERENCES },
+  sidebarManualOpen: readStoredSidebarManualOpen(),
+  sidebarHiddenOpen: false,
+  sidebarAutoHovered: false,
   toast: null
 });
+
+export function setSidebarManualOpen(open) {
+  const next = Boolean(open);
+  store.sidebarManualOpen = next;
+  try {
+    localStorage.setItem(SIDEBAR_MANUAL_OPEN_KEY, next ? 'true' : 'false');
+  } catch {
+    // Ignorer les erreurs localStorage
+  }
+}
+
+export function toggleSidebar() {
+  const mode = store.uiPreferences?.sidebar_mode || 'manual';
+  if (mode === 'manual') {
+    setSidebarManualOpen(!store.sidebarManualOpen);
+  } else if (mode === 'hidden') {
+    store.sidebarHiddenOpen = !store.sidebarHiddenOpen;
+  }
+}
 
 export function applyUiPreferences(prefs) {
   const normalized = normalizeUiPreferences(prefs);

@@ -1,18 +1,50 @@
 <template>
   <header class="sticky top-0 z-30 sb-topbar-surface border-b border-slate-200 dark:border-slate-800/80 transition-colors">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Marque -->
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-600 dark:text-sky-400">
-          <Compass class="w-5 h-5" />
+    <div class="w-full pl-[19px] pr-4 sm:pr-6 lg:pr-8 py-3 flex flex-wrap lg:grid lg:grid-cols-[1fr_auto_1fr] items-center justify-between gap-3">
+      <!-- Marque (logo = dépliant barre latérale en mode manuel/masqué) -->
+      <div class="flex items-center gap-3 justify-self-start min-w-0">
+        <button
+          v-if="showSidebarToggle"
+          type="button"
+          class="relative w-9 h-9 rounded-xl border border-transparent hover:bg-sky-500/15 hover:border-sky-500/30 flex items-center justify-center transition-colors shrink-0"
+          :title="isSidebarExpanded ? $t('tabs.sidebar.collapseBar') : $t('tabs.sidebar.expandBar')"
+          @click="toggleSidebar"
+        >
+          <img :src="starbunchLogo" alt="Starbunch" class="w-full h-full rounded-xl object-cover" />
+          <span
+            class="absolute -bottom-1 -right-1.5 w-4 h-4 rounded-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shadow-sm"
+          >
+            <ChevronLeft v-if="isSidebarExpanded" class="w-3 h-3" />
+            <ChevronRight v-else class="w-3 h-3" />
+          </span>
+        </button>
+        <div
+          v-else
+          class="w-9 h-9 rounded-xl border border-transparent hover:bg-sky-500/15 hover:border-sky-500/30 flex items-center justify-center overflow-hidden transition-colors shrink-0"
+        >
+          <img :src="starbunchLogo" alt="Starbunch" class="w-full h-full object-cover" />
         </div>
         <div>
           <h1 class="text-lg font-bold text-slate-900 dark:text-white leading-tight tracking-tight">Starbunch</h1>
         </div>
       </div>
 
+      <!-- Date et heure au centre (masquée sur écran étroit si manque de place) -->
+      <div
+        v-if="showTopbarClock"
+        class="hidden lg:flex flex-col items-center justify-center text-center select-none justify-self-center px-2"
+      >
+        <div class="text-base sm:text-lg font-bold tracking-tight tabular-nums leading-tight text-slate-900 dark:text-white">
+          {{ formattedTime }}
+        </div>
+        <div class="text-[0.7rem] font-medium text-slate-500 dark:text-slate-400 capitalize leading-tight whitespace-nowrap">
+          {{ formattedDate }}
+        </div>
+      </div>
+      <div v-else class="hidden lg:block" />
+
       <!-- Actions -->
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2 justify-self-end">
         <!-- Bouton + Carte (en mode édition) -->
         <button
           v-if="canEditCurrentProfile && store.editMode && store.view === 'home'"
@@ -121,11 +153,12 @@
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   Check,
-  Compass,
+  ChevronLeft,
+  ChevronRight,
   Globe,
   Home,
   Moon,
@@ -142,12 +175,61 @@ import {
   isLanConnection,
   detectedIsLan,
   cycleNetworkMode,
-  toggleTheme
+  toggleTheme,
+  toggleSidebar
 } from '../stores/app';
+import { getAppBcp47 } from '../i18n';
 import LanguageSelector from './LanguageSelector.vue';
+import starbunchLogo from '../../assets/starbunch_logo_128.png';
 
 const { t } = useI18n();
 const showLabels = computed(() => store.uiPreferences?.show_topbar_labels !== false);
+const showTopbarClock = computed(() => Boolean(store.uiPreferences?.show_topbar_clock));
+const sidebarMode = computed(() => store.uiPreferences?.sidebar_mode || 'manual');
+const showSidebarToggle = computed(() => sidebarMode.value === 'manual' || sidebarMode.value === 'hidden');
+const isSidebarExpanded = computed(() => {
+  if (sidebarMode.value === 'manual') return store.sidebarManualOpen;
+  if (sidebarMode.value === 'hidden') return store.sidebarHiddenOpen;
+  return store.sidebarAutoHovered;
+});
+
+const now = ref(new Date());
+let clockTimer = null;
+
+onMounted(() => {
+  clockTimer = setInterval(() => {
+    now.value = new Date();
+  }, 1000);
+});
+
+onUnmounted(() => {
+  if (clockTimer) clearInterval(clockTimer);
+});
+
+const formattedTime = computed(() => {
+  const hour12 = store.uiPreferences?.topbar_clock_format === '12h';
+  try {
+    return new Intl.DateTimeFormat(getAppBcp47(), {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12
+    }).format(now.value);
+  } catch {
+    return now.value.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12 });
+  }
+});
+
+const formattedDate = computed(() => {
+  try {
+    return new Intl.DateTimeFormat(getAppBcp47(), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long'
+    }).format(now.value);
+  } catch {
+    return now.value.toLocaleDateString();
+  }
+});
 
 const networkButtonLabel = computed(() => {
   if (store.networkMode === 'lan') return t('topbar.networkLan');

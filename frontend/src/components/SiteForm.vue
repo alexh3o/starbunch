@@ -172,9 +172,13 @@
       v-model:large-icon-data="form.large_icon_data"
       v-model:large-icon-url="form.large_icon_url"
       v-model:remove-large-icon="form.remove_large_icon"
+      v-model:small-icon-data="form.small_icon_data"
+      v-model:small-icon-url="form.small_icon_url"
+      v-model:remove-small-icon="form.remove_small_icon"
       v-model:screenshot-data="form.screenshot_data"
       v-model:remove-screenshot="form.remove_screenshot"
       :existing-large-icon-url="editingSite?.large_icon_url || null"
+      :existing-small-icon-url="editingSite?.small_icon_url || null"
       :existing-screenshot-url="editingSite?.screenshot_url || null"
       @validation-change="mediaHasError = $event"
     />
@@ -340,6 +344,9 @@ const form = reactive({
   large_icon_data: '',
   large_icon_url: '',
   remove_large_icon: false,
+  small_icon_data: '',
+  small_icon_url: '',
+  remove_small_icon: false,
   screenshot_data: '',
   remove_screenshot: false
 });
@@ -369,6 +376,9 @@ function populateFromSite(site) {
     form.large_icon_data = '';
     form.large_icon_url = '';
     form.remove_large_icon = false;
+    form.small_icon_data = '';
+    form.small_icon_url = '';
+    form.remove_small_icon = false;
     form.screenshot_data = '';
     form.remove_screenshot = false;
     error.value = '';
@@ -393,6 +403,9 @@ function populateFromSite(site) {
   form.large_icon_data = '';
   form.large_icon_url = '';
   form.remove_large_icon = false;
+  form.small_icon_data = '';
+  form.small_icon_url = '';
+  form.remove_small_icon = false;
   form.screenshot_data = '';
   form.remove_screenshot = false;
   error.value = '';
@@ -505,6 +518,9 @@ async function submit() {
     large_icon_data: form.large_icon_data || undefined,
     large_icon_url: form.large_icon_url || undefined,
     remove_large_icon: form.remove_large_icon || undefined,
+    small_icon_data: form.small_icon_data || undefined,
+    small_icon_url: form.small_icon_url || undefined,
+    remove_small_icon: form.remove_small_icon || undefined,
     screenshot_data: form.screenshot_data || undefined,
     remove_screenshot: form.remove_screenshot || undefined
   };

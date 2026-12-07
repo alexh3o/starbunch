@@ -906,9 +906,10 @@ router.post('/:id/import', (req, res) => {
 
   const rawSites = Array.isArray(req.body?.sites) ? req.body.sites : [];
   const importLayout = Boolean(req.body?.import_layout);
+  const replaceUserContent = Boolean(req.body?.replace_user_content);
   const layout = req.body?.layout && typeof req.body.layout === 'object' ? req.body.layout : null;
 
-  if (rawSites.length === 0 && !(importLayout && layout)) {
+  if (rawSites.length === 0 && !(importLayout && layout) && !replaceUserContent) {
     return res.status(400).json({
       error: 'The sites list must contain at least one entry (or a layout to import).'
     });
@@ -945,7 +946,8 @@ router.post('/:id/import', (req, res) => {
     targetUserId: targetId,
     activateForUser: true,
     layout,
-    importLayout
+    importLayout,
+    replaceUserContent
   });
 
   if (result.error) {

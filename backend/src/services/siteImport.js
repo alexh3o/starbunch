@@ -7,9 +7,11 @@ const {
   ensureDefaultTab,
   ALLOWED_THEMES,
   ALLOWED_TILE_SIZES,
-  normalizeUiPreferences
+  normalizeUiPreferences,
+  normalizeUiLanguage
 } = require('../db');
 const { fetchAndCacheFavicon } = require('./favicon');
+const { deleteMediaFile } = require('./media');
 
 function normalizeAndValidateUrl(rawUrl) {
   let trimmed = String(rawUrl || '').trim();
@@ -239,10 +241,12 @@ function fetchFaviconsInBackground(insertedSites, tableName = 'sites') {
   }
 }
 
-function loadExistingSearchEnginesByUrlKey(targetUserId = null) {
-  const rows = targetUserId
-    ? db.prepare('SELECT * FROM search_engines WHERE is_shared = 1 OR owner_user_id = ?').all(targetUserId)
-    : db.prepare('SELECT * FROM search_engines').all();
+function loadExistingSearchEnginesByUrlKey(targetUserId = null, { sharedOnly = false } = {}) {
+  const rows = sharedOnly
+    ? db.prepare('SELECT * FROM search_engines WHERE is_shared = 1').all()
+    : targetUserId
+      ? db.prepare('SELECT * FROM search_engines WHERE is_shared = 1 OR owner_user_id = ?').all(targetUserId)
+      : db.prepare('SELECT * FROM search_engines').all();
 
   const map = new Map();
   for (const row of rows) {
@@ -262,10 +266,12 @@ function loadExistingSearchEnginesByUrlKey(targetUserId = null) {
   return map;
 }
 
-function loadExistingSitesByUrlKey(targetUserId = null) {
-  const siteRows = targetUserId
-    ? db.prepare('SELECT * FROM sites WHERE is_shared = 1 OR owner_user_id = ?').all(targetUserId)
-    : db.prepare('SELECT * FROM sites').all();
+function loadExistingSitesByUrlKey(targetUserId = null, { sharedOnly = false } = {}) {
+  const siteRows = sharedOnly
+    ? db.prepare('SELECT * FROM sites WHERE is_shared = 1').all()
+    : targetUserId
+      ? db.prepare('SELECT * FROM sites WHERE is_shared = 1 OR owner_user_id = ?').all(targetUserId)
+      : db.prepare('SELECT * FROM sites').all();
 
   const catRows = db.prepare(`
     SELECT sc.site_id, sc.is_primary, c.name
@@ -317,6 +323,20 @@ function loadExistingSitesByUrlKey(targetUserId = null) {
   return map;
 }
 
+const ALLOWED_HEIGHT_MODES = ['normal', 'large', 'auto'];
+
+function normalizeHeightMode(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const str = String(value).trim().toLowerCase();
+  return ALLOWED_HEIGHT_MODES.includes(str) ? str : null;
+}
+
+function normalizeTileMaxItems(value) {
+  if (value === undefined || value === null || value === '') return null;
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 1 && n <= 50 ? n : null;
+}
+
 /**
  * Remplace entièrement la mise en page d'un membre (onglets, cartes, éléments, widgets,
  * boîtes de recherche et paramètres d'affichage) à partir d'un objet layout exporté.
@@ -333,6 +353,13 @@ function replaceMemberLayout(targetUserId, layout, { urlToSiteId, urlToEngineId 
     if (d.theme !== undefined && ALLOWED_THEMES.includes(String(d.theme).toLowerCase())) {
       updates.push('theme = ?');
       params.push(String(d.theme).toLowerCase());
+    }
+    if (d.language !== undefined) {
+      const normalizedLang = normalizeUiLanguage(d.language);
+      if (normalizedLang) {
+        updates.push('language = ?');
+        params.push(normalizedLang);
+      }
     }
     if (d.ui_preferences && typeof d.ui_preferences === 'object') {
       updates.push('ui_preferences = ?');
@@ -377,12 +404,12 @@ function replaceMemberLayout(targetUserId, layout, { urlToSiteId, urlToEngineId 
 
   const insertTabStmt = db.prepare('INSERT INTO user_tabs (user_id, name, icon, position) VALUES (?, ?, ?, ?)');
   const insertCardPrefStmt = db.prepare(`
-    INSERT OR REPLACE INTO user_card_preferences (user_id, card_type, card_id, tab_id, col_span, tile_size, position, minimal_mode)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT OR REPLACE INTO user_card_preferences (user_id, card_type, card_id, tab_id, col_span, tile_size, position, minimal_mode, height_mode)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const insertTilePrefStmt = db.prepare(`
-    INSERT OR REPLACE INTO user_tile_preferences (user_id, item_type, item_id, category_id, tile_size)
-    VALUES (?, ?, ?, ?, ?)
+    INSERT OR REPLACE INTO user_tile_preferences (user_id, item_type, item_id, category_id, tile_size, height_mode, max_items)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
   `);
   const addCatToTabStmt = db.prepare(`
     INSERT OR IGNORE INTO user_added_categories (user_id, category_id, tab_id, position)
@@ -444,6 +471,7 @@ function replaceMemberLayout(targetUserId, layout, { urlToSiteId, urlToEngineId 
       const cardTileSize = ALLOWED_TILE_SIZES.includes(card?.tile_size) ? card.tile_size : null;
       const cardPos = card?.position !== null && card?.position !== undefined ? Number(card.position) : cardIdx;
       const minimalMode = card?.minimal_mode ? 1 : 0;
+      const cardHeightMode = normalizeHeightMode(card?.height_mode);
 
       if (cardType === 'category') {
         const catName = validateCategoryName(card?.name);
@@ -474,7 +502,7 @@ function replaceMemberLayout(targetUserId, layout, { urlToSiteId, urlToEngineId 
         }
 
         categoryNameToId.set(catName.toLowerCase(), categoryId);
-        insertCardPrefStmt.run(targetUserId, 'category', categoryId, tabId, colSpan, cardTileSize, cardPos, minimalMode);
+        insertCardPrefStmt.run(targetUserId, 'category', categoryId, tabId, colSpan, cardTileSize, cardPos, minimalMode, cardHeightMode);
 
         const items = Array.isArray(card?.items) ? card.items : [];
         items.forEach((item, itemIdx) => {
@@ -495,14 +523,17 @@ function replaceMemberLayout(targetUserId, layout, { urlToSiteId, urlToEngineId 
             const itemPos = Number.isInteger(Number(item?.position)) ? Number(item.position) : itemIdx;
             insertCategoryTabStmt.run(targetUserId, linkedTabId, categoryId, itemPos);
 
-            const tileSize = ALLOWED_TILE_SIZES.includes(item?.tile_size) ? item.tile_size : null;
-            if (tileSize && tileSize !== 'normal') {
-              insertTilePrefStmt.run(targetUserId, 'tab', linkedTabId, categoryId, tileSize);
+            const tileSize = ALLOWED_TILE_SIZES.includes(item?.tile_size) ? item.tile_size : 'normal';
+            const tileHeightMode = normalizeHeightMode(item?.height_mode);
+            const tileMaxItems = normalizeTileMaxItems(item?.max_items);
+            if (tileSize !== 'normal' || tileHeightMode || tileMaxItems !== null) {
+              insertTilePrefStmt.run(targetUserId, 'tab', linkedTabId, categoryId, tileSize, tileHeightMode, tileMaxItems);
             }
             return;
           }
 
-          const normUrl = normalizeAndValidateUrl(item?.url) || item?.url;
+          const rawItemUrl = item?.url || item?.lan_url || '';
+          const normUrl = normalizeAndValidateUrl(rawItemUrl) || rawItemUrl;
           if (!normUrl) return;
           const siteId = urlToSiteId.get(normalizeUrlKey(normUrl));
           if (!siteId) return;
@@ -510,13 +541,16 @@ function replaceMemberLayout(targetUserId, layout, { urlToSiteId, urlToEngineId 
           const itemPos = Number.isInteger(Number(item?.position)) ? Number(item.position) : itemIdx;
           insertUserSiteStmt.run(targetUserId, siteId, categoryId, itemPos);
 
-          const tileSize = ALLOWED_TILE_SIZES.includes(item?.tile_size) ? item.tile_size : null;
-          if (tileSize && tileSize !== 'normal') {
-            insertTilePrefStmt.run(targetUserId, 'site', siteId, categoryId, tileSize);
+          const tileSize = ALLOWED_TILE_SIZES.includes(item?.tile_size) ? item.tile_size : 'normal';
+          const tileHeightMode = normalizeHeightMode(item?.height_mode);
+          const tileMaxItems = normalizeTileMaxItems(item?.max_items);
+          if (tileSize !== 'normal' || tileHeightMode || tileMaxItems !== null) {
+            insertTilePrefStmt.run(targetUserId, 'site', siteId, categoryId, tileSize, tileHeightMode, tileMaxItems);
           }
         });
       } else if (cardType === 'rss') {
-        const normUrl = normalizeAndValidateUrl(card?.url) || card?.url;
+        const rawRssUrl = card?.url || card?.lan_url || '';
+        const normUrl = normalizeAndValidateUrl(rawRssUrl) || rawRssUrl;
         if (!normUrl) return;
         const siteId = urlToSiteId.get(normalizeUrlKey(normUrl));
         if (!siteId) return;
@@ -524,7 +558,7 @@ function replaceMemberLayout(targetUserId, layout, { urlToSiteId, urlToEngineId 
         const maxItems = Math.min(50, Math.max(1, Number(card?.max_items) || 15));
         const rssCardId = Number(insertRssStmt.run(targetUserId, siteId, tabId, rssPos, maxItems).lastInsertRowid);
         rssPos += 1;
-        insertCardPrefStmt.run(targetUserId, 'rss', rssCardId, tabId, colSpan, cardTileSize, cardPos, minimalMode);
+        insertCardPrefStmt.run(targetUserId, 'rss', rssCardId, tabId, colSpan, cardTileSize, cardPos, minimalMode, cardHeightMode);
       } else if (cardType === 'search_box') {
         const rawTpl = String(card?.url_template || card?.url || '').trim();
         if (!rawTpl) return;
@@ -533,7 +567,7 @@ function replaceMemberLayout(targetUserId, layout, { urlToSiteId, urlToEngineId 
 
         const boxId = Number(insertSearchBoxStmt.run(targetUserId, engineId, tabId, searchPos).lastInsertRowid);
         searchPos += 1;
-        insertCardPrefStmt.run(targetUserId, 'search_box', boxId, tabId, colSpan, cardTileSize, cardPos, minimalMode);
+        insertCardPrefStmt.run(targetUserId, 'search_box', boxId, tabId, colSpan, cardTileSize, cardPos, minimalMode, cardHeightMode);
       } else if (cardType === 'widget') {
         const widgetType = card?.widget_type === 'weather' ? 'weather' : card?.widget_type === 'clock' ? 'clock' : null;
         if (!widgetType) return;
@@ -541,7 +575,7 @@ function replaceMemberLayout(targetUserId, layout, { urlToSiteId, urlToEngineId 
         const configStr = JSON.stringify(card?.config && typeof card.config === 'object' ? card.config : {});
         const widgetId = Number(insertWidgetStmt.run(targetUserId, widgetType, title, configStr, widgetPos, tabId).lastInsertRowid);
         widgetPos += 1;
-        insertCardPrefStmt.run(targetUserId, 'widget', widgetId, tabId, colSpan, cardTileSize, cardPos, minimalMode);
+        insertCardPrefStmt.run(targetUserId, 'widget', widgetId, tabId, colSpan, cardTileSize, cardPos, minimalMode, cardHeightMode);
       }
     });
   });
@@ -561,6 +595,37 @@ function replaceMemberLayout(targetUserId, layout, { urlToSiteId, urlToEngineId 
   }
 }
 
+function clearUserNonSharedContent(targetUserId) {
+  const privateSites = db
+    .prepare('SELECT id, large_icon_file, small_icon_file, screenshot_file FROM sites WHERE owner_user_id = ? AND is_shared = 0')
+    .all(targetUserId);
+
+  const mediaToDelete = [];
+  const delTilePrefBySiteStmt = db.prepare("DELETE FROM user_tile_preferences WHERE item_type = 'site' AND item_id = ?");
+  for (const s of privateSites) {
+    if (s.large_icon_file) mediaToDelete.push(['icon', s.large_icon_file]);
+    if (s.small_icon_file) mediaToDelete.push(['icon', s.small_icon_file]);
+    if (s.screenshot_file) mediaToDelete.push(['screenshot', s.screenshot_file]);
+    delTilePrefBySiteStmt.run(s.id);
+  }
+
+  db.prepare('DELETE FROM user_card_preferences WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM user_tile_preferences WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM user_hidden_categories WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM user_added_categories WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM user_category_tabs WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM user_sites WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM user_rss_cards WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM user_search_boxes WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM user_widgets WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM categories WHERE user_id = ? AND is_shared = 0').run(targetUserId);
+  db.prepare('DELETE FROM user_tabs WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM search_engines WHERE owner_user_id = ? AND is_shared = 0').run(targetUserId);
+  db.prepare('DELETE FROM sites WHERE owner_user_id = ? AND is_shared = 0').run(targetUserId);
+
+  return mediaToDelete;
+}
+
 /**
  * Importe un lot de sites/flux RSS/moteurs de recherche avec dédoublonnage par URL et fusion de conflits.
  */
@@ -573,10 +638,12 @@ function importSitesBatch({
   targetUserId = null,
   activateForUser = false,
   layout = null,
-  importLayout = false
+  importLayout = false,
+  replaceUserContent = false
 }) {
-  const existingMap = loadExistingSitesByUrlKey(targetUserId);
-  const existingEnginesMap = loadExistingSearchEnginesByUrlKey(targetUserId);
+  const shouldReplaceUser = Boolean(replaceUserContent && targetUserId);
+  const existingMap = loadExistingSitesByUrlKey(targetUserId, { sharedOnly: shouldReplaceUser });
+  const existingEnginesMap = loadExistingSearchEnginesByUrlKey(targetUserId, { sharedOnly: shouldReplaceUser });
   const seenInBatch = new Map(); // urlKey -> parsed/merged site item
   const seenEnginesInBatch = new Map(); // urlKey -> parsed/merged search engine item
   const errors = [];
@@ -693,7 +760,7 @@ function importSitesBatch({
       primary_category: item.primary_category
     });
     if (catResolution.error) {
-      errors.push({ index, name, url: normalizedUrl, error: catResolution.error });
+      errors.push({ index, name, url: effectiveDisplayUrl, error: catResolution.error });
       return;
     }
 
@@ -706,19 +773,19 @@ function importSitesBatch({
           : defaultMinAge;
 
     if (Number.isNaN(minAge)) {
-      errors.push({ index, name, url: normalizedUrl, error: 'Invalid minimum age (integer between 0 and 99).' });
+      errors.push({ index, name, url: effectiveDisplayUrl, error: 'Invalid minimum age (integer between 0 and 99).' });
       return;
     }
 
     const languages = parseLanguages(item.languages ?? item.langues ?? item.lang ?? []);
     if (languages === null) {
-      errors.push({ index, name, url: normalizedUrl, error: 'Invalid languages.' });
+      errors.push({ index, name, url: effectiveDisplayUrl, error: 'Invalid languages.' });
       return;
     }
 
     const description = parseDescription(item.description ?? '');
     if (description === null) {
-      errors.push({ index, name, url: normalizedUrl, error: 'Description is too long.' });
+      errors.push({ index, name, url: effectiveDisplayUrl, error: 'Description is too long.' });
       return;
     }
 
@@ -822,7 +889,16 @@ function importSitesBatch({
     WHERE id = ?
   `);
 
+  let mediaFilesToDelete = [];
+
   const runTx = db.transaction(() => {
+    if (shouldReplaceUser) {
+      mediaFilesToDelete = clearUserNonSharedContent(targetUserId);
+      if (!(importLayout && layout)) {
+        ensureDefaultTab(targetUserId);
+      }
+    }
+
     for (const incoming of batchItems) {
       const urlKey = normalizeUrlKey(incoming.url || incoming.lanUrl);
       const existing = existingMap.get(urlKey);
@@ -1023,6 +1099,10 @@ function importSitesBatch({
   });
 
   runTx();
+
+  for (const [type, file] of mediaFilesToDelete) {
+    deleteMediaFile(type, file);
+  }
 
   const needFavicon = [
     ...inserted,
@@ -1253,7 +1333,7 @@ function exportMemberSitesJson(userRow) {
   );
   const tilePrefByKey = new Map(
     db.prepare('SELECT * FROM user_tile_preferences WHERE user_id = ?').all(userId)
-      .map((p) => [`${p.item_type}:${p.category_id}:${p.item_id}`, p.tile_size])
+      .map((p) => [`${p.item_type}:${p.category_id}:${p.item_id}`, p])
   );
 
   const layoutTabs = fullTabs.map((tab) => {
@@ -1273,7 +1353,7 @@ function exportMemberSitesJson(userRow) {
       const items = [];
 
       const catSites = db.prepare(`
-        SELECT us.site_id, us.position, s.url
+        SELECT us.site_id, us.position, s.url, s.lan_url
         FROM user_sites us
         JOIN sites s ON s.id = us.site_id
         WHERE us.user_id = ? AND us.category_id = ?
@@ -1282,10 +1362,14 @@ function exportMemberSitesJson(userRow) {
       `).all(userId, cat.id, userId);
 
       for (const s of catSites) {
+        const tp = tilePrefByKey.get(`site:${cat.id}:${s.site_id}`);
         items.push({
           item_type: 'site',
-          url: s.url,
-          tile_size: tilePrefByKey.get(`site:${cat.id}:${s.site_id}`) || 'normal',
+          url: s.url || null,
+          lan_url: s.lan_url || null,
+          tile_size: tp?.tile_size || 'normal',
+          height_mode: tp?.height_mode || null,
+          max_items: tp?.max_items ?? null,
           position: Number(s.position) || 0
         });
       }
@@ -1298,11 +1382,14 @@ function exportMemberSitesJson(userRow) {
         ORDER BY uct.position ASC, t.position ASC, t.id ASC
       `).all(userId, cat.id);
       for (const t of catTabs) {
+        const tp = tilePrefByKey.get(`tab:${cat.id}:${t.tab_id}`);
         items.push({
           item_type: 'tab',
           tab_name: t.tab_name,
           tab_index: tabIndexById.has(t.tab_id) ? tabIndexById.get(t.tab_id) : null,
-          tile_size: tilePrefByKey.get(`tab:${cat.id}:${t.tab_id}`) || 'normal',
+          tile_size: tp?.tile_size || 'normal',
+          height_mode: tp?.height_mode || null,
+          max_items: tp?.max_items ?? null,
           position: Number(t.position) || 0
         });
       }
@@ -1318,6 +1405,7 @@ function exportMemberSitesJson(userRow) {
         min_age: cat.min_age ?? null,
         col_span: pref?.col_span || 1,
         tile_size: pref?.tile_size || null,
+        height_mode: pref?.height_mode || null,
         position: pref?.position ?? null,
         minimal_mode: Boolean(pref?.minimal_mode),
         items
@@ -1326,7 +1414,7 @@ function exportMemberSitesJson(userRow) {
 
     // Cartes RSS de l'onglet
     const tabRss = db.prepare(`
-      SELECT urc.id, urc.max_items, urc.position, s.url
+      SELECT urc.id, urc.max_items, urc.position, s.url, s.lan_url
       FROM user_rss_cards urc
       JOIN sites s ON s.id = urc.site_id
       WHERE urc.user_id = ? AND urc.tab_id = ? AND s.is_rss = 1
@@ -1336,9 +1424,12 @@ function exportMemberSitesJson(userRow) {
       const pref = cardPrefByKey.get(`${tab.id}:rss:${r.id}`);
       cards.push({
         card_type: 'rss',
-        url: r.url,
+        url: r.url || null,
+        lan_url: r.lan_url || null,
         max_items: Number(r.max_items) || 15,
         col_span: pref?.col_span || 1,
+        tile_size: pref?.tile_size || null,
+        height_mode: pref?.height_mode || null,
         position: pref?.position ?? null,
         minimal_mode: Boolean(pref?.minimal_mode)
       });
@@ -1358,6 +1449,8 @@ function exportMemberSitesJson(userRow) {
         card_type: 'search_box',
         url_template: sb.url_template,
         col_span: pref?.col_span || 1,
+        tile_size: pref?.tile_size || null,
+        height_mode: pref?.height_mode || null,
         position: pref?.position ?? null,
         minimal_mode: Boolean(pref?.minimal_mode)
       });
@@ -1381,6 +1474,8 @@ function exportMemberSitesJson(userRow) {
         title: w.title || '',
         config: parsedConfig,
         col_span: pref?.col_span || 1,
+        tile_size: pref?.tile_size || null,
+        height_mode: pref?.height_mode || null,
         position: pref?.position ?? null,
         minimal_mode: Boolean(pref?.minimal_mode)
       });
@@ -1419,6 +1514,7 @@ function exportMemberSitesJson(userRow) {
     layout: {
       display: {
         theme: userRow.theme === 'light' ? 'light' : 'dark',
+        language: normalizeUiLanguage(userRow.language) || 'en',
         ui_preferences: normalizeUiPreferences(userRow.ui_preferences),
         widgets_enabled: Boolean(userRow.widgets_enabled),
         weather_enabled: Boolean(userRow.weather_enabled),

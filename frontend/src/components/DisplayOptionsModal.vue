@@ -525,7 +525,7 @@
                 <!-- Mini-schéma de layout -->
                 <div class="w-full h-12 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-1 flex gap-1 overflow-hidden">
                   <div
-                    v-if="opt.value === 'always'"
+                    v-if="opt.value === 'manual'"
                     class="w-3.5 h-full rounded-sm shrink-0"
                     :class="draft.sidebar_mode === opt.value ? 'bg-sky-500/60' : 'bg-slate-300 dark:bg-slate-700'"
                   />
@@ -547,7 +547,7 @@
             </div>
           </div>
 
-          <!-- Libellés de la barre du haut (Toggle switch) -->
+          <!-- Barre du haut (Toggle switches) -->
           <div class="space-y-2.5">
             <div class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               {{ $t('display.topBar') }}
@@ -577,6 +577,60 @@
                 />
               </span>
             </button>
+
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800/80 transition-colors">
+              <button
+                type="button"
+                role="switch"
+                :aria-checked="draft.show_topbar_clock"
+                class="w-full flex items-center justify-between gap-3 p-3.5 text-left"
+                @click="draft.show_topbar_clock = !draft.show_topbar_clock"
+              >
+                <div>
+                  <div class="text-xs font-medium text-slate-900 dark:text-white">
+                    {{ $t('display.showTopbarClock') }}
+                  </div>
+                  <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400 mt-0.5">
+                    {{ $t('display.showTopbarClockHint') }}
+                  </div>
+                </div>
+                <span
+                  class="relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200"
+                  :class="draft.show_topbar_clock ? 'bg-sky-500' : 'bg-slate-300 dark:bg-slate-700'"
+                >
+                  <span
+                    class="pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform transition-transform duration-200"
+                    :class="draft.show_topbar_clock ? 'translate-x-5' : 'translate-x-0'"
+                  />
+                </span>
+              </button>
+
+              <div
+                class="px-3.5 pb-3.5 pt-2.5 border-t border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between gap-3"
+                :class="{ 'opacity-50 pointer-events-none': !draft.show_topbar_clock }"
+              >
+                <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
+                  {{ $t('display.topbarClockFormat') }}
+                </span>
+                <div class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                  <button
+                    v-for="fmt in ['24h', '12h']"
+                    :key="fmt"
+                    type="button"
+                    :disabled="!draft.show_topbar_clock"
+                    class="px-3 py-1 rounded-md text-xs font-medium transition-colors"
+                    :class="
+                      draft.topbar_clock_format === fmt
+                        ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 border border-transparent'
+                    "
+                    @click="draft.topbar_clock_format = fmt"
+                  >
+                    {{ fmt }}
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- Zoom des tuiles au survol -->
@@ -697,7 +751,7 @@ const TABS = [
 ];
 
 const SIDEBAR_MODES = [
-  { value: 'always', labelKey: 'display.sidebarModes.alwaysLabel', titleKey: 'display.sidebarModes.alwaysTitle' },
+  { value: 'manual', labelKey: 'display.sidebarModes.manualLabel', titleKey: 'display.sidebarModes.manualTitle' },
   { value: 'auto', labelKey: 'display.sidebarModes.autoLabel', titleKey: 'display.sidebarModes.autoTitle' },
   { value: 'hidden', labelKey: 'display.sidebarModes.hiddenLabel', titleKey: 'display.sidebarModes.hiddenTitle' }
 ];
@@ -928,6 +982,8 @@ function resetToDefaults() {
   applyPreset(DEFAULT_UI_PREFERENCES);
   draft.text_scale = DEFAULT_UI_PREFERENCES.text_scale;
   draft.show_topbar_labels = DEFAULT_UI_PREFERENCES.show_topbar_labels;
+  draft.show_topbar_clock = DEFAULT_UI_PREFERENCES.show_topbar_clock;
+  draft.topbar_clock_format = DEFAULT_UI_PREFERENCES.topbar_clock_format;
   draft.sidebar_mode = DEFAULT_UI_PREFERENCES.sidebar_mode;
   draft.light_bg_color = DEFAULT_UI_PREFERENCES.light_bg_color;
   draft.light_card_color = DEFAULT_UI_PREFERENCES.light_card_color;

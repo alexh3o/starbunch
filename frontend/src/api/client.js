@@ -45,6 +45,40 @@ export const api = {
       method: 'PUT',
       body: { local_addresses: localAddresses }
     }),
+  exportGlobalBackup: async () => {
+    const response = await fetch('/api/settings/backup/export', { credentials: 'same-origin' });
+    if (!response.ok) {
+      let data = null;
+      try {
+        data = await response.json();
+      } catch {
+        data = null;
+      }
+      throw new Error(data?.error || i18n.global.t('errors.serverStatus', { status: response.status }));
+    }
+    const disposition = response.headers.get('content-disposition') || '';
+    const match = disposition.match(/filename="([^"]+)"/i);
+    const filename = match ? match[1] : `starbunch-backup-${new Date().toISOString().slice(0, 10)}.zip`;
+    const blob = await response.blob();
+    return { blob, filename };
+  },
+  importGlobalBackup: async (file) => {
+    const buffer = await file.arrayBuffer();
+    const response = await fetch('/api/settings/backup/import', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/zip'
+      },
+      body: buffer
+    });
+    const contentType = response.headers.get('content-type') || '';
+    const data = contentType.includes('application/json') ? await response.json() : null;
+    if (!response.ok) {
+      throw new Error(data?.error || i18n.global.t('errors.serverStatus', { status: response.status }));
+    }
+    return data;
+  },
 
   // Users
   getUsers: () => request('/api/users'),

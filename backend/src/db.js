@@ -187,6 +187,9 @@ for (const table of ['sites', 'links']) {
   if (!columnExists(table, 'large_icon_file')) {
     db.exec(`ALTER TABLE ${table} ADD COLUMN large_icon_file TEXT DEFAULT NULL`);
   }
+  if (!columnExists(table, 'small_icon_file')) {
+    db.exec(`ALTER TABLE ${table} ADD COLUMN small_icon_file TEXT DEFAULT NULL`);
+  }
   if (!columnExists(table, 'screenshot_file')) {
     db.exec(`ALTER TABLE ${table} ADD COLUMN screenshot_file TEXT DEFAULT NULL`);
   }
@@ -792,7 +795,7 @@ function parseMinAge(value) {
 
 const ALLOWED_THEMES = ['dark', 'light'];
 const ALLOWED_TILE_SIZES = ['mini', 'small', 'normal', 'large', 'xlarge'];
-const ALLOWED_SIDEBAR_MODES = ['always', 'hidden', 'auto'];
+const ALLOWED_SIDEBAR_MODES = ['manual', 'hidden', 'auto'];
 const ALLOWED_TILE_HOVER_SCALES = ['none', 'light', 'normal'];
 const ALLOWED_LIGHT_THEME_COLORS = [
   'pure_white',
@@ -816,7 +819,9 @@ const DEFAULT_UI_PREFERENCES = {
   control_radius: 12,
   text_scale: 100,
   show_topbar_labels: true,
-  sidebar_mode: 'always',
+  show_topbar_clock: false,
+  topbar_clock_format: '24h',
+  sidebar_mode: 'manual',
   light_bg_color: 'pearl_gray',
   light_card_color: 'pure_white',
   dark_bg_color: 'deep_black',
@@ -900,6 +905,7 @@ function normalizeUiPreferences(raw) {
       obj = {};
     }
   }
+  const rawSidebarMode = obj.sidebar_mode === 'always' ? 'manual' : obj.sidebar_mode;
   return {
     card_radius: normalizeRadius(obj.card_radius, DEFAULT_UI_PREFERENCES.card_radius),
     tile_radius: normalizeRadius(obj.tile_radius, DEFAULT_UI_PREFERENCES.tile_radius),
@@ -907,8 +913,11 @@ function normalizeUiPreferences(raw) {
     text_scale: normalizeTextScale(obj.text_scale, DEFAULT_UI_PREFERENCES.text_scale),
     show_topbar_labels:
       obj.show_topbar_labels === undefined ? DEFAULT_UI_PREFERENCES.show_topbar_labels : Boolean(obj.show_topbar_labels),
-    sidebar_mode: ALLOWED_SIDEBAR_MODES.includes(obj.sidebar_mode)
-      ? obj.sidebar_mode
+    show_topbar_clock:
+      obj.show_topbar_clock === undefined ? DEFAULT_UI_PREFERENCES.show_topbar_clock : Boolean(obj.show_topbar_clock),
+    topbar_clock_format: obj.topbar_clock_format === '12h' ? '12h' : '24h',
+    sidebar_mode: ALLOWED_SIDEBAR_MODES.includes(rawSidebarMode)
+      ? rawSidebarMode
       : DEFAULT_UI_PREFERENCES.sidebar_mode,
     light_bg_color: ALLOWED_LIGHT_THEME_COLORS.includes(obj.light_bg_color)
       ? obj.light_bg_color
@@ -1087,6 +1096,7 @@ function serializeSite(row, categoryMinAge = null, extra = {}) {
     lan_url: row.lan_url || null,
     favicon_url: row.favicon_file ? `/api/favicons/${row.favicon_file}` : null,
     large_icon_url: row.large_icon_file ? `/api/media/icons/${row.large_icon_file}` : null,
+    small_icon_url: row.small_icon_file ? `/api/media/icons/${row.small_icon_file}` : null,
     screenshot_url: row.screenshot_file ? `/api/media/screenshots/${row.screenshot_file}` : null,
     languages: safeJsonParseArray(row.languages),
     description: row.description || '',

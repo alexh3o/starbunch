@@ -11,7 +11,7 @@ const {
 } = require('../db');
 const { requireAuth, requireAdmin, canEditTargetUser } = require('../middleware/auth');
 const { fetchAndCacheFavicon } = require('../services/favicon');
-const { saveLargeIcon, saveScreenshotFromDataUrl, deleteMediaFile } = require('../services/media');
+const { saveLargeIcon, saveSmallIcon, saveScreenshotFromDataUrl, deleteMediaFile } = require('../services/media');
 const {
   normalizeAndValidateUrl,
   findOrCreateSharedCategory,
@@ -19,6 +19,32 @@ const {
   resolveSiteCategoriesInput,
   importSitesBatch
 } = require('../services/siteImport');
+
+async function resolveSiteIconUpload(body, prefix, saveFn) {
+  if (body?.[`${prefix}_data`]) {
+    return saveFn({ dataUrl: body[`${prefix}_data`] });
+  }
+  if (body?.[`${prefix}_url`]) {
+    return saveFn({ url: body[`${prefix}_url`] });
+  }
+  return null;
+}
+
+async function applySiteIconPatch(body, prefix, column, existingFile, saveFn, updates, params, filesToDeleteAfterCommit) {
+  if (body?.[`${prefix}_data`] || body?.[`${prefix}_url`]) {
+    const newFile = await resolveSiteIconUpload(body, prefix, saveFn);
+    updates.push(`${column} = ?`);
+    params.push(newFile);
+    if (existingFile) filesToDeleteAfterCommit.push(['icon', existingFile]);
+    return newFile;
+  }
+  if (body?.[`remove_${prefix}`]) {
+    updates.push(`${column} = ?`);
+    params.push(null);
+    if (existingFile) filesToDeleteAfterCommit.push(['icon', existingFile]);
+  }
+  return undefined;
+}
 
 const router = express.Router();
 
@@ -588,20 +614,19 @@ router.post('/', async (req, res) => {
   }
 
   let largeIconFile = null;
+  let smallIconFile = null;
   let screenshotFile = null;
 
   try {
-    if (req.body?.large_icon_data) {
-      largeIconFile = await saveLargeIcon({ dataUrl: req.body.large_icon_data });
-    } else if (req.body?.large_icon_url) {
-      largeIconFile = await saveLargeIcon({ url: req.body.large_icon_url });
-    }
+    largeIconFile = await resolveSiteIconUpload(req.body, 'large_icon', saveLargeIcon);
+    smallIconFile = await resolveSiteIconUpload(req.body, 'small_icon', saveSmallIcon);
 
     if (req.body?.screenshot_data) {
       screenshotFile = saveScreenshotFromDataUrl(req.body.screenshot_data);
     }
   } catch (err) {
     deleteMediaFile('icon', largeIconFile);
+    deleteMediaFile('icon', smallIconFile);
     deleteMediaFile('screenshot', screenshotFile);
     return res.status(err.status || 400).json({ error: err.message });
   }
@@ -617,8 +642,8 @@ router.post('/', async (req, res) => {
         : null;
 
       const info = db.prepare(`
-        INSERT INTO sites (category_id, name, url, lan_url, min_age, favicon_file, languages, description, large_icon_file, screenshot_file, is_shared, is_rss, owner_user_id)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO sites (category_id, name, url, lan_url, min_age, favicon_file, languages, description, large_icon_file, small_icon_file, screenshot_file, is_shared, is_rss, owner_user_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         primaryCat ? primaryCat.id : null,
         name,
@@ -629,6 +654,7 @@ router.post('/', async (req, res) => {
         JSON.stringify(languages || []),
         description || '',
         largeIconFile,
+        smallIconFile,
         screenshotFile,
         isShared ? 1 : 0,
         isRss ? 1 : 0,
@@ -659,6 +685,7 @@ router.post('/', async (req, res) => {
     return res.status(201).json({ site: loadAdminSite(siteId) });
   } catch (err) {
     deleteMediaFile('icon', largeIconFile);
+    deleteMediaFile('icon', smallIconFile);
     deleteMediaFile('screenshot', screenshotFile);
     throw err;
   }
@@ -1081,25 +1108,19 @@ router.patch('/:id', async (req, res) => {
   }
 
   let newLargeIconFile;
+  let newSmallIconFile;
   let newScreenshotFile;
   const filesToDeleteAfterCommit = [];
 
   try {
-    if (req.body.large_icon_data) {
-      newLargeIconFile = await saveLargeIcon({ dataUrl: req.body.large_icon_data });
-      updates.push('large_icon_file = ?');
-      params.push(newLargeIconFile);
-      if (existing.large_icon_file) filesToDeleteAfterCommit.push(['icon', existing.large_icon_file]);
-    } else if (req.body.large_icon_url) {
-      newLargeIconFile = await saveLargeIcon({ url: req.body.large_icon_url });
-      updates.push('large_icon_file = ?');
-      params.push(newLargeIconFile);
-      if (existing.large_icon_file) filesToDeleteAfterCommit.push(['icon', existing.large_icon_file]);
-    } else if (req.body.remove_large_icon) {
-      updates.push('large_icon_file = ?');
-      params.push(null);
-      if (existing.large_icon_file) filesToDeleteAfterCommit.push(['icon', existing.large_icon_file]);
-    }
+    newLargeIconFile = await applySiteIconPatch(
+      req.body, 'large_icon', 'large_icon_file', existing.large_icon_file,
+      saveLargeIcon, updates, params, filesToDeleteAfterCommit
+    );
+    newSmallIconFile = await applySiteIconPatch(
+      req.body, 'small_icon', 'small_icon_file', existing.small_icon_file,
+      saveSmallIcon, updates, params, filesToDeleteAfterCommit
+    );
 
     if (req.body.screenshot_data) {
       newScreenshotFile = saveScreenshotFromDataUrl(req.body.screenshot_data);
@@ -1113,6 +1134,7 @@ router.patch('/:id', async (req, res) => {
     }
   } catch (err) {
     deleteMediaFile('icon', newLargeIconFile);
+    deleteMediaFile('icon', newSmallIconFile);
     deleteMediaFile('screenshot', newScreenshotFile);
     return res.status(err.status || 400).json({ error: err.message });
   }
@@ -1176,6 +1198,7 @@ router.patch('/:id', async (req, res) => {
     }
   } catch (err) {
     deleteMediaFile('icon', newLargeIconFile);
+    deleteMediaFile('icon', newSmallIconFile);
     deleteMediaFile('screenshot', newScreenshotFile);
     throw err;
   }
@@ -1186,7 +1209,7 @@ router.patch('/:id', async (req, res) => {
 // DELETE /api/sites/:id - Supprimer un site (retiré aussi des sélections des utilisateurs)
 router.delete('/:id', (req, res) => {
   const siteId = Number(req.params.id);
-  const existing = db.prepare('SELECT id, is_shared, owner_user_id, large_icon_file, screenshot_file FROM sites WHERE id = ?').get(siteId);
+  const existing = db.prepare('SELECT id, is_shared, owner_user_id, large_icon_file, small_icon_file, screenshot_file FROM sites WHERE id = ?').get(siteId);
   if (!existing) {
     return res.status(404).json({ error: 'Site not found.' });
   }
@@ -1203,6 +1226,7 @@ router.delete('/:id', (req, res) => {
   })();
 
   deleteMediaFile('icon', existing.large_icon_file);
+  deleteMediaFile('icon', existing.small_icon_file);
   deleteMediaFile('screenshot', existing.screenshot_file);
 
   return res.json({ ok: true });

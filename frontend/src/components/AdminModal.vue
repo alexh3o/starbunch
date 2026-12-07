@@ -42,8 +42,85 @@
 
       <!-- Contenu scrollable -->
       <div class="p-6 overflow-y-auto space-y-6">
+        <!-- Onglet Général -->
+        <template v-if="activeTab === 'general'">
+          <div class="space-y-4">
+            <div>
+              <h4 class="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                {{ $t('admin.backup.title') }}
+              </h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                {{ $t('admin.backup.subtitle') }}
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Export global -->
+              <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-4">
+                <div class="space-y-1.5">
+                  <div class="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                    <Download class="w-4 h-4 text-sky-500" />
+                    <span>{{ $t('admin.backup.exportTitle') }}</span>
+                  </div>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">
+                    {{ $t('admin.backup.exportDesc') }}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  :disabled="exportingBackup || importingBackup"
+                  class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
+                  @click="handleExportBackup"
+                >
+                  <Download class="w-4 h-4" />
+                  <span>{{ exportingBackup ? $t('admin.backup.exporting') : $t('admin.backup.exportButton') }}</span>
+                </button>
+              </div>
+
+              <!-- Import global -->
+              <div class="p-5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-4">
+                <div class="space-y-1.5">
+                  <div class="inline-flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+                    <Upload class="w-4 h-4 text-amber-500" />
+                    <span>{{ $t('admin.backup.importTitle') }}</span>
+                  </div>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">
+                    {{ $t('admin.backup.importDesc') }}
+                  </p>
+                </div>
+
+                <input
+                  ref="backupFileInput"
+                  type="file"
+                  accept=".zip,application/zip,application/x-zip-compressed"
+                  class="hidden"
+                  @change="onBackupFileSelected"
+                />
+
+                <button
+                  type="button"
+                  :disabled="importingBackup || exportingBackup"
+                  class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
+                  @click="triggerBackupImport"
+                >
+                  <Upload class="w-4 h-4" />
+                  <span>{{ importingBackup ? $t('admin.backup.importing') : $t('admin.backup.importButton') }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-200">
+              {{ $t('admin.backup.warning') }}
+            </div>
+
+            <p v-if="backupError" class="text-sm text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2">
+              {{ backupError }}
+            </p>
+          </div>
+        </template>
+
         <!-- Onglet Membres -->
-        <template v-if="activeTab === 'membres'">
+        <template v-else-if="activeTab === 'membres'">
         <!-- Liste des utilisateurs -->
         <div class="space-y-2.5">
           <div class="flex items-center justify-between">
@@ -479,7 +556,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ArrowUpDown, Lock, Network, Settings, Users, X } from 'lucide-vue-next';
+import { ArrowUpDown, Download, Lock, Network, Settings, SlidersHorizontal, Upload, Users, X } from 'lucide-vue-next';
 import { api } from '../api/client';
 import {
   store,
@@ -502,11 +579,77 @@ const { t } = useI18n();
 const emit = defineEmits(['close']);
 
 const TABS = [
+  { id: 'general', labelKey: 'admin.tabs.general', icon: SlidersHorizontal },
   { id: 'membres', labelKey: 'admin.tabs.members', icon: Users },
   { id: 'parametres', labelKey: 'admin.tabs.settings', icon: Settings },
   { id: 'reseau', labelKey: 'admin.tabs.network', icon: Network }
 ];
-const activeTab = ref('membres');
+const activeTab = ref('general');
+
+const backupFileInput = ref(null);
+const exportingBackup = ref(false);
+const importingBackup = ref(false);
+const backupError = ref('');
+
+async function handleExportBackup() {
+  backupError.value = '';
+  exportingBackup.value = true;
+  try {
+    const { blob, filename } = await api.exportGlobalBackup();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast(t('admin.backup.exportSuccessToast'), 'success');
+  } catch (err) {
+    backupError.value = err.message || t('admin.backup.exportError');
+  } finally {
+    exportingBackup.value = false;
+  }
+}
+
+function triggerBackupImport() {
+  backupError.value = '';
+  backupFileInput.value?.click();
+}
+
+async function onBackupFileSelected(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+
+  const confirmed = window.confirm(t('admin.backup.confirmRestore', { filename: file.name }));
+  if (!confirmed) return;
+
+  backupError.value = '';
+  importingBackup.value = true;
+  try {
+    const res = await api.importGlobalBackup(file);
+    showToast(t('admin.backup.importSuccessToast'), 'success');
+    if (res?.session_preserved) {
+      await Promise.all([
+        loadUsers(),
+        loadLanguageTags(),
+        loadLocalAddresses(),
+        loadTabs(),
+        loadCategories(),
+        loadRssCards(),
+        loadSearchBoxes(),
+        loadWidgets()
+      ]);
+    } else {
+      window.location.reload();
+    }
+  } catch (err) {
+    backupError.value = err.message || t('admin.backup.importError');
+  } finally {
+    importingBackup.value = false;
+  }
+}
 
 const editingUser = ref(null);
 const error = ref('');

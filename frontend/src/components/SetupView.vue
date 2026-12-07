@@ -15,8 +15,8 @@
 
     <div class="w-full max-w-md bg-white/95 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-2xl shadow-slate-900/10 dark:shadow-black/50">
       <div class="text-center mb-8">
-        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-sky-600 dark:text-sky-400 mb-4">
-          <Rocket class="w-7 h-7" />
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl overflow-hidden mb-4">
+          <img :src="starbunchLogo" alt="Starbunch" class="w-full h-full object-cover" />
         </div>
         <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">{{ $t('auth.setup.title') }}</h1>
         <i18n-t keypath="auth.setup.subtitle" tag="p" class="text-sm text-slate-500 dark:text-slate-400 mt-2">
@@ -94,10 +94,11 @@
 <script setup>
 import { reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Moon, Rocket, Sun } from 'lucide-vue-next';
+import { Moon, Sun } from 'lucide-vue-next';
 import { api } from '../api/client';
 import { store, handleAuthSuccess, showToast, toggleTheme } from '../stores/app';
 import LanguageSelector from './LanguageSelector.vue';
+import starbunchLogo from '../../assets/starbunch_logo_128.png';
 
 const { t } = useI18n();
 

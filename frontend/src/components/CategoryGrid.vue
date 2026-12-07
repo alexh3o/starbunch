@@ -2652,7 +2652,7 @@ function tileTooltip(entry) {
 }
 
 function smallIconSrc(entry) {
-  return entry.item.favicon_url || entry.item.large_icon_url || '';
+  return entry.item.small_icon_url || entry.item.favicon_url || '';
 }
 
 function smallIconKey(entry) {

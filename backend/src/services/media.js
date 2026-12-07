@@ -3,6 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { LARGE_ICONS_DIR, SCREENSHOTS_DIR, BACKGROUNDS_DIR } = require('../db');
 
+const SMALL_ICON_MIN_PX = 16;
 const LARGE_ICON_MIN_PX = 128;
 const LARGE_ICON_MAX_PX = 512;
 const MAX_LARGE_ICON_BYTES = 4 * 1024 * 1024;
@@ -204,7 +205,7 @@ async function fetchExternalImage(rawUrl, maxBytes) {
   return { buffer, ext };
 }
 
-async function saveLargeIcon({ dataUrl, url }) {
+async function saveIcon({ dataUrl, url, minPx, maxPx, label }) {
   const { buffer, ext } = dataUrl
     ? decodeDataUrlImage(dataUrl, MAX_LARGE_ICON_BYTES)
     : await fetchExternalImage(url, MAX_LARGE_ICON_BYTES);
@@ -215,18 +216,26 @@ async function saveLargeIcon({ dataUrl, url }) {
   }
   if (dims.width !== dims.height) {
     throw createBadRequestError(
-      `Large icon must be square (received: ${dims.width}×${dims.height} px).`
+      `${label} must be square (received: ${dims.width}×${dims.height} px).`
     );
   }
-  if (dims.width < LARGE_ICON_MIN_PX || dims.width > LARGE_ICON_MAX_PX) {
+  if (dims.width < minPx || dims.width > maxPx) {
     throw createBadRequestError(
-      `Large icon must be between ${LARGE_ICON_MIN_PX}×${LARGE_ICON_MIN_PX} and ${LARGE_ICON_MAX_PX}×${LARGE_ICON_MAX_PX} px (received: ${dims.width}×${dims.height} px).`
+      `${label} must be between ${minPx}×${minPx} and ${maxPx}×${maxPx} px (received: ${dims.width}×${dims.height} px).`
     );
   }
 
   const filename = `${crypto.randomBytes(16).toString('hex')}.${ext}`;
   fs.writeFileSync(path.join(LARGE_ICONS_DIR, filename), buffer);
   return filename;
+}
+
+async function saveLargeIcon(opts) {
+  return saveIcon({ ...opts, minPx: LARGE_ICON_MIN_PX, maxPx: LARGE_ICON_MAX_PX, label: 'Large icon' });
+}
+
+async function saveSmallIcon(opts) {
+  return saveIcon({ ...opts, minPx: SMALL_ICON_MIN_PX, maxPx: LARGE_ICON_MAX_PX, label: 'Small icon' });
 }
 
 function saveScreenshotFromDataUrl(dataUrl) {
@@ -272,11 +281,13 @@ function deleteMediaFile(type, filename) {
 }
 
 module.exports = {
+  SMALL_ICON_MIN_PX,
   LARGE_ICON_MIN_PX,
   LARGE_ICON_MAX_PX,
   isSafeMediaFilename,
   getImageDimensions,
   saveLargeIcon,
+  saveSmallIcon,
   saveScreenshotFromDataUrl,
   saveBackgroundImageFromDataUrl,
   deleteMediaFile

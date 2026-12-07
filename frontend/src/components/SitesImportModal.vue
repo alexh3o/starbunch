@@ -321,6 +321,24 @@
                 </span>
               </label>
             </div>
+
+            <div
+              v-if="targetUser"
+              class="sm:col-span-2 flex items-start gap-2.5 pt-2 border-t border-slate-200 dark:border-slate-800"
+            >
+              <input
+                id="replace-user-content-checkbox"
+                v-model="replaceUserContent"
+                type="checkbox"
+                class="mt-0.5 rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-rose-500 focus:ring-rose-500"
+              />
+              <label for="replace-user-content-checkbox" class="text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
+                <span class="font-semibold text-rose-700 dark:text-rose-300 block">{{ $t('sites.import.replaceUserContentLabel') }}</span>
+                <span class="text-slate-500 dark:text-slate-400">
+                  {{ $t('sites.import.replaceUserContentHint', { name: targetUser.display_name }) }}
+                </span>
+              </label>
+            </div>
           </div>
 
           <!-- Tableau d'aperçu -->
@@ -369,7 +387,7 @@
                       />
                     </td>
                     <td class="py-2 px-2 max-w-[220px]">
-                      <span class="block truncate text-slate-500 dark:text-slate-400" :title="row.url">{{ row.url }}</span>
+                      <span class="block truncate text-slate-500 dark:text-slate-400" :title="row.url || row.lan_url">{{ row.url || row.lan_url }}</span>
                     </td>
                     <td class="py-2 px-2">
                       <input
@@ -485,6 +503,7 @@ const fileName = ref('');
 const rows = ref([]);
 const parsedLayout = ref(null);
 const importLayout = ref(true);
+const replaceUserContent = ref(false);
 const error = ref('');
 const importing = ref(false);
 
@@ -633,13 +652,21 @@ async function parseFile(file) {
     const seenInFile = new Set();
     const parsedRows = list.map((item, idx) => {
       const rawUrl = item?.url_template ?? item?.url ?? item?.href ?? item?.link ?? '';
+      const rawLanUrl = item?.lan_url ?? item?.lanUrl ?? '';
+      const hasUrl = rawUrl !== undefined && rawUrl !== null && String(rawUrl).trim() !== '';
+      const hasLanUrl = rawLanUrl !== undefined && rawLanUrl !== null && String(rawLanUrl).trim() !== '';
       const isSearch = item?.type === 'search' || Boolean(item?.is_search) || String(rawUrl).includes('%s');
       const normalizedUrl = isSearch
         ? (normalizeAndValidateUrl(String(rawUrl).replace(/%s/g, 'test')) ? String(rawUrl).trim() : null)
-        : normalizeAndValidateUrl(rawUrl);
+        : (hasUrl ? normalizeAndValidateUrl(rawUrl) : '');
+      const normalizedLanUrl = !isSearch && hasLanUrl ? normalizeAndValidateUrl(rawLanUrl) : null;
+      const effectiveDisplayUrl = isSearch
+        ? normalizedUrl
+        : ((!hasUrl || normalizedUrl) && (!hasLanUrl || normalizedLanUrl) ? (normalizedUrl || normalizedLanUrl) : null);
+
       let name = String(item?.name ?? item?.nom ?? item?.title ?? '').trim();
-      if (!name && normalizedUrl) {
-        const sample = isSearch ? normalizedUrl.replace(/%s/g, 'test') : normalizedUrl;
+      if (!name && effectiveDisplayUrl) {
+        const sample = isSearch ? effectiveDisplayUrl.replace(/%s/g, 'test') : effectiveDisplayUrl;
         name = new URL(sample).hostname.replace(/^www\./, '');
       }
       const rawCategories = item?.categories ?? item?.tags;
@@ -673,7 +700,7 @@ async function parseFile(file) {
       let invalidReason = '';
       if (!item || typeof item !== 'object') {
         invalidReason = t('sites.import.invalidEntry');
-      } else if (!normalizedUrl) {
+      } else if (!effectiveDisplayUrl) {
         invalidReason = t('sites.import.invalidUrl');
       } else if (!name || name.length > 100) {
         invalidReason = t('sites.import.invalidName');
@@ -681,7 +708,7 @@ async function parseFile(file) {
 
       let duplicateReason = '';
       if (!invalidReason) {
-        const key = normalizeUrlKey(normalizedUrl);
+        const key = normalizeUrlKey(effectiveDisplayUrl);
         if (existingUrlKeys.value.has(key)) {
           duplicateReason = t('sites.import.alreadyExists');
         } else if (seenInFile.has(key)) {
@@ -695,7 +722,8 @@ async function parseFile(file) {
       return {
         uid: idx,
         name,
-        url: normalizedUrl || String(rawUrl),
+        url: normalizedUrl || (isSearch ? String(rawUrl) : ''),
+        lan_url: normalizedLanUrl || (hasLanUrl && !effectiveDisplayUrl ? String(rawLanUrl) : null),
         category,
         categories,
         primary_category: primaryCategory,
@@ -785,8 +813,9 @@ async function submitImport() {
   const payloadSites = selectedRows.value.map((r) => {
     const item = {
       name: r.name.trim(),
-      url: r.url
+      url: r.url || ''
     };
+    if (r.lan_url) item.lan_url = r.lan_url;
     if (r.categories && r.categories.length > 0) item.categories = r.categories;
     else if (r.category) item.category = r.category;
     if (r.primary_category) item.primary_category = r.primary_category;
@@ -814,6 +843,9 @@ async function submitImport() {
     if (props.targetUser && importLayout.value && parsedLayout.value) {
       requestPayload.import_layout = true;
       requestPayload.layout = parsedLayout.value;
+    }
+    if (props.targetUser && replaceUserContent.value) {
+      requestPayload.replace_user_content = true;
     }
     const res = props.targetUser
       ? await api.importUserSites(props.targetUser.id, requestPayload)

@@ -1,32 +1,21 @@
 <template>
   <!-- Zone de détection souris sur le bord gauche en mode Automatique (écran étroit uniquement) -->
   <div
-    v-if="!isWideScreen && sidebarMode === 'auto' && !autoHovered"
+    v-if="!isWideScreen && sidebarMode === 'auto' && !store.sidebarAutoHovered"
     class="fixed left-0 top-16 bottom-0 w-4 z-30"
-    @mouseenter="autoHovered = true"
+    @mouseenter="store.sidebarAutoHovered = true"
   />
 
-  <!-- Bouton chevron visible quand la barre est complètement repliée (écran étroit en mode Masqué) -->
-  <button
-    v-if="!isWideScreen && sidebarMode === 'hidden' && !hiddenOpen"
-    type="button"
-    class="fixed left-0 top-24 z-30 w-8 h-24 flex items-center justify-center rounded-r-xl sb-sidebar-surface border border-l-0 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-400 shadow-lg transition-colors"
-    :title="$t('tabs.sidebar.showBar')"
-    @click="hiddenOpen = true"
-  >
-    <ChevronRight class="w-4 h-4" />
-  </button>
-
-  <!-- Fond cliquable en mode Masqué déplié sur écran étroit -->
+  <!-- Fond cliquable en mode Masqué ou Manuel déplié sur écran étroit -->
   <div
-    v-if="!isWideScreen && sidebarMode === 'hidden' && hiddenOpen"
+    v-if="!isWideScreen && ((sidebarMode === 'hidden' && store.sidebarHiddenOpen) || (sidebarMode === 'manual' && store.sidebarManualOpen))"
     class="fixed inset-0 z-20 bg-black/20 dark:bg-black/30"
-    @click="hiddenOpen = false"
+    @click="closeDrawerOnMobile"
   />
 
   <!-- Espace réservé en mode Auto déplié sur grand écran pour éviter le décalage du contenu -->
   <div
-    v-if="isWideScreen && sidebarMode === 'auto' && autoHovered"
+    v-if="isWideScreen && sidebarMode === 'auto' && store.sidebarAutoHovered"
     class="w-14 shrink-0"
   />
 
@@ -36,53 +25,31 @@
     @mouseenter="onSidebarMouseEnter"
     @mouseleave="onSidebarMouseLeave"
   >
-    <!-- Actions d'en-tête de la barre -->
+    <!-- Actions d'en-tête de la barre (en mode édition uniquement) -->
     <div
-      v-if="(store.editMode && canEditCurrentProfile) || sidebarMode === 'hidden'"
+      v-if="store.editMode && canEditCurrentProfile"
       class="py-2 border-b border-slate-200 dark:border-slate-800/80 flex items-center gap-1 shrink-0"
       :class="isRail ? 'px-2 justify-center' : 'px-3 justify-end'"
     >
-      <template v-if="isRail">
-        <button
-          v-if="sidebarMode === 'hidden'"
-          type="button"
-          class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 hover:text-sky-600 dark:hover:text-sky-400 transition-colors"
-          :title="$t('tabs.sidebar.expandBar')"
-          @click="hiddenOpen = true"
-        >
-          <ChevronRight class="w-4 h-4" />
-        </button>
-        <button
-          v-else-if="store.editMode && canEditCurrentProfile"
-          type="button"
-          class="p-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 dark:text-sky-300 transition-colors"
-          :title="$t('tabs.newTab')"
-          @click="$emit('create-tab')"
-        >
-          <Plus class="w-4 h-4" />
-        </button>
-      </template>
-      <template v-else>
-        <button
-          v-if="store.editMode && canEditCurrentProfile"
-          type="button"
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 dark:text-sky-300 text-xs font-medium transition-colors"
-          :title="$t('tabs.newTab')"
-          @click="$emit('create-tab')"
-        >
-          <Plus class="w-3.5 h-3.5" />
-          <span>{{ $t('tabs.newTab') }}</span>
-        </button>
-        <button
-          v-if="sidebarMode === 'hidden' && hiddenOpen"
-          type="button"
-          class="p-1 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 transition-colors"
-          :title="$t('tabs.sidebar.collapseBar')"
-          @click="hiddenOpen = false"
-        >
-          <ChevronLeft class="w-4 h-4" />
-        </button>
-      </template>
+      <button
+        v-if="isRail"
+        type="button"
+        class="p-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 dark:text-sky-300 transition-colors"
+        :title="$t('tabs.newTab')"
+        @click="$emit('create-tab')"
+      >
+        <Plus class="w-4 h-4" />
+      </button>
+      <button
+        v-else
+        type="button"
+        class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-600 dark:text-sky-300 text-xs font-medium transition-colors"
+        :title="$t('tabs.newTab')"
+        @click="$emit('create-tab')"
+      >
+        <Plus class="w-3.5 h-3.5" />
+        <span>{{ $t('tabs.newTab') }}</span>
+      </button>
     </div>
 
     <!-- Liste des onglets -->
@@ -313,8 +280,6 @@ import { useI18n } from 'vue-i18n';
 import * as LucideIcons from 'lucide-vue-next';
 import {
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ChevronUp,
   Layers,
   LogOut,
@@ -332,6 +297,7 @@ import {
   loadTabs,
   selectProfile,
   selectTab,
+  setSidebarManualOpen,
   logout,
   showToast
 } from '../stores/app';
@@ -339,8 +305,6 @@ import {
 const emit = defineEmits(['create-tab', 'edit-tab', 'open-admin']);
 const { t } = useI18n();
 
-const autoHovered = ref(false);
-const hiddenOpen = ref(false);
 const railProfileMenuOpen = ref(false);
 const isWideScreen = ref(typeof window !== 'undefined' ? window.innerWidth >= 768 : true);
 
@@ -380,13 +344,13 @@ onBeforeUnmount(() => {
   window.removeEventListener('click', closeRailProfileMenu);
 });
 
-const sidebarMode = computed(() => store.uiPreferences?.sidebar_mode || 'always');
+const sidebarMode = computed(() => store.uiPreferences?.sidebar_mode || 'manual');
 
 const isExpanded = computed(
   () =>
-    sidebarMode.value === 'always' ||
-    (sidebarMode.value === 'auto' && autoHovered.value) ||
-    (sidebarMode.value === 'hidden' && hiddenOpen.value)
+    (sidebarMode.value === 'manual' && store.sidebarManualOpen) ||
+    (sidebarMode.value === 'auto' && store.sidebarAutoHovered) ||
+    (sidebarMode.value === 'hidden' && store.sidebarHiddenOpen)
 );
 
 const isRail = computed(() => isWideScreen.value && !isExpanded.value);
@@ -394,18 +358,16 @@ const isRail = computed(() => isWideScreen.value && !isExpanded.value);
 const asideClasses = computed(() => {
   const base =
     'sb-sidebar-surface border-r border-slate-200 dark:border-slate-800/80 flex flex-col transition-all duration-200';
-  if (sidebarMode.value === 'always') {
-    return `${base} w-56 shrink-0 sticky top-[61px] h-[calc(100vh-61px)] z-20`;
-  }
   if (isWideScreen.value) {
-    if (sidebarMode.value === 'auto' && autoHovered.value) {
+    if (sidebarMode.value === 'auto' && store.sidebarAutoHovered) {
       return `${base} w-56 fixed left-0 top-[61px] bottom-0 z-30 shadow-2xl`;
     }
     return `${base} ${isRail.value ? 'w-14' : 'w-56'} shrink-0 sticky top-[61px] h-[calc(100vh-61px)] z-20`;
   }
   const isVisible =
-    (sidebarMode.value === 'auto' && autoHovered.value) ||
-    (sidebarMode.value === 'hidden' && hiddenOpen.value);
+    (sidebarMode.value === 'manual' && store.sidebarManualOpen) ||
+    (sidebarMode.value === 'auto' && store.sidebarAutoHovered) ||
+    (sidebarMode.value === 'hidden' && store.sidebarHiddenOpen);
   return `${base} w-56 fixed left-0 top-[61px] bottom-0 z-30 shadow-2xl ${
     isVisible ? 'translate-x-0' : '-translate-x-full'
   }`;
@@ -428,21 +390,31 @@ function resolveLucideIcon(name) {
 
 function onSidebarMouseEnter() {
   if (sidebarMode.value === 'auto' && isWideScreen.value) {
-    autoHovered.value = true;
+    store.sidebarAutoHovered = true;
   }
 }
 
 function onSidebarMouseLeave() {
   if (sidebarMode.value === 'auto') {
-    autoHovered.value = false;
+    store.sidebarAutoHovered = false;
+  }
+}
+
+function closeDrawerOnMobile() {
+  if (sidebarMode.value === 'hidden') {
+    store.sidebarHiddenOpen = false;
+  } else if (sidebarMode.value === 'manual') {
+    setSidebarManualOpen(false);
   }
 }
 
 function closeTemporarySidebar() {
   if (sidebarMode.value === 'hidden') {
-    hiddenOpen.value = false;
+    store.sidebarHiddenOpen = false;
   } else if (sidebarMode.value === 'auto') {
-    autoHovered.value = false;
+    store.sidebarAutoHovered = false;
+  } else if (sidebarMode.value === 'manual' && !isWideScreen.value) {
+    setSidebarManualOpen(false);
   }
 }
 
