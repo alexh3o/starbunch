@@ -970,12 +970,17 @@ router.post('/:id/import', (req, res) => {
 
 const MAX_USER_BG_IMAGES = 15;
 
+function normalizeBgImageMode(value) {
+  return value === 'wallpaper' ? 'wallpaper' : 'pattern';
+}
+
 function serializeBgImage(row) {
   return {
     id: row.id,
     filename: row.filename,
     url: `/api/media/backgrounds/${row.filename}`,
     original_name: row.original_name || '',
+    mode: normalizeBgImageMode(row.mode),
     created_at: row.created_at
   };
 }
@@ -1012,6 +1017,14 @@ function clearRemovedBgFromPrefs(userId, removedFilenames) {
     prefs.dark_bg_image = null;
     changed = true;
   }
+  if (prefs.light_wallpaper_image && removedFilenames.includes(prefs.light_wallpaper_image)) {
+    prefs.light_wallpaper_image = null;
+    changed = true;
+  }
+  if (prefs.dark_wallpaper_image && removedFilenames.includes(prefs.dark_wallpaper_image)) {
+    prefs.dark_wallpaper_image = null;
+    changed = true;
+  }
   if (changed) {
     db.prepare('UPDATE users SET ui_preferences = ? WHERE id = ?').run(JSON.stringify(prefs), userId);
     const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
@@ -1030,19 +1043,24 @@ function deleteUnreferencedBgFiles(filenames) {
   }
 }
 
-// GET /api/users/bg-images - Liste des 15 dernières images de fond d'un utilisateur
+// GET /api/users/bg-images - Liste des 15 dernières images de fond d'un utilisateur (par mode si précisé)
 router.get('/bg-images', (req, res) => {
   const resolved = resolveBgTargetUser(req, req.query?.userId);
   if (resolved.error) {
     return res.status(resolved.errorStatus).json({ error: resolved.error });
   }
-  const rows = db
-    .prepare('SELECT * FROM user_bg_images WHERE user_id = ? ORDER BY id DESC LIMIT ?')
-    .all(resolved.userId, MAX_USER_BG_IMAGES);
+  const hasMode = req.query?.mode === 'pattern' || req.query?.mode === 'wallpaper';
+  const rows = hasMode
+    ? db
+        .prepare('SELECT * FROM user_bg_images WHERE user_id = ? AND mode = ? ORDER BY id DESC LIMIT ?')
+        .all(resolved.userId, req.query.mode, MAX_USER_BG_IMAGES)
+    : db
+        .prepare('SELECT * FROM user_bg_images WHERE user_id = ? ORDER BY id DESC LIMIT ?')
+        .all(resolved.userId, MAX_USER_BG_IMAGES * 2);
   return res.json({ images: rows.map(serializeBgImage) });
 });
 
-// POST /api/users/bg-images - Charge une nouvelle image de fond et conserve les 15 plus récentes
+// POST /api/users/bg-images - Charge une nouvelle image de fond et conserve les 15 plus récentes par mode
 router.post('/bg-images', (req, res) => {
   const resolved = resolveBgTargetUser(req, req.body?.user_id);
   if (resolved.error) {
@@ -1061,6 +1079,7 @@ router.post('/bg-images', (req, res) => {
     return res.status(400).json({ error: 'No image provided.' });
   }
   const originalName = String(req.body?.original_name || '').trim().slice(0, 120);
+  const mode = normalizeBgImageMode(req.body?.mode);
 
   let filename;
   try {
@@ -1073,12 +1092,12 @@ router.post('/bg-images', (req, res) => {
   try {
     result = db.transaction(() => {
       const insertInfo = db
-        .prepare('INSERT INTO user_bg_images (user_id, filename, original_name) VALUES (?, ?, ?)')
-        .run(resolved.userId, filename, originalName);
+        .prepare('INSERT INTO user_bg_images (user_id, filename, original_name, mode) VALUES (?, ?, ?, ?)')
+        .run(resolved.userId, filename, originalName, mode);
 
       const allRows = db
-        .prepare('SELECT * FROM user_bg_images WHERE user_id = ? ORDER BY id DESC')
-        .all(resolved.userId);
+        .prepare('SELECT * FROM user_bg_images WHERE user_id = ? AND mode = ? ORDER BY id DESC')
+        .all(resolved.userId, mode);
 
       const keptRows = allRows.slice(0, MAX_USER_BG_IMAGES);
       const removedRows = allRows.slice(MAX_USER_BG_IMAGES);
@@ -1136,12 +1155,13 @@ router.delete('/bg-images/:id', (req, res) => {
     return res.status(404).json({ error: 'Image not found.' });
   }
 
+  const existingMode = normalizeBgImageMode(existing.mode);
   const result = db.transaction(() => {
     db.prepare('DELETE FROM user_bg_images WHERE id = ?').run(imageId);
     const updatedUser = clearRemovedBgFromPrefs(resolved.userId, [existing.filename]);
     const remaining = db
-      .prepare('SELECT * FROM user_bg_images WHERE user_id = ? ORDER BY id DESC LIMIT ?')
-      .all(resolved.userId, MAX_USER_BG_IMAGES);
+      .prepare('SELECT * FROM user_bg_images WHERE user_id = ? AND mode = ? ORDER BY id DESC LIMIT ?')
+      .all(resolved.userId, existingMode, MAX_USER_BG_IMAGES);
     return {
       images: remaining.map(serializeBgImage),
       user: updatedUser

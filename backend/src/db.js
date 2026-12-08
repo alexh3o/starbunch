@@ -60,6 +60,7 @@ db.exec(`
     user_id INTEGER NOT NULL,
     filename TEXT NOT NULL,
     original_name TEXT NOT NULL DEFAULT '',
+    mode TEXT NOT NULL DEFAULT 'pattern',
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   );
@@ -419,6 +420,10 @@ if (!columnExists('user_card_preferences', 'minimal_mode')) {
 if (!columnExists('users', 'ui_preferences')) {
   db.exec("ALTER TABLE users ADD COLUMN ui_preferences TEXT NOT NULL DEFAULT '{}'");
 }
+if (!columnExists('user_bg_images', 'mode')) {
+  db.exec("ALTER TABLE user_bg_images ADD COLUMN mode TEXT NOT NULL DEFAULT 'pattern'");
+}
+db.exec('CREATE INDEX IF NOT EXISTS idx_user_bg_images_user_mode ON user_bg_images(user_id, mode, id DESC);');
 if (!columnExists('search_engines', 'is_shared')) {
   db.exec('ALTER TABLE search_engines ADD COLUMN is_shared INTEGER NOT NULL DEFAULT 1');
 }
@@ -826,13 +831,24 @@ const DEFAULT_UI_PREFERENCES = {
   light_card_color: 'pure_white',
   dark_bg_color: 'deep_black',
   dark_card_color: 'slate',
-  card_opacity: 90,
-  tile_opacity: 100,
-  bars_opacity: 85,
+  light_card_opacity: 90,
+  dark_card_opacity: 90,
+  light_card_blur: 0,
+  dark_card_blur: 0,
+  light_tile_opacity: 100,
+  dark_tile_opacity: 100,
+  light_bars_opacity: 85,
+  dark_bars_opacity: 85,
   tile_hover_scale: 'none',
+  large_tile_icons: false,
   light_bg_image: null,
   dark_bg_image: null,
-  bg_image_opacity: 100,
+  light_wallpaper_image: null,
+  dark_wallpaper_image: null,
+  light_bg_mode: 'pattern',
+  dark_bg_mode: 'pattern',
+  light_bg_image_opacity: 100,
+  dark_bg_image_opacity: 100,
   bg_image_scale: 160
 };
 
@@ -891,6 +907,26 @@ function normalizeBgImageScale(value, fallback) {
   return Math.min(512, Math.max(32, Math.round(n)));
 }
 
+function normalizeCardBlur(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(24, Math.max(0, Math.round(n)));
+}
+
+function normalizeBgMode(value) {
+  return value === 'wallpaper' ? 'wallpaper' : 'pattern';
+}
+
+function normalizeThemeColor(value, allowedList, fallback) {
+  if (allowedList.includes(value)) return value;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (/^#[0-9a-f]{6}$/i.test(trimmed)) return trimmed.toLowerCase();
+  }
+  return fallback;
+}
+
 function normalizeUiPreferences(raw) {
   let obj = {};
   if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
@@ -919,27 +955,77 @@ function normalizeUiPreferences(raw) {
     sidebar_mode: ALLOWED_SIDEBAR_MODES.includes(rawSidebarMode)
       ? rawSidebarMode
       : DEFAULT_UI_PREFERENCES.sidebar_mode,
-    light_bg_color: ALLOWED_LIGHT_THEME_COLORS.includes(obj.light_bg_color)
-      ? obj.light_bg_color
-      : DEFAULT_UI_PREFERENCES.light_bg_color,
-    light_card_color: ALLOWED_LIGHT_THEME_COLORS.includes(obj.light_card_color)
-      ? obj.light_card_color
-      : DEFAULT_UI_PREFERENCES.light_card_color,
-    dark_bg_color: ALLOWED_DARK_THEME_COLORS.includes(obj.dark_bg_color)
-      ? obj.dark_bg_color
-      : DEFAULT_UI_PREFERENCES.dark_bg_color,
-    dark_card_color: ALLOWED_DARK_THEME_COLORS.includes(obj.dark_card_color)
-      ? obj.dark_card_color
-      : DEFAULT_UI_PREFERENCES.dark_card_color,
-    card_opacity: normalizeCardOpacity(obj.card_opacity, DEFAULT_UI_PREFERENCES.card_opacity),
-    tile_opacity: normalizeTileOpacity(obj.tile_opacity, DEFAULT_UI_PREFERENCES.tile_opacity),
-    bars_opacity: normalizeBarsOpacity(obj.bars_opacity, DEFAULT_UI_PREFERENCES.bars_opacity),
+    light_bg_color: normalizeThemeColor(
+      obj.light_bg_color,
+      ALLOWED_LIGHT_THEME_COLORS,
+      DEFAULT_UI_PREFERENCES.light_bg_color
+    ),
+    light_card_color: normalizeThemeColor(
+      obj.light_card_color,
+      ALLOWED_LIGHT_THEME_COLORS,
+      DEFAULT_UI_PREFERENCES.light_card_color
+    ),
+    dark_bg_color: normalizeThemeColor(
+      obj.dark_bg_color,
+      ALLOWED_DARK_THEME_COLORS,
+      DEFAULT_UI_PREFERENCES.dark_bg_color
+    ),
+    dark_card_color: normalizeThemeColor(
+      obj.dark_card_color,
+      ALLOWED_DARK_THEME_COLORS,
+      DEFAULT_UI_PREFERENCES.dark_card_color
+    ),
+    light_card_opacity: normalizeCardOpacity(
+      obj.light_card_opacity ?? obj.card_opacity,
+      DEFAULT_UI_PREFERENCES.light_card_opacity
+    ),
+    dark_card_opacity: normalizeCardOpacity(
+      obj.dark_card_opacity ?? obj.card_opacity,
+      DEFAULT_UI_PREFERENCES.dark_card_opacity
+    ),
+    light_card_blur: normalizeCardBlur(
+      obj.light_card_blur ?? obj.card_blur,
+      DEFAULT_UI_PREFERENCES.light_card_blur
+    ),
+    dark_card_blur: normalizeCardBlur(
+      obj.dark_card_blur ?? obj.card_blur,
+      DEFAULT_UI_PREFERENCES.dark_card_blur
+    ),
+    light_tile_opacity: normalizeTileOpacity(
+      obj.light_tile_opacity ?? obj.tile_opacity,
+      DEFAULT_UI_PREFERENCES.light_tile_opacity
+    ),
+    dark_tile_opacity: normalizeTileOpacity(
+      obj.dark_tile_opacity ?? obj.tile_opacity,
+      DEFAULT_UI_PREFERENCES.dark_tile_opacity
+    ),
+    light_bars_opacity: normalizeBarsOpacity(
+      obj.light_bars_opacity ?? obj.bars_opacity,
+      DEFAULT_UI_PREFERENCES.light_bars_opacity
+    ),
+    dark_bars_opacity: normalizeBarsOpacity(
+      obj.dark_bars_opacity ?? obj.bars_opacity,
+      DEFAULT_UI_PREFERENCES.dark_bars_opacity
+    ),
     tile_hover_scale: ALLOWED_TILE_HOVER_SCALES.includes(obj.tile_hover_scale)
       ? obj.tile_hover_scale
       : DEFAULT_UI_PREFERENCES.tile_hover_scale,
+    large_tile_icons:
+      obj.large_tile_icons === undefined ? DEFAULT_UI_PREFERENCES.large_tile_icons : Boolean(obj.large_tile_icons),
     light_bg_image: normalizeBgImageFilename(obj.light_bg_image),
     dark_bg_image: normalizeBgImageFilename(obj.dark_bg_image),
-    bg_image_opacity: normalizeBgImageOpacity(obj.bg_image_opacity, DEFAULT_UI_PREFERENCES.bg_image_opacity),
+    light_wallpaper_image: normalizeBgImageFilename(obj.light_wallpaper_image),
+    dark_wallpaper_image: normalizeBgImageFilename(obj.dark_wallpaper_image),
+    light_bg_mode: normalizeBgMode(obj.light_bg_mode),
+    dark_bg_mode: normalizeBgMode(obj.dark_bg_mode),
+    light_bg_image_opacity: normalizeBgImageOpacity(
+      obj.light_bg_image_opacity ?? obj.bg_image_opacity,
+      DEFAULT_UI_PREFERENCES.light_bg_image_opacity
+    ),
+    dark_bg_image_opacity: normalizeBgImageOpacity(
+      obj.dark_bg_image_opacity ?? obj.bg_image_opacity,
+      DEFAULT_UI_PREFERENCES.dark_bg_image_opacity
+    ),
     bg_image_scale: normalizeBgImageScale(obj.bg_image_scale, DEFAULT_UI_PREFERENCES.bg_image_scale)
   };
 }

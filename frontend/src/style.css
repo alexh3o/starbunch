@@ -27,9 +27,9 @@
     z-index: -1;
     pointer-events: none;
     background-image: var(--sb-bg-image);
-    background-repeat: repeat;
-    background-position: 0 0;
-    background-size: var(--sb-bg-image-size) auto;
+    background-repeat: var(--sb-bg-repeat);
+    background-position: var(--sb-bg-position);
+    background-size: var(--sb-bg-size);
     opacity: var(--sb-bg-image-opacity);
   }
 }
@@ -42,11 +42,20 @@
   --sb-dark-bg-color: #020617;
   --sb-light-card-rgb: 255, 255, 255;
   --sb-dark-card-rgb: 15, 23, 42;
-  --sb-card-opacity: 0.9;
+  --sb-light-card-opacity: 0.9;
+  --sb-dark-card-opacity: 0.9;
+  --sb-card-opacity: var(--sb-light-card-opacity);
+  --sb-light-card-blur: 0px;
+  --sb-dark-card-blur: 0px;
+  --sb-card-blur: var(--sb-light-card-blur);
   --sb-tile-bg-rgb: 248, 250, 252;
   --sb-tile-hover-bg-rgb: 241, 245, 249;
-  --sb-tile-opacity: 1;
-  --sb-tile-hover-opacity: 1;
+  --sb-light-tile-opacity: 1;
+  --sb-dark-tile-opacity: 1;
+  --sb-tile-opacity: var(--sb-light-tile-opacity);
+  --sb-light-tile-hover-opacity: 1;
+  --sb-dark-tile-hover-opacity: 1;
+  --sb-tile-hover-opacity: var(--sb-light-tile-hover-opacity);
   --sb-tile-hover-scale-mini: 1;
   --sb-tile-hover-scale-small: 1;
   --sb-tile-hover-scale-normal: 1;
@@ -54,20 +63,42 @@
   --sb-tile-hover-scale-xlarge: 1;
   --sb-topbar-bg-rgb: 255, 255, 255;
   --sb-sidebar-bg-rgb: 255, 255, 255;
-  --sb-bars-opacity: 0.85;
+  --sb-light-bars-opacity: 0.85;
+  --sb-dark-bars-opacity: 0.85;
+  --sb-bars-opacity: var(--sb-light-bars-opacity);
   --sb-bg-color: var(--sb-light-bg-color);
   --sb-card-rgb: var(--sb-light-card-rgb);
   --sb-light-bg-image: none;
   --sb-dark-bg-image: none;
   --sb-bg-image: var(--sb-light-bg-image);
-  --sb-bg-image-opacity: 1;
+  --sb-light-bg-repeat: repeat;
+  --sb-light-bg-position: 0 0;
+  --sb-light-bg-size: 160px auto;
+  --sb-dark-bg-repeat: repeat;
+  --sb-dark-bg-position: 0 0;
+  --sb-dark-bg-size: 160px auto;
+  --sb-bg-repeat: var(--sb-light-bg-repeat);
+  --sb-bg-position: var(--sb-light-bg-position);
+  --sb-bg-size: var(--sb-light-bg-size);
+  --sb-light-bg-image-opacity: 1;
+  --sb-dark-bg-image-opacity: 1;
+  --sb-bg-image-opacity: var(--sb-light-bg-image-opacity);
   --sb-bg-image-size: 160px;
 }
 
 .dark {
   --sb-bg-color: var(--sb-dark-bg-color);
   --sb-card-rgb: var(--sb-dark-card-rgb);
+  --sb-card-opacity: var(--sb-dark-card-opacity);
+  --sb-card-blur: var(--sb-dark-card-blur);
+  --sb-tile-opacity: var(--sb-dark-tile-opacity);
+  --sb-tile-hover-opacity: var(--sb-dark-tile-hover-opacity);
+  --sb-bars-opacity: var(--sb-dark-bars-opacity);
   --sb-bg-image: var(--sb-dark-bg-image);
+  --sb-bg-repeat: var(--sb-dark-bg-repeat);
+  --sb-bg-position: var(--sb-dark-bg-position);
+  --sb-bg-size: var(--sb-dark-bg-size);
+  --sb-bg-image-opacity: var(--sb-dark-bg-image-opacity);
   --sb-tile-bg-rgb: 2, 6, 23;
   --sb-tile-hover-bg-rgb: 30, 41, 59;
   --sb-topbar-bg-rgb: 2, 6, 23;
@@ -80,6 +111,8 @@
 
 .sb-card-surface {
   background-color: rgba(var(--sb-card-rgb), var(--sb-card-opacity));
+  backdrop-filter: blur(var(--sb-card-blur));
+  -webkit-backdrop-filter: blur(var(--sb-card-blur));
 }
 
 .sb-card-header {
@@ -139,10 +172,14 @@
 
 .sb-topbar-surface {
   background-color: rgba(var(--sb-topbar-bg-rgb), var(--sb-bars-opacity));
+  backdrop-filter: blur(var(--sb-card-blur));
+  -webkit-backdrop-filter: blur(var(--sb-card-blur));
 }
 
 .sb-sidebar-surface {
   background-color: rgba(var(--sb-sidebar-bg-rgb), var(--sb-bars-opacity));
+  backdrop-filter: blur(var(--sb-card-blur));
+  -webkit-backdrop-filter: blur(var(--sb-card-blur));
 }
 
 .sb-control {

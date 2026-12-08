@@ -89,9 +89,12 @@ export const api = {
   importUserSites: (id, payload) => request(`/api/users/${id}/import`, { method: 'POST', body: payload }),
   updateMyPreferences: (payload) =>
     request('/api/users/me/preferences', { method: 'PATCH', body: payload }),
-  getBgImages: (userId) => {
-    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
-    return request(`/api/users/bg-images${query}`);
+  getBgImages: (userId, mode) => {
+    const params = new URLSearchParams();
+    if (userId) params.set('userId', String(userId));
+    if (mode === 'pattern' || mode === 'wallpaper') params.set('mode', mode);
+    const qs = params.toString();
+    return request(`/api/users/bg-images${qs ? `?${qs}` : ''}`);
   },
   uploadBgImage: (payload) =>
     request('/api/users/bg-images', { method: 'POST', body: payload }),

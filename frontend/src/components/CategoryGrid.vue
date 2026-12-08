@@ -829,22 +829,38 @@
             <button
               v-else-if="entry.type === 'tab' && entry.item.tile_size === 'mini'"
               type="button"
-              class="w-full h-full flex items-center justify-center p-2"
+              class="w-full h-full flex items-center justify-center"
+              :class="largeTileIcons ? 'p-0' : 'p-2'"
               @click="onTabTileClick(entry.item)"
             >
-              <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-400">
-                <CategoryIcon :icon="entry.item.icon || 'Home'" icon-class="w-5 h-5" emoji-class="text-lg leading-none" />
+              <div
+                class="flex items-center justify-center shrink-0 bg-sky-500/10 text-sky-600 dark:text-sky-400"
+                :class="largeTileIcons ? 'w-full h-full' : 'w-9 h-9 rounded-xl border border-sky-500/30'"
+              >
+                <CategoryIcon
+                  :icon="entry.item.icon || 'Home'"
+                  :icon-class="largeTileIcons ? 'w-7 h-7' : 'w-5 h-5'"
+                  :emoji-class="largeTileIcons ? 'text-2xl leading-none' : 'text-lg leading-none'"
+                />
               </div>
             </button>
 
             <button
               v-else-if="entry.type === 'tab' && entry.item.tile_size === 'small'"
               type="button"
-              class="w-full h-full flex items-center gap-2.5 px-2.5 py-2 text-left"
+              class="w-full h-full flex items-center gap-2.5 text-left"
+              :class="largeTileIcons ? 'pr-2.5' : 'px-2.5 py-2'"
               @click="onTabTileClick(entry.item)"
             >
-              <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-400">
-                <CategoryIcon :icon="entry.item.icon || 'Home'" icon-class="w-5 h-5" emoji-class="text-lg leading-none" />
+              <div
+                class="flex items-center justify-center shrink-0 bg-sky-500/10 text-sky-600 dark:text-sky-400"
+                :class="largeTileIcons ? 'h-full aspect-square' : 'w-9 h-9 rounded-xl border border-sky-500/30'"
+              >
+                <CategoryIcon
+                  :icon="entry.item.icon || 'Home'"
+                  :icon-class="largeTileIcons ? 'w-7 h-7' : 'w-5 h-5'"
+                  :emoji-class="largeTileIcons ? 'text-2xl leading-none' : 'text-lg leading-none'"
+                />
               </div>
               <span class="text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-300 truncate transition-colors">
                 {{ entry.label }}
@@ -853,10 +869,11 @@
 
             <div
               v-else-if="entry.type === 'tab' && (!entry.item.tile_size || entry.item.tile_size === 'normal')"
-              class="w-full h-full flex items-center gap-2.5 px-2.5 py-2"
+              class="w-full h-full flex items-center gap-2.5"
+              :class="largeTileIcons ? 'pr-2.5' : 'px-2.5 py-2'"
             >
               <span
-                v-if="isEntryDraggable(entry, category)"
+                v-if="isEntryDraggable(entry, category) && !largeTileIcons"
                 class="text-slate-400 dark:text-slate-500 select-none shrink-0"
                 :title="$t('grid.dragToReorderTab')"
               >
@@ -865,10 +882,18 @@
               <button
                 type="button"
                 class="flex items-center gap-3 min-w-0 flex-1 pr-4 text-left"
+                :class="{ 'h-full': largeTileIcons }"
                 @click="onTabTileClick(entry.item)"
               >
-                <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border border-sky-500/30 bg-sky-500/10 text-sky-600 dark:text-sky-400">
-                  <CategoryIcon :icon="entry.item.icon || 'Home'" icon-class="w-5 h-5" emoji-class="text-lg leading-none" />
+                <div
+                  class="flex items-center justify-center shrink-0 bg-sky-500/10 text-sky-600 dark:text-sky-400"
+                  :class="largeTileIcons ? 'h-full aspect-square' : 'w-9 h-9 rounded-xl border border-sky-500/30'"
+                >
+                  <CategoryIcon
+                    :icon="entry.item.icon || 'Home'"
+                    :icon-class="largeTileIcons ? 'w-7 h-7' : 'w-5 h-5'"
+                    :emoji-class="largeTileIcons ? 'text-2xl leading-none' : 'text-lg leading-none'"
+                  />
                 </div>
                 <div class="min-w-0 flex-1">
                   <div class="text-sm font-medium text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-300 truncate transition-colors">
@@ -879,6 +904,13 @@
                   </div>
                 </div>
               </button>
+              <span
+                v-if="isEntryDraggable(entry, category) && largeTileIcons"
+                class="text-slate-400 dark:text-slate-500 select-none shrink-0 mr-4"
+                :title="$t('grid.dragToReorderTab')"
+              >
+                <GripVertical class="w-3.5 h-3.5" />
+              </span>
             </div>
 
             <button
@@ -906,12 +938,16 @@
               :href="entryUrl(entry)"
               target="_blank"
               rel="noopener noreferrer"
-              class="w-full h-full flex items-center justify-center p-2"
+              class="w-full h-full flex items-center justify-center"
+              :class="largeTileIcons ? 'p-0' : 'p-2'"
               @click="onLinkClick($event)"
             >
               <div
-                class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 overflow-hidden border border-slate-300/80 dark:border-slate-700/70"
-                :class="shouldShowSmallIcon(entry) ? '' : getInitialColor(entry.label)"
+                class="flex items-center justify-center shrink-0 overflow-hidden"
+                :class="[
+                  largeTileIcons ? 'w-full h-full' : 'w-9 h-9 rounded-xl border border-slate-300/80 dark:border-slate-700/70',
+                  shouldShowSmallIcon(entry) ? '' : getInitialColor(entry.label)
+                ]"
               >
                 <img
                   v-if="shouldShowSmallIcon(entry)"
@@ -921,7 +957,11 @@
                   loading="lazy"
                   @error="markIconFailed(smallIconKey(entry))"
                 />
-                <span v-else class="text-sm font-bold uppercase text-white select-none">
+                <span
+                  v-else
+                  class="font-bold uppercase text-white select-none"
+                  :class="largeTileIcons ? 'text-xl' : 'text-sm'"
+                >
                   {{ getInitial(entry.label, entryUrl(entry)) }}
                 </span>
               </div>
@@ -933,12 +973,16 @@
               :href="entryUrl(entry)"
               target="_blank"
               rel="noopener noreferrer"
-              class="w-full h-full flex items-center gap-2.5 px-2.5 py-2"
+              class="w-full h-full flex items-center gap-2.5"
+              :class="largeTileIcons ? 'pr-2.5' : 'px-2.5 py-2'"
               @click="onLinkClick($event)"
             >
               <div
-                class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 overflow-hidden border border-slate-300/80 dark:border-slate-700/70"
-                :class="shouldShowSmallIcon(entry) ? '' : getInitialColor(entry.label)"
+                class="flex items-center justify-center shrink-0 overflow-hidden"
+                :class="[
+                  largeTileIcons ? 'h-full aspect-square' : 'w-9 h-9 rounded-xl border border-slate-300/80 dark:border-slate-700/70',
+                  shouldShowSmallIcon(entry) ? '' : getInitialColor(entry.label)
+                ]"
               >
                 <img
                   v-if="shouldShowSmallIcon(entry)"
@@ -948,7 +992,11 @@
                   loading="lazy"
                   @error="markIconFailed(smallIconKey(entry))"
                 />
-                <span v-else class="text-sm font-bold uppercase text-white select-none">
+                <span
+                  v-else
+                  class="font-bold uppercase text-white select-none"
+                  :class="largeTileIcons ? 'text-xl' : 'text-sm'"
+                >
                   {{ getInitial(entry.label, entryUrl(entry)) }}
                 </span>
               </div>
@@ -960,10 +1008,11 @@
             <!-- NORMAL : affichage actuel (icône + nom + URL, 60px de haut) -->
             <div
               v-else-if="!entry.item.tile_size || entry.item.tile_size === 'normal'"
-              class="w-full h-full flex items-center gap-2.5 px-2.5 py-2"
+              class="w-full h-full flex items-center gap-2.5"
+              :class="largeTileIcons ? 'pr-2.5' : 'px-2.5 py-2'"
             >
               <span
-                v-if="isEntryDraggable(entry, category)"
+                v-if="isEntryDraggable(entry, category) && !largeTileIcons"
                 class="text-slate-400 dark:text-slate-500 select-none shrink-0"
                 :title="entry.type === 'site' ? $t('grid.dragToReorderSite') : $t('grid.dragToMoveLink')"
               >
@@ -975,11 +1024,15 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 class="flex items-center gap-3 min-w-0 flex-1 pr-4"
+                :class="{ 'h-full': largeTileIcons }"
                 @click="onLinkClick($event)"
               >
                 <div
-                  class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 overflow-hidden border border-slate-300/80 dark:border-slate-700/70"
-                  :class="shouldShowSmallIcon(entry) ? '' : getInitialColor(entry.label)"
+                  class="flex items-center justify-center shrink-0 overflow-hidden"
+                  :class="[
+                    largeTileIcons ? 'h-full aspect-square' : 'w-9 h-9 rounded-xl border border-slate-300/80 dark:border-slate-700/70',
+                    shouldShowSmallIcon(entry) ? '' : getInitialColor(entry.label)
+                  ]"
                 >
                   <img
                     v-if="shouldShowSmallIcon(entry)"
@@ -989,7 +1042,11 @@
                     loading="lazy"
                     @error="markIconFailed(smallIconKey(entry))"
                   />
-                  <span v-else class="text-sm font-bold uppercase text-white select-none">
+                  <span
+                    v-else
+                    class="font-bold uppercase text-white select-none"
+                    :class="largeTileIcons ? 'text-xl' : 'text-sm'"
+                  >
                     {{ getInitial(entry.label, entryUrl(entry)) }}
                   </span>
                 </div>
@@ -1020,6 +1077,15 @@
                   </div>
                 </div>
               </a>
+
+              <span
+                v-if="isEntryDraggable(entry, category) && largeTileIcons"
+                class="text-slate-400 dark:text-slate-500 select-none shrink-0"
+                :class="{ 'mr-4': !(entry.item.effective_min_age && store.editMode) }"
+                :title="entry.type === 'site' ? $t('grid.dragToReorderSite') : $t('grid.dragToMoveLink')"
+              >
+                <GripVertical class="w-3.5 h-3.5" />
+              </span>
 
               <span
                 v-if="entry.item.effective_min_age && store.editMode"
@@ -1720,6 +1786,8 @@ import CategoryIcon from './CategoryIcon.vue';
 const emit = defineEmits(['add-card', 'add-category', 'add-search-box', 'edit-category', 'add-link', 'edit-site', 'select-sites', 'edit-widget']);
 
 const { t } = useI18n();
+
+const largeTileIcons = computed(() => Boolean(store.uiPreferences?.large_tile_icons));
 
 const TILE_SIZE_OPTIONS = computed(() => [
   { value: 'mini', label: t('grid.tileSize.miniLabel'), hint: t('grid.tileSize.miniHint') },

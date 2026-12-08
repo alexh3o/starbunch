@@ -59,13 +59,24 @@ export const DEFAULT_UI_PREFERENCES = {
   light_card_color: 'pure_white',
   dark_bg_color: 'deep_black',
   dark_card_color: 'slate',
-  card_opacity: 90,
-  tile_opacity: 100,
-  bars_opacity: 85,
+  light_card_opacity: 90,
+  dark_card_opacity: 90,
+  light_card_blur: 0,
+  dark_card_blur: 0,
+  light_tile_opacity: 100,
+  dark_tile_opacity: 100,
+  light_bars_opacity: 85,
+  dark_bars_opacity: 85,
   tile_hover_scale: 'none',
+  large_tile_icons: false,
   light_bg_image: null,
   dark_bg_image: null,
-  bg_image_opacity: 100,
+  light_wallpaper_image: null,
+  dark_wallpaper_image: null,
+  light_bg_mode: 'pattern',
+  dark_bg_mode: 'pattern',
+  light_bg_image_opacity: 100,
+  dark_bg_image_opacity: 100,
   bg_image_scale: 160
 };
 
@@ -130,6 +141,48 @@ function normalizeBgImageScale(value, fallback) {
   return Math.min(512, Math.max(32, Math.round(n)));
 }
 
+function normalizeCardBlur(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(24, Math.max(0, Math.round(n)));
+}
+
+function normalizeBgMode(value) {
+  return value === 'wallpaper' ? 'wallpaper' : 'pattern';
+}
+
+export function isHexColor(value) {
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value.trim());
+}
+
+function hexToRgbString(hex) {
+  const clean = hex.trim().slice(1);
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return `${r}, ${g}, ${b}`;
+}
+
+function normalizeThemeColor(value, colorMap, fallback) {
+  if (colorMap[value]) return value;
+  if (isHexColor(value)) return value.trim().toLowerCase();
+  return fallback;
+}
+
+export function resolveThemeColor(value, theme = 'light') {
+  const colorMap = theme === 'light' ? LIGHT_COLOR_MAP : DARK_COLOR_MAP;
+  const fallbackKey = theme === 'light' ? DEFAULT_UI_PREFERENCES.light_bg_color : DEFAULT_UI_PREFERENCES.dark_bg_color;
+  if (colorMap[value]) {
+    return { ...colorMap[value], isCustom: false };
+  }
+  if (isHexColor(value)) {
+    const hex = value.trim().toLowerCase();
+    return { value: hex, label: hex.toUpperCase(), hex, rgb: hexToRgbString(hex), isCustom: true };
+  }
+  return { ...colorMap[fallbackKey], isCustom: false };
+}
+
 export function normalizeUiPreferences(raw) {
   const src = raw && typeof raw === 'object' ? raw : {};
   const allowedSidebar = ['manual', 'hidden', 'auto'];
@@ -147,27 +200,77 @@ export function normalizeUiPreferences(raw) {
     sidebar_mode: allowedSidebar.includes(rawSidebarMode)
       ? rawSidebarMode
       : DEFAULT_UI_PREFERENCES.sidebar_mode,
-    light_bg_color: LIGHT_COLOR_MAP[src.light_bg_color]
-      ? src.light_bg_color
-      : DEFAULT_UI_PREFERENCES.light_bg_color,
-    light_card_color: LIGHT_COLOR_MAP[src.light_card_color]
-      ? src.light_card_color
-      : DEFAULT_UI_PREFERENCES.light_card_color,
-    dark_bg_color: DARK_COLOR_MAP[src.dark_bg_color]
-      ? src.dark_bg_color
-      : DEFAULT_UI_PREFERENCES.dark_bg_color,
-    dark_card_color: DARK_COLOR_MAP[src.dark_card_color]
-      ? src.dark_card_color
-      : DEFAULT_UI_PREFERENCES.dark_card_color,
-    card_opacity: normalizeCardOpacity(src.card_opacity, DEFAULT_UI_PREFERENCES.card_opacity),
-    tile_opacity: normalizeTileOpacity(src.tile_opacity, DEFAULT_UI_PREFERENCES.tile_opacity),
-    bars_opacity: normalizeBarsOpacity(src.bars_opacity, DEFAULT_UI_PREFERENCES.bars_opacity),
+    light_bg_color: normalizeThemeColor(
+      src.light_bg_color,
+      LIGHT_COLOR_MAP,
+      DEFAULT_UI_PREFERENCES.light_bg_color
+    ),
+    light_card_color: normalizeThemeColor(
+      src.light_card_color,
+      LIGHT_COLOR_MAP,
+      DEFAULT_UI_PREFERENCES.light_card_color
+    ),
+    dark_bg_color: normalizeThemeColor(
+      src.dark_bg_color,
+      DARK_COLOR_MAP,
+      DEFAULT_UI_PREFERENCES.dark_bg_color
+    ),
+    dark_card_color: normalizeThemeColor(
+      src.dark_card_color,
+      DARK_COLOR_MAP,
+      DEFAULT_UI_PREFERENCES.dark_card_color
+    ),
+    light_card_opacity: normalizeCardOpacity(
+      src.light_card_opacity ?? src.card_opacity,
+      DEFAULT_UI_PREFERENCES.light_card_opacity
+    ),
+    dark_card_opacity: normalizeCardOpacity(
+      src.dark_card_opacity ?? src.card_opacity,
+      DEFAULT_UI_PREFERENCES.dark_card_opacity
+    ),
+    light_card_blur: normalizeCardBlur(
+      src.light_card_blur ?? src.card_blur,
+      DEFAULT_UI_PREFERENCES.light_card_blur
+    ),
+    dark_card_blur: normalizeCardBlur(
+      src.dark_card_blur ?? src.card_blur,
+      DEFAULT_UI_PREFERENCES.dark_card_blur
+    ),
+    light_tile_opacity: normalizeTileOpacity(
+      src.light_tile_opacity ?? src.tile_opacity,
+      DEFAULT_UI_PREFERENCES.light_tile_opacity
+    ),
+    dark_tile_opacity: normalizeTileOpacity(
+      src.dark_tile_opacity ?? src.tile_opacity,
+      DEFAULT_UI_PREFERENCES.dark_tile_opacity
+    ),
+    light_bars_opacity: normalizeBarsOpacity(
+      src.light_bars_opacity ?? src.bars_opacity,
+      DEFAULT_UI_PREFERENCES.light_bars_opacity
+    ),
+    dark_bars_opacity: normalizeBarsOpacity(
+      src.dark_bars_opacity ?? src.bars_opacity,
+      DEFAULT_UI_PREFERENCES.dark_bars_opacity
+    ),
     tile_hover_scale: TILE_HOVER_SCALE_MAP[src.tile_hover_scale]
       ? src.tile_hover_scale
       : DEFAULT_UI_PREFERENCES.tile_hover_scale,
+    large_tile_icons:
+      src.large_tile_icons === undefined ? DEFAULT_UI_PREFERENCES.large_tile_icons : Boolean(src.large_tile_icons),
     light_bg_image: normalizeBgImageFilename(src.light_bg_image),
     dark_bg_image: normalizeBgImageFilename(src.dark_bg_image),
-    bg_image_opacity: normalizeBgImageOpacity(src.bg_image_opacity, DEFAULT_UI_PREFERENCES.bg_image_opacity),
+    light_wallpaper_image: normalizeBgImageFilename(src.light_wallpaper_image),
+    dark_wallpaper_image: normalizeBgImageFilename(src.dark_wallpaper_image),
+    light_bg_mode: normalizeBgMode(src.light_bg_mode),
+    dark_bg_mode: normalizeBgMode(src.dark_bg_mode),
+    light_bg_image_opacity: normalizeBgImageOpacity(
+      src.light_bg_image_opacity ?? src.bg_image_opacity,
+      DEFAULT_UI_PREFERENCES.light_bg_image_opacity
+    ),
+    dark_bg_image_opacity: normalizeBgImageOpacity(
+      src.dark_bg_image_opacity ?? src.bg_image_opacity,
+      DEFAULT_UI_PREFERENCES.dark_bg_image_opacity
+    ),
     bg_image_scale: normalizeBgImageScale(src.bg_image_scale, DEFAULT_UI_PREFERENCES.bg_image_scale)
   };
 }
@@ -234,16 +337,25 @@ export function applyUiPreferences(prefs) {
     rootStyle.setProperty('--sb-card-radius', `${normalized.card_radius}px`);
     rootStyle.setProperty('--sb-tile-radius', `${normalized.tile_radius}px`);
     rootStyle.setProperty('--sb-control-radius', `${normalized.control_radius}px`);
-    rootStyle.setProperty('--sb-light-bg-color', LIGHT_COLOR_MAP[normalized.light_bg_color].hex);
-    rootStyle.setProperty('--sb-dark-bg-color', DARK_COLOR_MAP[normalized.dark_bg_color].hex);
-    rootStyle.setProperty('--sb-light-card-rgb', LIGHT_COLOR_MAP[normalized.light_card_color].rgb);
-    rootStyle.setProperty('--sb-dark-card-rgb', DARK_COLOR_MAP[normalized.dark_card_color].rgb);
-    rootStyle.setProperty('--sb-card-opacity', (normalized.card_opacity / 100).toFixed(2));
-    rootStyle.setProperty('--sb-tile-opacity', (normalized.tile_opacity / 100).toFixed(2));
-    rootStyle.setProperty('--sb-bars-opacity', (normalized.bars_opacity / 100).toFixed(2));
+    rootStyle.setProperty('--sb-light-bg-color', resolveThemeColor(normalized.light_bg_color, 'light').hex);
+    rootStyle.setProperty('--sb-dark-bg-color', resolveThemeColor(normalized.dark_bg_color, 'dark').hex);
+    rootStyle.setProperty('--sb-light-card-rgb', resolveThemeColor(normalized.light_card_color, 'light').rgb);
+    rootStyle.setProperty('--sb-dark-card-rgb', resolveThemeColor(normalized.dark_card_color, 'dark').rgb);
+    rootStyle.setProperty('--sb-light-card-opacity', (normalized.light_card_opacity / 100).toFixed(2));
+    rootStyle.setProperty('--sb-dark-card-opacity', (normalized.dark_card_opacity / 100).toFixed(2));
+    rootStyle.setProperty('--sb-light-card-blur', `${normalized.light_card_blur}px`);
+    rootStyle.setProperty('--sb-dark-card-blur', `${normalized.dark_card_blur}px`);
+    rootStyle.setProperty('--sb-light-tile-opacity', (normalized.light_tile_opacity / 100).toFixed(2));
+    rootStyle.setProperty('--sb-dark-tile-opacity', (normalized.dark_tile_opacity / 100).toFixed(2));
+    rootStyle.setProperty('--sb-light-bars-opacity', (normalized.light_bars_opacity / 100).toFixed(2));
+    rootStyle.setProperty('--sb-dark-bars-opacity', (normalized.dark_bars_opacity / 100).toFixed(2));
     rootStyle.setProperty(
-      '--sb-tile-hover-opacity',
-      Math.min(1, normalized.tile_opacity / 100 + 0.12).toFixed(2)
+      '--sb-light-tile-hover-opacity',
+      Math.min(1, normalized.light_tile_opacity / 100 + 0.12).toFixed(2)
+    );
+    rootStyle.setProperty(
+      '--sb-dark-tile-hover-opacity',
+      Math.min(1, normalized.dark_tile_opacity / 100 + 0.12).toFixed(2)
     );
     const hoverScales = TILE_HOVER_SCALE_MAP[normalized.tile_hover_scale] || TILE_HOVER_SCALE_MAP.none;
     rootStyle.setProperty('--sb-tile-hover-scale-mini', hoverScales.mini);
@@ -251,15 +363,44 @@ export function applyUiPreferences(prefs) {
     rootStyle.setProperty('--sb-tile-hover-scale-normal', hoverScales.normal);
     rootStyle.setProperty('--sb-tile-hover-scale-large', hoverScales.large);
     rootStyle.setProperty('--sb-tile-hover-scale-xlarge', hoverScales.xlarge);
+    const lightImageFile =
+      normalized.light_bg_mode === 'wallpaper' ? normalized.light_wallpaper_image : normalized.light_bg_image;
+    const darkImageFile =
+      normalized.dark_bg_mode === 'wallpaper' ? normalized.dark_wallpaper_image : normalized.dark_bg_image;
     rootStyle.setProperty(
       '--sb-light-bg-image',
-      normalized.light_bg_image ? `url('/api/media/backgrounds/${normalized.light_bg_image}')` : 'none'
+      lightImageFile ? `url('/api/media/backgrounds/${lightImageFile}')` : 'none'
     );
     rootStyle.setProperty(
       '--sb-dark-bg-image',
-      normalized.dark_bg_image ? `url('/api/media/backgrounds/${normalized.dark_bg_image}')` : 'none'
+      darkImageFile ? `url('/api/media/backgrounds/${darkImageFile}')` : 'none'
     );
-    rootStyle.setProperty('--sb-bg-image-opacity', (normalized.bg_image_opacity / 100).toFixed(2));
+    rootStyle.setProperty(
+      '--sb-light-bg-repeat',
+      normalized.light_bg_mode === 'wallpaper' ? 'no-repeat' : 'repeat'
+    );
+    rootStyle.setProperty(
+      '--sb-light-bg-position',
+      normalized.light_bg_mode === 'wallpaper' ? 'center' : '0 0'
+    );
+    rootStyle.setProperty(
+      '--sb-light-bg-size',
+      normalized.light_bg_mode === 'wallpaper' ? 'cover' : `${normalized.bg_image_scale}px auto`
+    );
+    rootStyle.setProperty(
+      '--sb-dark-bg-repeat',
+      normalized.dark_bg_mode === 'wallpaper' ? 'no-repeat' : 'repeat'
+    );
+    rootStyle.setProperty(
+      '--sb-dark-bg-position',
+      normalized.dark_bg_mode === 'wallpaper' ? 'center' : '0 0'
+    );
+    rootStyle.setProperty(
+      '--sb-dark-bg-size',
+      normalized.dark_bg_mode === 'wallpaper' ? 'cover' : `${normalized.bg_image_scale}px auto`
+    );
+    rootStyle.setProperty('--sb-light-bg-image-opacity', (normalized.light_bg_image_opacity / 100).toFixed(2));
+    rootStyle.setProperty('--sb-dark-bg-image-opacity', (normalized.dark_bg_image_opacity / 100).toFixed(2));
     rootStyle.setProperty('--sb-bg-image-size', `${normalized.bg_image_scale}px`);
     rootStyle.fontSize = `${normalized.text_scale}%`;
   }

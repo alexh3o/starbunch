@@ -106,7 +106,7 @@
                 {{ $t('display.backgroundLabel') }}
               </span>
               <span class="text-xs font-medium text-slate-700 dark:text-slate-200">
-                {{ $t('display.colors.' + activeBgColor.value) }}
+                {{ activeBgColor.isCustom ? activeBgColor.label : $t('display.colors.' + activeBgColor.value) }}
               </span>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
@@ -130,6 +130,31 @@
                   :class="store.theme === 'light' ? 'text-sky-600' : 'text-sky-400'"
                 />
               </button>
+              <label
+                :title="$t('display.customColorTitle')"
+                class="relative w-9 h-9 rounded-lg border transition-transform hover:scale-105 flex items-center justify-center cursor-pointer overflow-hidden"
+                :class="
+                  activeBgColor.isCustom
+                    ? 'border-sky-500 ring-2 ring-sky-500/40 ring-offset-2 ring-offset-white dark:ring-offset-slate-900 scale-105'
+                    : 'border-dashed border-slate-400 dark:border-slate-600 bg-gradient-to-br from-rose-400/20 via-sky-400/20 to-emerald-400/20'
+                "
+                :style="activeBgColor.isCustom ? { backgroundColor: activeBgColor.hex } : undefined"
+              >
+                <Check
+                  v-if="activeBgColor.isCustom"
+                  class="w-4 h-4 text-sky-500 drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)] pointer-events-none"
+                />
+                <Plus
+                  v-else
+                  class="w-4 h-4 text-slate-600 dark:text-slate-300 pointer-events-none"
+                />
+                <input
+                  type="color"
+                  :value="activeBgColor.hex"
+                  class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  @input="draft[bgColorKey] = $event.target.value"
+                />
+              </label>
             </div>
           </div>
 
@@ -140,7 +165,7 @@
                 {{ $t('display.cardBackgroundLabel') }}
               </span>
               <span class="text-xs font-medium text-slate-700 dark:text-slate-200">
-                {{ $t('display.colors.' + activeCardColor.value) }}
+                {{ activeCardColor.isCustom ? activeCardColor.label : $t('display.colors.' + activeCardColor.value) }}
               </span>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">
@@ -164,6 +189,31 @@
                   :class="store.theme === 'light' ? 'text-sky-600' : 'text-sky-400'"
                 />
               </button>
+              <label
+                :title="$t('display.customColorTitle')"
+                class="relative w-9 h-9 rounded-lg border transition-transform hover:scale-105 flex items-center justify-center cursor-pointer overflow-hidden"
+                :class="
+                  activeCardColor.isCustom
+                    ? 'border-sky-500 ring-2 ring-sky-500/40 ring-offset-2 ring-offset-white dark:ring-offset-slate-900 scale-105'
+                    : 'border-dashed border-slate-400 dark:border-slate-600 bg-gradient-to-br from-rose-400/20 via-sky-400/20 to-emerald-400/20'
+                "
+                :style="activeCardColor.isCustom ? { backgroundColor: activeCardColor.hex } : undefined"
+              >
+                <Check
+                  v-if="activeCardColor.isCustom"
+                  class="w-4 h-4 text-sky-500 drop-shadow-[0_1px_1px_rgba(0,0,0,0.45)] pointer-events-none"
+                />
+                <Plus
+                  v-else
+                  class="w-4 h-4 text-slate-600 dark:text-slate-300 pointer-events-none"
+                />
+                <input
+                  type="color"
+                  :value="activeCardColor.hex"
+                  class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  @input="draft[cardColorKey] = $event.target.value"
+                />
+              </label>
             </div>
           </div>
 
@@ -181,11 +231,11 @@
                     <Info class="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-help shrink-0" />
                   </div>
                   <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
-                    {{ draft.card_opacity }} %
+                    {{ draft[cardOpacityKey] }} %
                   </span>
                 </div>
                 <input
-                  v-model.number="draft.card_opacity"
+                  v-model.number="draft[cardOpacityKey]"
                   type="range"
                   min="20"
                   max="100"
@@ -202,11 +252,11 @@
                     <Info class="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-help shrink-0" />
                   </div>
                   <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
-                    {{ draft.tile_opacity }} %
+                    {{ draft[tileOpacityKey] }} %
                   </span>
                 </div>
                 <input
-                  v-model.number="draft.tile_opacity"
+                  v-model.number="draft[tileOpacityKey]"
                   type="range"
                   min="0"
                   max="100"
@@ -223,11 +273,11 @@
                     <Info class="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-help shrink-0" />
                   </div>
                   <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
-                    {{ draft.bars_opacity }} %
+                    {{ draft[barsOpacityKey] }} %
                   </span>
                 </div>
                 <input
-                  v-model.number="draft.bars_opacity"
+                  v-model.number="draft[barsOpacityKey]"
                   type="range"
                   min="0"
                   max="100"
@@ -235,26 +285,90 @@
                   class="w-full accent-sky-500 cursor-pointer"
                 />
               </div>
+
+              <!-- Flou d'arrière-plan (cartes et barres) -->
+              <div class="space-y-1 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="inline-flex items-center gap-1.5" :title="$t('display.blurHint')">
+                    <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ $t('display.blurLabel') }}</span>
+                    <Info class="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-help shrink-0" />
+                  </div>
+                  <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
+                    {{ draft[cardBlurKey] }} px
+                  </span>
+                </div>
+                <input
+                  v-model.number="draft[cardBlurKey]"
+                  type="range"
+                  min="0"
+                  max="24"
+                  step="1"
+                  class="w-full accent-sky-500 cursor-pointer"
+                />
+              </div>
             </div>
           </div>
 
-          <!-- Image de fond en mosaïque -->
+          <!-- Image de fond (motif ou fond d'écran) -->
           <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800/80 space-y-3">
+            <!-- Sélecteur de mode en haut du cadre -->
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-800">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                {{ $t('display.bgModeLabel') }}
+              </span>
+              <div class="inline-flex p-0.5 rounded-lg bg-slate-200/80 dark:bg-slate-800/80 border border-slate-300/70 dark:border-slate-700/70">
+                <button
+                  type="button"
+                  class="px-2.5 py-1 rounded-md text-[0.7rem] font-medium transition-colors"
+                  :class="
+                    draft[bgModeKey] === 'pattern'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  "
+                  @click="draft[bgModeKey] = 'pattern'"
+                >
+                  {{ $t('display.bgModePattern') }}
+                </button>
+                <button
+                  type="button"
+                  class="px-2.5 py-1 rounded-md text-[0.7rem] font-medium transition-colors"
+                  :class="
+                    draft[bgModeKey] === 'wallpaper'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  "
+                  @click="draft[bgModeKey] = 'wallpaper'"
+                >
+                  {{ $t('display.bgModeWallpaper') }}
+                </button>
+              </div>
+            </div>
+
             <div class="flex items-start justify-between gap-2">
               <div>
                 <div class="text-xs font-medium text-slate-800 dark:text-slate-200">
-                  {{ $t(store.theme === 'light' ? 'display.bgPatternLight' : 'display.bgPatternDark') }}
+                  {{
+                    $t(
+                      draft[bgModeKey] === 'wallpaper'
+                        ? store.theme === 'light'
+                          ? 'display.bgWallpaperLight'
+                          : 'display.bgWallpaperDark'
+                        : store.theme === 'light'
+                          ? 'display.bgPatternLight'
+                          : 'display.bgPatternDark'
+                    )
+                  }}
                 </div>
                 <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400">
-                  {{ $t('display.bgPatternFormats') }}
+                  {{ $t('display.bgImageFormats') }}
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button
-                  v-if="draft[bgImageKey]"
+                  v-if="draft[activeBgImageKey]"
                   type="button"
                   class="px-2 py-1 rounded-lg text-[0.7rem] font-medium bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                  @click="draft[bgImageKey] = null"
+                  @click="draft[activeBgImageKey] = null"
                 >
                   {{ $t('common.remove') }}
                 </button>
@@ -286,7 +400,7 @@
                 :key="img.id"
                 class="group relative aspect-square rounded-lg border overflow-hidden cursor-pointer transition-all"
                 :class="
-                  draft[bgImageKey] === img.filename
+                  draft[activeBgImageKey] === img.filename
                     ? 'border-sky-500 ring-2 ring-sky-500/40'
                     : 'border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500'
                 "
@@ -294,10 +408,11 @@
                 :style="{
                   backgroundColor: activeBgColor.hex,
                   backgroundImage: `url('${img.url}')`,
-                  backgroundRepeat: 'repeat',
-                  backgroundSize: '28px auto'
+                  backgroundRepeat: draft[bgModeKey] === 'wallpaper' ? 'no-repeat' : 'repeat',
+                  backgroundPosition: draft[bgModeKey] === 'wallpaper' ? 'center' : '0 0',
+                  backgroundSize: draft[bgModeKey] === 'wallpaper' ? 'cover' : '28px auto'
                 }"
-                @click="draft[bgImageKey] = img.filename"
+                @click="draft[activeBgImageKey] = img.filename"
               >
                 <button
                   type="button"
@@ -310,18 +425,18 @@
               </div>
             </div>
             <p v-else class="text-[0.6875rem] text-slate-400 dark:text-slate-500 italic">
-              {{ $t('display.noImages') }}
+              {{ $t(draft[bgModeKey] === 'wallpaper' ? 'display.noWallpapers' : 'display.noImages') }}
             </p>
 
-            <!-- Réglages du motif actif -->
-            <div v-if="draft[bgImageKey]" class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <!-- Réglages de l'image de fond active -->
+            <div v-if="draft[activeBgImageKey]" class="grid gap-3 pt-2 border-t border-slate-200 dark:border-slate-800" :class="draft[bgModeKey] === 'pattern' ? 'grid-cols-2' : 'grid-cols-1'">
               <div class="space-y-1">
                 <div class="flex items-center justify-between text-[0.7rem]">
                   <span class="font-medium text-slate-700 dark:text-slate-300">{{ $t('display.opacity') }}</span>
-                  <span class="font-semibold tabular-nums text-sky-600 dark:text-sky-400">{{ draft.bg_image_opacity }} %</span>
+                  <span class="font-semibold tabular-nums text-sky-600 dark:text-sky-400">{{ draft[bgImageOpacityKey] }} %</span>
                 </div>
                 <input
-                  v-model.number="draft.bg_image_opacity"
+                  v-model.number="draft[bgImageOpacityKey]"
                   type="range"
                   min="5"
                   max="100"
@@ -329,7 +444,7 @@
                   class="w-full accent-sky-500 cursor-pointer"
                 />
               </div>
-              <div class="space-y-1">
+              <div v-if="draft[bgModeKey] === 'pattern'" class="space-y-1">
                 <div class="flex items-center justify-between text-[0.7rem]">
                   <span class="font-medium text-slate-700 dark:text-slate-300">{{ $t('display.scale') }}</span>
                   <span class="font-semibold tabular-nums text-sky-600 dark:text-sky-400">{{ draft.bg_image_scale }} px</span>
@@ -493,6 +608,33 @@
               </button>
             </div>
           </div>
+
+          <!-- Icônes plus grandes -->
+          <button
+            type="button"
+            role="switch"
+            :aria-checked="draft.large_tile_icons"
+            class="w-full flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700 transition-colors text-left"
+            @click="draft.large_tile_icons = !draft.large_tile_icons"
+          >
+            <div>
+              <div class="text-xs font-medium text-slate-900 dark:text-white">
+                {{ $t('display.largeTileIcons') }}
+              </div>
+              <div class="text-[0.6875rem] text-slate-500 dark:text-slate-400 mt-0.5">
+                {{ $t('display.largeTileIconsHint') }}
+              </div>
+            </div>
+            <span
+              class="relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200"
+              :class="draft.large_tile_icons ? 'bg-sky-500' : 'bg-slate-300 dark:bg-slate-700'"
+            >
+              <span
+                class="pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow transform transition-transform duration-200"
+                :class="draft.large_tile_icons ? 'translate-x-5' : 'translate-x-0'"
+              />
+            </span>
+          </button>
         </template>
 
         <!-- ONGLET 3 : DISPOSITION -->
@@ -736,6 +878,7 @@ import {
   DARK_THEME_COLORS,
   applyTheme,
   applyUiPreferences,
+  resolveThemeColor,
   saveUiPreferences,
   showToast
 } from '../stores/app';
@@ -824,15 +967,33 @@ const bgColorKey = computed(() =>
 const cardColorKey = computed(() =>
   store.theme === 'light' ? 'light_card_color' : 'dark_card_color'
 );
-const bgImageKey = computed(() =>
-  store.theme === 'light' ? 'light_bg_image' : 'dark_bg_image'
+const bgModeKey = computed(() =>
+  store.theme === 'light' ? 'light_bg_mode' : 'dark_bg_mode'
 );
-const activeBgColor = computed(
-  () => activeThemeColors.value.find((c) => c.value === draft[bgColorKey.value]) || activeThemeColors.value[0]
+const cardOpacityKey = computed(() =>
+  store.theme === 'light' ? 'light_card_opacity' : 'dark_card_opacity'
 );
-const activeCardColor = computed(
-  () => activeThemeColors.value.find((c) => c.value === draft[cardColorKey.value]) || activeThemeColors.value[0]
+const cardBlurKey = computed(() =>
+  store.theme === 'light' ? 'light_card_blur' : 'dark_card_blur'
 );
+const tileOpacityKey = computed(() =>
+  store.theme === 'light' ? 'light_tile_opacity' : 'dark_tile_opacity'
+);
+const barsOpacityKey = computed(() =>
+  store.theme === 'light' ? 'light_bars_opacity' : 'dark_bars_opacity'
+);
+const bgImageOpacityKey = computed(() =>
+  store.theme === 'light' ? 'light_bg_image_opacity' : 'dark_bg_image_opacity'
+);
+const activeBgImageKey = computed(() => {
+  const isLight = store.theme === 'light';
+  if (draft[bgModeKey.value] === 'wallpaper') {
+    return isLight ? 'light_wallpaper_image' : 'dark_wallpaper_image';
+  }
+  return isLight ? 'light_bg_image' : 'dark_bg_image';
+});
+const activeBgColor = computed(() => resolveThemeColor(draft[bgColorKey.value], store.theme));
+const activeCardColor = computed(() => resolveThemeColor(draft[cardColorKey.value], store.theme));
 
 function switchPreviewTheme(nextTheme) {
   applyTheme(nextTheme);
@@ -852,7 +1013,7 @@ function syncUserInStore(updatedUser) {
 async function loadBgImages() {
   loadingBgImages.value = true;
   try {
-    const res = await api.getBgImages(targetUserId.value);
+    const res = await api.getBgImages(targetUserId.value, draft[bgModeKey.value]);
     bgImages.value = res.images || [];
   } catch {
     bgImages.value = [];
@@ -860,6 +1021,13 @@ async function loadBgImages() {
     loadingBgImages.value = false;
   }
 }
+
+watch(
+  () => draft[bgModeKey.value],
+  () => {
+    loadBgImages();
+  }
+);
 
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -875,7 +1043,7 @@ async function onBgFileSelected(event) {
   event.target.value = '';
   if (!file) return;
 
-  if (file.size > 4 * 1024 * 1024) {
+  if (file.size > 8 * 1024 * 1024) {
     error.value = t('display.imageTooLarge');
     return;
   }
@@ -883,23 +1051,24 @@ async function onBgFileSelected(event) {
   uploadingBg.value = true;
   error.value = '';
   try {
+    const mode = draft[bgModeKey.value];
     const dataUrl = await readFileAsDataUrl(file);
     const res = await api.uploadBgImage({
       data_url: dataUrl,
       original_name: file.name,
+      mode,
       user_id: targetUserId.value
     });
     bgImages.value = res.images || [];
     if (res.image?.filename) {
-      draft[bgImageKey.value] = res.image.filename;
+      draft[activeBgImageKey.value] = res.image.filename;
     }
     if (res.user) {
       syncUserInStore(res.user);
-      if (initialPrefs.light_bg_image && initialPrefs.light_bg_image !== res.user.ui_preferences?.light_bg_image) {
-        initialPrefs.light_bg_image = res.user.ui_preferences?.light_bg_image || null;
-      }
-      if (initialPrefs.dark_bg_image && initialPrefs.dark_bg_image !== res.user.ui_preferences?.dark_bg_image) {
-        initialPrefs.dark_bg_image = res.user.ui_preferences?.dark_bg_image || null;
+      for (const key of ['light_bg_image', 'dark_bg_image', 'light_wallpaper_image', 'dark_wallpaper_image']) {
+        if (initialPrefs[key] && initialPrefs[key] !== res.user.ui_preferences?.[key]) {
+          initialPrefs[key] = res.user.ui_preferences?.[key] || null;
+        }
       }
     }
   } catch (err) {
@@ -914,10 +1083,10 @@ async function removeBgImage(img) {
   try {
     const res = await api.deleteBgImage(img.id, targetUserId.value);
     bgImages.value = res.images || [];
-    if (draft.light_bg_image === img.filename) draft.light_bg_image = null;
-    if (draft.dark_bg_image === img.filename) draft.dark_bg_image = null;
-    if (initialPrefs.light_bg_image === img.filename) initialPrefs.light_bg_image = null;
-    if (initialPrefs.dark_bg_image === img.filename) initialPrefs.dark_bg_image = null;
+    for (const key of ['light_bg_image', 'dark_bg_image', 'light_wallpaper_image', 'dark_wallpaper_image']) {
+      if (draft[key] === img.filename) draft[key] = null;
+      if (initialPrefs[key] === img.filename) initialPrefs[key] = null;
+    }
     if (res.user) {
       syncUserInStore(res.user);
     }
@@ -989,13 +1158,24 @@ function resetToDefaults() {
   draft.light_card_color = DEFAULT_UI_PREFERENCES.light_card_color;
   draft.dark_bg_color = DEFAULT_UI_PREFERENCES.dark_bg_color;
   draft.dark_card_color = DEFAULT_UI_PREFERENCES.dark_card_color;
-  draft.card_opacity = DEFAULT_UI_PREFERENCES.card_opacity;
-  draft.tile_opacity = DEFAULT_UI_PREFERENCES.tile_opacity;
-  draft.bars_opacity = DEFAULT_UI_PREFERENCES.bars_opacity;
+  draft.light_card_opacity = DEFAULT_UI_PREFERENCES.light_card_opacity;
+  draft.dark_card_opacity = DEFAULT_UI_PREFERENCES.dark_card_opacity;
+  draft.light_card_blur = DEFAULT_UI_PREFERENCES.light_card_blur;
+  draft.dark_card_blur = DEFAULT_UI_PREFERENCES.dark_card_blur;
+  draft.light_tile_opacity = DEFAULT_UI_PREFERENCES.light_tile_opacity;
+  draft.dark_tile_opacity = DEFAULT_UI_PREFERENCES.dark_tile_opacity;
+  draft.light_bars_opacity = DEFAULT_UI_PREFERENCES.light_bars_opacity;
+  draft.dark_bars_opacity = DEFAULT_UI_PREFERENCES.dark_bars_opacity;
   draft.tile_hover_scale = DEFAULT_UI_PREFERENCES.tile_hover_scale;
+  draft.large_tile_icons = DEFAULT_UI_PREFERENCES.large_tile_icons;
   draft.light_bg_image = DEFAULT_UI_PREFERENCES.light_bg_image;
   draft.dark_bg_image = DEFAULT_UI_PREFERENCES.dark_bg_image;
-  draft.bg_image_opacity = DEFAULT_UI_PREFERENCES.bg_image_opacity;
+  draft.light_wallpaper_image = DEFAULT_UI_PREFERENCES.light_wallpaper_image;
+  draft.dark_wallpaper_image = DEFAULT_UI_PREFERENCES.dark_wallpaper_image;
+  draft.light_bg_mode = DEFAULT_UI_PREFERENCES.light_bg_mode;
+  draft.dark_bg_mode = DEFAULT_UI_PREFERENCES.dark_bg_mode;
+  draft.light_bg_image_opacity = DEFAULT_UI_PREFERENCES.light_bg_image_opacity;
+  draft.dark_bg_image_opacity = DEFAULT_UI_PREFERENCES.dark_bg_image_opacity;
   draft.bg_image_scale = DEFAULT_UI_PREFERENCES.bg_image_scale;
 }
 
