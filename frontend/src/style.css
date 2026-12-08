@@ -63,6 +63,8 @@
   --sb-tile-hover-scale-xlarge: 1;
   --sb-topbar-bg-rgb: 255, 255, 255;
   --sb-sidebar-bg-rgb: 255, 255, 255;
+  --sb-control-bg-rgb: 255, 255, 255;
+  --sb-control-hover-bg-rgb: 241, 245, 249;
   --sb-light-bars-opacity: 0.85;
   --sb-dark-bars-opacity: 0.85;
   --sb-bars-opacity: var(--sb-light-bars-opacity);
@@ -103,6 +105,8 @@
   --sb-tile-hover-bg-rgb: 30, 41, 59;
   --sb-topbar-bg-rgb: 2, 6, 23;
   --sb-sidebar-bg-rgb: 15, 23, 42;
+  --sb-control-bg-rgb: 15, 23, 42;
+  --sb-control-hover-bg-rgb: 30, 41, 59;
 }
 
 .sb-card {
@@ -184,6 +188,14 @@
 
 .sb-control {
   border-radius: var(--sb-control-radius);
+}
+
+.sb-control-surface {
+  background-color: rgba(var(--sb-control-bg-rgb), var(--sb-tile-opacity));
+}
+
+.sb-control-surface-hover:hover {
+  background-color: rgba(var(--sb-control-hover-bg-rgb), var(--sb-tile-hover-opacity));
 }
 
 .markdown-body {
