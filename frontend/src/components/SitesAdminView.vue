@@ -127,7 +127,7 @@
       </nav>
 
       <!-- Barre de recherche dominante, filtres pertinents et mode d'affichage -->
-      <div class="p-3.5 sb-card sb-card-surface border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+      <div class="p-3.5 sb-card sb-card-surface sb-card-border border shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <!-- Recherche dominante à gauche -->
           <div class="relative flex-1 min-w-[220px]">
@@ -482,7 +482,7 @@
         :key="group.key"
         class="sb-card sb-card-surface border shadow-sm"
         :style="group.color ? { borderColor: group.color + '80' } : {}"
-        :class="group.color ? '' : 'border-slate-200 dark:border-slate-800'"
+        :class="group.color ? '' : 'sb-card-border'"
       >
         <header
           class="px-4 py-3 sb-card-header-surface flex flex-wrap items-center justify-between gap-2"
@@ -812,7 +812,7 @@
       <!-- Section Catégories (en mode alphabétique) -->
       <section
         v-if="showAlphaCategoriesSection"
-        class="sb-card sb-card-surface border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm"
+        class="sb-card sb-card-surface sb-card-border border overflow-hidden shadow-sm"
       >
         <header class="px-4 py-3 sb-card-header sb-card-header-surface border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">

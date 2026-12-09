@@ -223,67 +223,133 @@
               {{ $t('display.opacity') }}
             </div>
             <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800/80 space-y-3">
-              <!-- Cartes -->
-              <div class="space-y-1">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="inline-flex items-center gap-1.5" :title="$t('display.cardOpacityHint')">
-                    <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ $t('display.opacityCards') }}</span>
-                    <Info class="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-help shrink-0" />
+              <!-- Ligne 1 : Cartes (fond + bordures) -->
+              <div class="grid grid-cols-2 gap-3">
+                <div class="space-y-1 min-w-0">
+                  <div class="flex items-center justify-between gap-1.5">
+                    <div class="inline-flex items-center gap-1 min-w-0" :title="$t('display.cardOpacityHint')">
+                      <span class="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">{{ $t('display.opacityCardsBg') }}</span>
+                      <Info class="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-help shrink-0" />
+                    </div>
+                    <span class="px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[0.6875rem] font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
+                      {{ draft[cardOpacityKey] }} %
+                    </span>
                   </div>
-                  <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
-                    {{ draft[cardOpacityKey] }} %
-                  </span>
+                  <input
+                    v-model.number="draft[cardOpacityKey]"
+                    type="range"
+                    min="20"
+                    max="100"
+                    step="5"
+                    class="w-full accent-sky-500 cursor-pointer"
+                  />
                 </div>
-                <input
-                  v-model.number="draft[cardOpacityKey]"
-                  type="range"
-                  min="20"
-                  max="100"
-                  step="5"
-                  class="w-full accent-sky-500 cursor-pointer"
-                />
+
+                <div class="space-y-1 min-w-0">
+                  <div class="flex items-center justify-between gap-1.5">
+                    <div class="inline-flex items-center gap-1 min-w-0" :title="$t('display.cardBorderOpacityHint')">
+                      <span class="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">{{ $t('display.opacityCardsBorders') }}</span>
+                      <Info class="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-help shrink-0" />
+                    </div>
+                    <span class="px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[0.6875rem] font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
+                      {{ draft[cardBorderOpacityKey] }} %
+                    </span>
+                  </div>
+                  <input
+                    v-model.number="draft[cardBorderOpacityKey]"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="5"
+                    class="w-full accent-sky-500 cursor-pointer"
+                  />
+                </div>
               </div>
 
-              <!-- Tuiles -->
-              <div class="space-y-1">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="inline-flex items-center gap-1.5" :title="$t('display.tileOpacityHint')">
-                    <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ $t('display.opacityTiles') }}</span>
-                    <Info class="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-help shrink-0" />
+              <!-- Ligne 2 : Tuiles (fond + bordures) -->
+              <div class="grid grid-cols-2 gap-3">
+                <div class="space-y-1 min-w-0">
+                  <div class="flex items-center justify-between gap-1.5">
+                    <div class="inline-flex items-center gap-1 min-w-0" :title="$t('display.tileOpacityHint')">
+                      <span class="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">{{ $t('display.opacityTilesBg') }}</span>
+                      <Info class="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-help shrink-0" />
+                    </div>
+                    <span class="px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[0.6875rem] font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
+                      {{ draft[tileOpacityKey] }} %
+                    </span>
                   </div>
-                  <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
-                    {{ draft[tileOpacityKey] }} %
-                  </span>
+                  <input
+                    v-model.number="draft[tileOpacityKey]"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="5"
+                    class="w-full accent-sky-500 cursor-pointer"
+                  />
                 </div>
-                <input
-                  v-model.number="draft[tileOpacityKey]"
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="5"
-                  class="w-full accent-sky-500 cursor-pointer"
-                />
+
+                <div class="space-y-1 min-w-0">
+                  <div class="flex items-center justify-between gap-1.5">
+                    <div class="inline-flex items-center gap-1 min-w-0" :title="$t('display.tileBorderOpacityHint')">
+                      <span class="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">{{ $t('display.opacityTilesBorders') }}</span>
+                      <Info class="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-help shrink-0" />
+                    </div>
+                    <span class="px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[0.6875rem] font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
+                      {{ draft[tileBorderOpacityKey] }} %
+                    </span>
+                  </div>
+                  <input
+                    v-model.number="draft[tileBorderOpacityKey]"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="5"
+                    class="w-full accent-sky-500 cursor-pointer"
+                  />
+                </div>
               </div>
 
-              <!-- Barres -->
-              <div class="space-y-1">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="inline-flex items-center gap-1.5" :title="$t('display.barsOpacityHint')">
-                    <span class="text-xs font-medium text-slate-800 dark:text-slate-200">{{ $t('display.opacityBars') }}</span>
-                    <Info class="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-help shrink-0" />
+              <!-- Ligne 3 : Barres + Bordures icônes barres -->
+              <div class="grid grid-cols-2 gap-3">
+                <div class="space-y-1 min-w-0">
+                  <div class="flex items-center justify-between gap-1.5">
+                    <div class="inline-flex items-center gap-1 min-w-0" :title="$t('display.barsOpacityHint')">
+                      <span class="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">{{ $t('display.opacityBars') }}</span>
+                      <Info class="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-help shrink-0" />
+                    </div>
+                    <span class="px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[0.6875rem] font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
+                      {{ draft[barsOpacityKey] }} %
+                    </span>
                   </div>
-                  <span class="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
-                    {{ draft[barsOpacityKey] }} %
-                  </span>
+                  <input
+                    v-model.number="draft[barsOpacityKey]"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="5"
+                    class="w-full accent-sky-500 cursor-pointer"
+                  />
                 </div>
-                <input
-                  v-model.number="draft[barsOpacityKey]"
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="5"
-                  class="w-full accent-sky-500 cursor-pointer"
-                />
+
+                <div class="space-y-1 min-w-0">
+                  <div class="flex items-center justify-between gap-1.5">
+                    <div class="inline-flex items-center gap-1 min-w-0" :title="$t('display.barsBorderOpacityHint')">
+                      <span class="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">{{ $t('display.opacityBarsIconsBorders') }}</span>
+                      <Info class="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-help shrink-0" />
+                    </div>
+                    <span class="px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[0.6875rem] font-semibold tabular-nums text-sky-600 dark:text-sky-400 shrink-0">
+                      {{ draft[barsBorderOpacityKey] }} %
+                    </span>
+                  </div>
+                  <input
+                    v-model.number="draft[barsBorderOpacityKey]"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="5"
+                    class="w-full accent-sky-500 cursor-pointer"
+                  />
+                </div>
               </div>
 
               <!-- Flou d'arrière-plan (cartes et barres) -->
@@ -973,14 +1039,23 @@ const bgModeKey = computed(() =>
 const cardOpacityKey = computed(() =>
   store.theme === 'light' ? 'light_card_opacity' : 'dark_card_opacity'
 );
+const cardBorderOpacityKey = computed(() =>
+  store.theme === 'light' ? 'light_card_border_opacity' : 'dark_card_border_opacity'
+);
 const cardBlurKey = computed(() =>
   store.theme === 'light' ? 'light_card_blur' : 'dark_card_blur'
 );
 const tileOpacityKey = computed(() =>
   store.theme === 'light' ? 'light_tile_opacity' : 'dark_tile_opacity'
 );
+const tileBorderOpacityKey = computed(() =>
+  store.theme === 'light' ? 'light_tile_border_opacity' : 'dark_tile_border_opacity'
+);
 const barsOpacityKey = computed(() =>
   store.theme === 'light' ? 'light_bars_opacity' : 'dark_bars_opacity'
+);
+const barsBorderOpacityKey = computed(() =>
+  store.theme === 'light' ? 'light_bars_border_opacity' : 'dark_bars_border_opacity'
 );
 const bgImageOpacityKey = computed(() =>
   store.theme === 'light' ? 'light_bg_image_opacity' : 'dark_bg_image_opacity'
@@ -1160,12 +1235,18 @@ function resetToDefaults() {
   draft.dark_card_color = DEFAULT_UI_PREFERENCES.dark_card_color;
   draft.light_card_opacity = DEFAULT_UI_PREFERENCES.light_card_opacity;
   draft.dark_card_opacity = DEFAULT_UI_PREFERENCES.dark_card_opacity;
+  draft.light_card_border_opacity = DEFAULT_UI_PREFERENCES.light_card_border_opacity;
+  draft.dark_card_border_opacity = DEFAULT_UI_PREFERENCES.dark_card_border_opacity;
   draft.light_card_blur = DEFAULT_UI_PREFERENCES.light_card_blur;
   draft.dark_card_blur = DEFAULT_UI_PREFERENCES.dark_card_blur;
   draft.light_tile_opacity = DEFAULT_UI_PREFERENCES.light_tile_opacity;
   draft.dark_tile_opacity = DEFAULT_UI_PREFERENCES.dark_tile_opacity;
+  draft.light_tile_border_opacity = DEFAULT_UI_PREFERENCES.light_tile_border_opacity;
+  draft.dark_tile_border_opacity = DEFAULT_UI_PREFERENCES.dark_tile_border_opacity;
   draft.light_bars_opacity = DEFAULT_UI_PREFERENCES.light_bars_opacity;
   draft.dark_bars_opacity = DEFAULT_UI_PREFERENCES.dark_bars_opacity;
+  draft.light_bars_border_opacity = DEFAULT_UI_PREFERENCES.light_bars_border_opacity;
+  draft.dark_bars_border_opacity = DEFAULT_UI_PREFERENCES.dark_bars_border_opacity;
   draft.tile_hover_scale = DEFAULT_UI_PREFERENCES.tile_hover_scale;
   draft.large_tile_icons = DEFAULT_UI_PREFERENCES.large_tile_icons;
   draft.light_bg_image = DEFAULT_UI_PREFERENCES.light_bg_image;

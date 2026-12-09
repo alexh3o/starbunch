@@ -61,12 +61,18 @@ export const DEFAULT_UI_PREFERENCES = {
   dark_card_color: 'slate',
   light_card_opacity: 90,
   dark_card_opacity: 90,
+  light_card_border_opacity: 100,
+  dark_card_border_opacity: 100,
   light_card_blur: 0,
   dark_card_blur: 0,
   light_tile_opacity: 100,
   dark_tile_opacity: 100,
+  light_tile_border_opacity: 100,
+  dark_tile_border_opacity: 100,
   light_bars_opacity: 85,
   dark_bars_opacity: 85,
+  light_bars_border_opacity: 100,
+  dark_bars_border_opacity: 100,
   tile_hover_scale: 'none',
   large_tile_icons: false,
   light_bg_image: null,
@@ -109,6 +115,13 @@ function normalizeTileOpacity(value, fallback) {
 }
 
 function normalizeBarsOpacity(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(100, Math.max(0, Math.round(n)));
+}
+
+function normalizeBorderOpacity(value, fallback) {
   if (value === undefined || value === null || value === '') return fallback;
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
@@ -228,6 +241,14 @@ export function normalizeUiPreferences(raw) {
       src.dark_card_opacity ?? src.card_opacity,
       DEFAULT_UI_PREFERENCES.dark_card_opacity
     ),
+    light_card_border_opacity: normalizeBorderOpacity(
+      src.light_card_border_opacity,
+      DEFAULT_UI_PREFERENCES.light_card_border_opacity
+    ),
+    dark_card_border_opacity: normalizeBorderOpacity(
+      src.dark_card_border_opacity,
+      DEFAULT_UI_PREFERENCES.dark_card_border_opacity
+    ),
     light_card_blur: normalizeCardBlur(
       src.light_card_blur ?? src.card_blur,
       DEFAULT_UI_PREFERENCES.light_card_blur
@@ -244,6 +265,14 @@ export function normalizeUiPreferences(raw) {
       src.dark_tile_opacity ?? src.tile_opacity,
       DEFAULT_UI_PREFERENCES.dark_tile_opacity
     ),
+    light_tile_border_opacity: normalizeBorderOpacity(
+      src.light_tile_border_opacity,
+      DEFAULT_UI_PREFERENCES.light_tile_border_opacity
+    ),
+    dark_tile_border_opacity: normalizeBorderOpacity(
+      src.dark_tile_border_opacity,
+      DEFAULT_UI_PREFERENCES.dark_tile_border_opacity
+    ),
     light_bars_opacity: normalizeBarsOpacity(
       src.light_bars_opacity ?? src.bars_opacity,
       DEFAULT_UI_PREFERENCES.light_bars_opacity
@@ -251,6 +280,14 @@ export function normalizeUiPreferences(raw) {
     dark_bars_opacity: normalizeBarsOpacity(
       src.dark_bars_opacity ?? src.bars_opacity,
       DEFAULT_UI_PREFERENCES.dark_bars_opacity
+    ),
+    light_bars_border_opacity: normalizeBorderOpacity(
+      src.light_bars_border_opacity,
+      DEFAULT_UI_PREFERENCES.light_bars_border_opacity
+    ),
+    dark_bars_border_opacity: normalizeBorderOpacity(
+      src.dark_bars_border_opacity,
+      DEFAULT_UI_PREFERENCES.dark_bars_border_opacity
     ),
     tile_hover_scale: TILE_HOVER_SCALE_MAP[src.tile_hover_scale]
       ? src.tile_hover_scale
@@ -343,12 +380,36 @@ export function applyUiPreferences(prefs) {
     rootStyle.setProperty('--sb-dark-card-rgb', resolveThemeColor(normalized.dark_card_color, 'dark').rgb);
     rootStyle.setProperty('--sb-light-card-opacity', (normalized.light_card_opacity / 100).toFixed(2));
     rootStyle.setProperty('--sb-dark-card-opacity', (normalized.dark_card_opacity / 100).toFixed(2));
+    rootStyle.setProperty(
+      '--sb-light-card-border-opacity',
+      (normalized.light_card_border_opacity / 100).toFixed(2)
+    );
+    rootStyle.setProperty(
+      '--sb-dark-card-border-opacity',
+      (normalized.dark_card_border_opacity / 100).toFixed(2)
+    );
     rootStyle.setProperty('--sb-light-card-blur', `${normalized.light_card_blur}px`);
     rootStyle.setProperty('--sb-dark-card-blur', `${normalized.dark_card_blur}px`);
     rootStyle.setProperty('--sb-light-tile-opacity', (normalized.light_tile_opacity / 100).toFixed(2));
     rootStyle.setProperty('--sb-dark-tile-opacity', (normalized.dark_tile_opacity / 100).toFixed(2));
+    rootStyle.setProperty(
+      '--sb-light-tile-border-opacity',
+      (normalized.light_tile_border_opacity / 100).toFixed(2)
+    );
+    rootStyle.setProperty(
+      '--sb-dark-tile-border-opacity',
+      (normalized.dark_tile_border_opacity / 100).toFixed(2)
+    );
     rootStyle.setProperty('--sb-light-bars-opacity', (normalized.light_bars_opacity / 100).toFixed(2));
     rootStyle.setProperty('--sb-dark-bars-opacity', (normalized.dark_bars_opacity / 100).toFixed(2));
+    rootStyle.setProperty(
+      '--sb-light-bars-border-opacity',
+      (normalized.light_bars_border_opacity / 100).toFixed(2)
+    );
+    rootStyle.setProperty(
+      '--sb-dark-bars-border-opacity',
+      (normalized.dark_bars_border_opacity / 100).toFixed(2)
+    );
     rootStyle.setProperty(
       '--sb-light-tile-hover-opacity',
       Math.min(1, normalized.light_tile_opacity / 100 + 0.12).toFixed(2)

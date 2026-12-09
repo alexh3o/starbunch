@@ -83,7 +83,7 @@
         <div
           v-for="(day, idx) in visibleDays"
           :key="day.date"
-          class="flex flex-col items-center gap-1 py-2 px-1 sb-tile sb-tile-surface border border-slate-200/70 dark:border-slate-800/80"
+          class="flex flex-col items-center gap-1 py-2 px-1 sb-tile sb-tile-surface sb-tile-border border hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
         >
           <span class="text-[0.6875rem] font-medium text-slate-500 dark:text-slate-400 capitalize">
             {{ formatDay(day.date, idx) }}

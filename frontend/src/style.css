@@ -45,6 +45,10 @@
   --sb-light-card-opacity: 0.9;
   --sb-dark-card-opacity: 0.9;
   --sb-card-opacity: var(--sb-light-card-opacity);
+  --sb-light-card-border-opacity: 1;
+  --sb-dark-card-border-opacity: 1;
+  --sb-card-border-opacity: var(--sb-light-card-border-opacity);
+  --sb-card-border-rgb: 226, 232, 240;
   --sb-light-card-blur: 0px;
   --sb-dark-card-blur: 0px;
   --sb-card-blur: var(--sb-light-card-blur);
@@ -53,6 +57,10 @@
   --sb-light-tile-opacity: 1;
   --sb-dark-tile-opacity: 1;
   --sb-tile-opacity: var(--sb-light-tile-opacity);
+  --sb-light-tile-border-opacity: 1;
+  --sb-dark-tile-border-opacity: 1;
+  --sb-tile-border-opacity: var(--sb-light-tile-border-opacity);
+  --sb-tile-border-rgb: 226, 232, 240;
   --sb-light-tile-hover-opacity: 1;
   --sb-dark-tile-hover-opacity: 1;
   --sb-tile-hover-opacity: var(--sb-light-tile-hover-opacity);
@@ -65,9 +73,13 @@
   --sb-sidebar-bg-rgb: 255, 255, 255;
   --sb-control-bg-rgb: 255, 255, 255;
   --sb-control-hover-bg-rgb: 241, 245, 249;
+  --sb-control-border-rgb: 203, 213, 225;
   --sb-light-bars-opacity: 0.85;
   --sb-dark-bars-opacity: 0.85;
   --sb-bars-opacity: var(--sb-light-bars-opacity);
+  --sb-light-bars-border-opacity: 1;
+  --sb-dark-bars-border-opacity: 1;
+  --sb-bars-border-opacity: var(--sb-light-bars-border-opacity);
   --sb-bg-color: var(--sb-light-bg-color);
   --sb-card-rgb: var(--sb-light-card-rgb);
   --sb-light-bg-image: none;
@@ -92,10 +104,15 @@
   --sb-bg-color: var(--sb-dark-bg-color);
   --sb-card-rgb: var(--sb-dark-card-rgb);
   --sb-card-opacity: var(--sb-dark-card-opacity);
+  --sb-card-border-opacity: var(--sb-dark-card-border-opacity);
+  --sb-card-border-rgb: 30, 41, 59;
   --sb-card-blur: var(--sb-dark-card-blur);
   --sb-tile-opacity: var(--sb-dark-tile-opacity);
+  --sb-tile-border-opacity: var(--sb-dark-tile-border-opacity);
+  --sb-tile-border-rgb: 30, 41, 59;
   --sb-tile-hover-opacity: var(--sb-dark-tile-hover-opacity);
   --sb-bars-opacity: var(--sb-dark-bars-opacity);
+  --sb-bars-border-opacity: var(--sb-dark-bars-border-opacity);
   --sb-bg-image: var(--sb-dark-bg-image);
   --sb-bg-repeat: var(--sb-dark-bg-repeat);
   --sb-bg-position: var(--sb-dark-bg-position);
@@ -107,6 +124,7 @@
   --sb-sidebar-bg-rgb: 15, 23, 42;
   --sb-control-bg-rgb: 15, 23, 42;
   --sb-control-hover-bg-rgb: 30, 41, 59;
+  --sb-control-border-rgb: 51, 65, 85;
 }
 
 .sb-card {
@@ -188,6 +206,28 @@
 
 .sb-control {
   border-radius: var(--sb-control-radius);
+}
+
+@layer components {
+  .sb-card-border {
+    border-color: rgba(var(--sb-card-border-rgb), var(--sb-card-border-opacity));
+  }
+
+  .sb-tile-border {
+    border-color: rgba(var(--sb-tile-border-rgb), var(--sb-tile-border-opacity));
+  }
+
+  .sb-control-border {
+    border-color: rgba(var(--sb-control-border-rgb), var(--sb-bars-border-opacity));
+  }
+
+  .sb-control-border-hover:hover {
+    border-color: rgb(var(--sb-control-border-rgb));
+  }
+
+  .group:hover .sb-control-border-group-hover {
+    border-color: rgb(var(--sb-control-border-rgb));
+  }
 }
 
 .sb-control-surface {

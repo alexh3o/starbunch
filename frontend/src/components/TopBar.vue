@@ -6,13 +6,13 @@
         <button
           v-if="showSidebarToggle"
           type="button"
-          class="relative w-9 h-9 rounded-xl border border-transparent hover:bg-sky-500/15 hover:border-sky-500/30 flex items-center justify-center transition-colors shrink-0"
+          class="group relative w-9 h-9 rounded-xl border border-transparent hover:bg-sky-500/15 hover:border-sky-500/30 flex items-center justify-center transition-colors shrink-0"
           :title="isSidebarExpanded ? $t('tabs.sidebar.collapseBar') : $t('tabs.sidebar.expandBar')"
           @click="toggleSidebar"
         >
           <img :src="starbunchLogo" alt="Starbunch" class="w-full h-full rounded-xl object-cover" />
           <span
-            class="absolute -bottom-1 -right-1.5 w-4 h-4 rounded-full sb-control-surface border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center shadow-sm"
+            class="absolute -bottom-1 -right-1.5 w-4 h-4 rounded-full sb-control-surface sb-control-border sb-control-border-group-hover border text-slate-600 dark:text-slate-300 flex items-center justify-center shadow-sm transition-colors"
           >
             <ChevronLeft v-if="isSidebarExpanded" class="w-3 h-3" />
             <ChevronRight v-else class="w-3 h-3" />
@@ -63,7 +63,7 @@
           v-if="canEditCurrentProfile && store.editMode && store.view === 'home'"
           type="button"
           :title="$t('topbar.displayOptions')"
-          class="inline-flex items-center justify-center gap-2 sb-control sb-control-surface sb-control-surface-hover border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
+          class="inline-flex items-center justify-center gap-2 sb-control sb-control-surface sb-control-surface-hover sb-control-border sb-control-border-hover border text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
           :class="showLabels ? 'h-10 px-3.5' : 'w-10 h-10'"
           @click="$emit('open-display-options')"
         >
@@ -87,7 +87,7 @@
             showLabels ? 'h-10 px-3.5' : 'w-10 h-10',
             store.editMode
               ? 'bg-sky-500 text-white dark:text-slate-950 border-sky-400 hover:bg-sky-400'
-              : 'sb-control-surface sb-control-surface-hover text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white'
+              : 'sb-control-surface sb-control-surface-hover sb-control-border text-slate-700 dark:text-slate-200 hover:border-slate-400 dark:hover:border-slate-500 hover:text-slate-950 dark:hover:text-white'
           ]"
           @click="store.editMode = !store.editMode"
         >
@@ -112,7 +112,7 @@
         <!-- Bascule Thème Clair / Sombre -->
         <button
           type="button"
-          class="inline-flex items-center justify-center gap-2 sb-control sb-control-surface sb-control-surface-hover border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
+          class="inline-flex items-center justify-center gap-2 sb-control sb-control-surface sb-control-surface-hover sb-control-border sb-control-border-hover border text-slate-700 dark:text-slate-200 text-sm font-medium transition-colors"
           :class="showLabels ? 'h-10 w-10 sm:w-auto sm:px-3.5' : 'w-10 h-10'"
           :title="store.theme === 'dark' ? $t('theme.switchToLight') : $t('theme.switchToDark')"
           @click="toggleTheme"
@@ -130,7 +130,7 @@
             showLabels ? 'h-10 w-10 sm:w-auto sm:px-3.5' : 'w-10 h-10',
             isLanConnection
               ? 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
-              : 'sb-control-surface sb-control-surface-hover border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+              : 'sb-control-surface sb-control-surface-hover sb-control-border sb-control-border-hover text-slate-700 dark:text-slate-200'
           ]"
           :title="networkButtonTitle"
           @click="cycleNetworkMode"

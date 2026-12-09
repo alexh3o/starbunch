@@ -5,14 +5,14 @@
       <div
         v-for="n in 3"
         :key="n"
-        class="h-48 sb-card sb-card-surface border border-slate-200 dark:border-slate-800 animate-pulse"
+        class="h-48 sb-card sb-card-surface sb-card-border border animate-pulse"
       />
     </div>
 
     <!-- Aucune catégorie, boîte de recherche, carte RSS ni widget -->
     <div
       v-else-if="visibleCategories.length === 0 && store.searchBoxes.length === 0 && store.rssCards.length === 0 && store.widgets.length === 0"
-      class="text-center py-20 px-6 sb-card sb-card-surface border border-dashed border-slate-300 dark:border-slate-800"
+      class="text-center py-20 px-6 sb-card sb-card-surface sb-card-border border border-dashed"
     >
       <div class="flex justify-center mb-3 text-slate-400 dark:text-slate-500">
         <FolderOpen class="w-10 h-10" />
@@ -49,7 +49,7 @@
             <section
               v-if="boardItem.kind === 'searchBox'"
               :ref="(el) => observeCard(el, boardItem.key)"
-              class="group/card absolute min-w-0 sb-card sb-card-surface border border-slate-200 dark:border-slate-800/90 transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
+              class="group/card absolute min-w-0 sb-card sb-card-surface sb-card-border border transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
               :style="cardPositionStyle(boardItem.key)"
             >
               <div
@@ -221,7 +221,7 @@
             <section
               v-else-if="boardItem.kind === 'rssCard'"
               :ref="(el) => observeCard(el, boardItem.key)"
-              class="absolute min-w-0 sb-card sb-card-surface border border-slate-200 dark:border-slate-800/90 transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
+              class="absolute min-w-0 sb-card sb-card-surface sb-card-border border transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
               :style="cardPositionStyle(boardItem.key)"
             >
               <div class="px-4 py-3.5 sb-card-header sb-card-header-surface border-b border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-2">
@@ -367,7 +367,7 @@
             <section
               v-else-if="boardItem.kind === 'widget'"
               :ref="(el) => observeCard(el, boardItem.key)"
-              class="group/card absolute min-w-0 sb-card sb-card-surface border border-slate-200 dark:border-slate-800/90 transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
+              class="group/card absolute min-w-0 sb-card sb-card-surface sb-card-border border transition-all duration-150 shadow-lg shadow-slate-900/5 dark:shadow-black/20"
               :style="cardPositionStyle(boardItem.key)"
             >
               <div
@@ -521,7 +521,7 @@
             :class="[
               dragOverCategoryId === category.id && dragState.type === 'site'
                 ? 'border-emerald-400 ring-2 ring-emerald-500/30'
-                : 'border-slate-200 dark:border-slate-800/90'
+                : 'sb-card-border'
             ]"
             @dragover.prevent="onCategoryDragOver($event, category)"
             @dragleave="onCategoryDragLeave($event, category)"
@@ -688,8 +688,8 @@
                     ? `sb-tile-hover sb-tile-hover--${entry.item.tile_size || 'normal'}`
                     : '',
                   isEntryDraggable(entry, category)
-                    ? 'border-slate-300 dark:border-slate-800 cursor-grab active:cursor-grabbing hover:border-slate-400 dark:hover:border-slate-600'
-                    : 'border-slate-200 dark:border-slate-800/70 hover:border-sky-500/50',
+                    ? 'sb-tile-border cursor-grab active:cursor-grabbing hover:border-slate-400 dark:hover:border-slate-600'
+                    : 'sb-tile-border hover:border-sky-500',
                   (entry.type === 'site' && dragOverSiteId === entry.item.id && dragState.type === 'site' && dragState.sourceCategoryId === category.id) ||
                   (entry.type === 'tab' && dragOverTabId === entry.item.id && dragState.type === 'tab' && dragState.sourceCategoryId === category.id)
                     ? 'border-sky-400 ring-2 ring-sky-500/40'

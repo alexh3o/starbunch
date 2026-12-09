@@ -1,6 +1,6 @@
 <template>
   <div
-    class="inline-flex items-center gap-1.5 sb-control sb-control-surface border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 transition-colors"
+    class="inline-flex items-center gap-1.5 sb-control sb-control-surface sb-control-border sb-control-border-hover border text-slate-700 dark:text-slate-200 transition-colors"
     :class="compact ? 'h-10 px-2.5' : 'h-10 px-3'"
     :title="$t('common.language')"
   >

@@ -833,12 +833,18 @@ const DEFAULT_UI_PREFERENCES = {
   dark_card_color: 'slate',
   light_card_opacity: 90,
   dark_card_opacity: 90,
+  light_card_border_opacity: 100,
+  dark_card_border_opacity: 100,
   light_card_blur: 0,
   dark_card_blur: 0,
   light_tile_opacity: 100,
   dark_tile_opacity: 100,
+  light_tile_border_opacity: 100,
+  dark_tile_border_opacity: 100,
   light_bars_opacity: 85,
   dark_bars_opacity: 85,
+  light_bars_border_opacity: 100,
+  dark_bars_border_opacity: 100,
   tile_hover_scale: 'none',
   large_tile_icons: false,
   light_bg_image: null,
@@ -881,6 +887,13 @@ function normalizeTileOpacity(value, fallback) {
 }
 
 function normalizeBarsOpacity(value, fallback) {
+  if (value === undefined || value === null || value === '') return fallback;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(100, Math.max(0, Math.round(n)));
+}
+
+function normalizeBorderOpacity(value, fallback) {
   if (value === undefined || value === null || value === '') return fallback;
   const n = Number(value);
   if (!Number.isFinite(n)) return fallback;
@@ -983,6 +996,14 @@ function normalizeUiPreferences(raw) {
       obj.dark_card_opacity ?? obj.card_opacity,
       DEFAULT_UI_PREFERENCES.dark_card_opacity
     ),
+    light_card_border_opacity: normalizeBorderOpacity(
+      obj.light_card_border_opacity,
+      DEFAULT_UI_PREFERENCES.light_card_border_opacity
+    ),
+    dark_card_border_opacity: normalizeBorderOpacity(
+      obj.dark_card_border_opacity,
+      DEFAULT_UI_PREFERENCES.dark_card_border_opacity
+    ),
     light_card_blur: normalizeCardBlur(
       obj.light_card_blur ?? obj.card_blur,
       DEFAULT_UI_PREFERENCES.light_card_blur
@@ -999,6 +1020,14 @@ function normalizeUiPreferences(raw) {
       obj.dark_tile_opacity ?? obj.tile_opacity,
       DEFAULT_UI_PREFERENCES.dark_tile_opacity
     ),
+    light_tile_border_opacity: normalizeBorderOpacity(
+      obj.light_tile_border_opacity,
+      DEFAULT_UI_PREFERENCES.light_tile_border_opacity
+    ),
+    dark_tile_border_opacity: normalizeBorderOpacity(
+      obj.dark_tile_border_opacity,
+      DEFAULT_UI_PREFERENCES.dark_tile_border_opacity
+    ),
     light_bars_opacity: normalizeBarsOpacity(
       obj.light_bars_opacity ?? obj.bars_opacity,
       DEFAULT_UI_PREFERENCES.light_bars_opacity
@@ -1006,6 +1035,14 @@ function normalizeUiPreferences(raw) {
     dark_bars_opacity: normalizeBarsOpacity(
       obj.dark_bars_opacity ?? obj.bars_opacity,
       DEFAULT_UI_PREFERENCES.dark_bars_opacity
+    ),
+    light_bars_border_opacity: normalizeBorderOpacity(
+      obj.light_bars_border_opacity,
+      DEFAULT_UI_PREFERENCES.light_bars_border_opacity
+    ),
+    dark_bars_border_opacity: normalizeBorderOpacity(
+      obj.dark_bars_border_opacity,
+      DEFAULT_UI_PREFERENCES.dark_bars_border_opacity
     ),
     tile_hover_scale: ALLOWED_TILE_HOVER_SCALES.includes(obj.tile_hover_scale)
       ? obj.tile_hover_scale
