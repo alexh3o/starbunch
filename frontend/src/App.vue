@@ -27,7 +27,7 @@
         @open-admin="showAdminModal = true"
       />
 
-      <SitesAdminView v-if="canCreateSites && store.view === 'sites'" />
+      <SitesAdminView v-if="store.view === 'sites'" />
 
       <main v-else class="flex-1 min-w-0 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       <!-- Bannière d'aperçu / édition d'un autre profil par l'admin -->
@@ -86,7 +86,8 @@
     <!-- Modales -->
     <AddCardModal
       v-if="showAddCardModal"
-      @close="showAddCardModal = false"
+      :editing-card="editingFlexibleCard"
+      @close="closeAddCardModal"
     />
 
     <CategoryModal
@@ -216,6 +217,12 @@ const showAdminModal = ref(false);
 const showSearchBoxModal = ref(false);
 const showRssCardModal = ref(false);
 const showAddCardModal = ref(false);
+const editingFlexibleCard = ref(null);
+
+function closeAddCardModal() {
+  showAddCardModal.value = false;
+  editingFlexibleCard.value = null;
+}
 const showDisplayOptionsModal = ref(false);
 
 const tabModal = reactive({
@@ -260,6 +267,11 @@ function openAddCategory() {
 }
 
 function openEditCategory(category) {
+  if (category && !category.is_shared) {
+    editingFlexibleCard.value = category;
+    showAddCardModal.value = true;
+    return;
+  }
   categoryModal.category = category;
   categoryModal.open = true;
 }

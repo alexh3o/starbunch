@@ -106,6 +106,15 @@
         />
       </div>
 
+      <div v-if="itemType !== 'search'">
+        <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('tags.fieldLabel') }}</label>
+        <TagPicker
+          v-model="form.tagIds"
+          :available-tags="store.userTags"
+          :target-user-id="props.targetUserId ?? store.activeProfileId"
+        />
+      </div>
+
       <div>
         <label class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">{{ $t('sites.form.minAgeLabel') }}</label>
         <input
@@ -237,6 +246,7 @@ import { Trash2 } from 'lucide-vue-next';
 import { api } from '../api/client';
 import { store, isAdmin, showToast } from '../stores/app';
 import CategoryTagPicker from './CategoryTagPicker.vue';
+import TagPicker from './TagPicker.vue';
 import LanguagePicker from './LanguagePicker.vue';
 import SiteMediaFields from './SiteMediaFields.vue';
 
@@ -337,6 +347,7 @@ const form = reactive({
   lan_url: '',
   min_age: '',
   categoryTags: [],
+  tagIds: [],
   languages: [],
   is_shared: props.defaultShared,
   is_rss: props.defaultRss,
@@ -369,6 +380,7 @@ function populateFromSite(site) {
           is_primary: true
         }]
       : [];
+    form.tagIds = [];
     form.languages = [];
     form.is_shared = props.defaultShared;
     form.is_rss = nextType === 'rss';
@@ -396,6 +408,7 @@ function populateFromSite(site) {
       : !isSearch && site.category_name
         ? [{ id: site.category_id, name: site.category_name, is_primary: true }]
         : [];
+  form.tagIds = !isSearch && Array.isArray(site.tags) ? site.tags.map((t) => Number(t.id)) : [];
   form.languages = Array.isArray(site.languages) ? [...site.languages] : [];
   form.is_shared = site.is_shared === undefined ? true : Boolean(site.is_shared);
   form.is_rss = Boolean(site.is_rss);
@@ -530,10 +543,26 @@ async function submit() {
     if (props.editingSite) {
       const res = await api.updateSite(props.editingSite.id, payload);
       savedSite = res?.site || null;
+      if (savedSite?.id) {
+        await api.setItemTags({
+          item_type: 'site',
+          item_id: savedSite.id,
+          tag_ids: form.tagIds,
+          user_id: isAdmin.value ? (props.targetUserId ?? store.activeProfileId ?? undefined) : undefined
+        }).catch(() => {});
+      }
       showToast(t('sites.form.siteUpdatedToast'), 'success');
     } else {
       const res = await api.createSite(payload);
       savedSite = res?.site || null;
+      if (savedSite?.id && form.tagIds.length > 0) {
+        await api.setItemTags({
+          item_type: 'site',
+          item_id: savedSite.id,
+          tag_ids: form.tagIds,
+          user_id: isAdmin.value ? (props.targetUserId ?? store.activeProfileId ?? undefined) : undefined
+        }).catch(() => {});
+      }
       showToast(t('sites.form.siteCreatedToast'), 'success');
     }
     populateFromSite(null);

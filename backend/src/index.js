@@ -19,6 +19,7 @@ const rssCardsRoutes = require('./routes/rssCards');
 const widgetsRoutes = require('./routes/widgets');
 const tabsRoutes = require('./routes/tabs');
 const settingsRoutes = require('./routes/settings');
+const tagsRoutes = require('./routes/tags');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -48,6 +49,7 @@ app.use('/api/rss-cards', rssCardsRoutes);
 app.use('/api/widgets', widgetsRoutes);
 app.use('/api/tabs', tabsRoutes);
 app.use('/api/settings', settingsRoutes);
+app.use('/api/tags', tagsRoutes);
 
 // Service sécurisé des favicons mis en cache dans /data/favicons
 app.get('/api/favicons/:filename', (req, res) => {

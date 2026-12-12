@@ -146,8 +146,8 @@
       "backToTypes": "Back to card types",
       "types": {
         "links": {
-          "label": "Links",
-          "description": "Create a custom card with a selection of sites."
+          "label": "Flexible card",
+          "description": "Create a custom card with a free selection of items (sites, RSS feeds, tabs)."
         },
         "category": {
           "label": "Category",
@@ -176,8 +176,12 @@
           "subtitle": "Choose the type of card to add to your page."
         },
         "links": {
-          "title": "New links card",
-          "subtitle": "Name your card and select the sites to include."
+          "title": "New flexible card",
+          "subtitle": "Name your card and select the items to include (sites, RSS, tabs)."
+        },
+        "linksEdit": {
+          "title": "Edit flexible card",
+          "subtitle": "Edit this card's name, icon, and content."
         },
         "category": {
           "title": "Add a category",
@@ -206,11 +210,11 @@
         "iconLabel": "Icon (emoji / Lucide)",
         "iconPlaceholder": "e.g. ⭐ or Star",
         "allCategories": "All categories",
-        "filterSitesPlaceholder": "Filter sites...",
+        "filterSitesPlaceholder": "Filter items...",
         "newSite": "New site",
-        "loadingSites": "Loading sites…",
-        "noMatchingSites": "No sites available for these criteria.",
-        "selectionCount": "{selected} site(s) selected · {shown} shown",
+        "loadingSites": "Loading items…",
+        "noMatchingSites": "No items available for these criteria.",
+        "selectionCount": "{selected} item(s) selected · {shown} shown",
         "createCard": "Create card"
       },
       "category": {
@@ -234,7 +238,8 @@
         "addWidget": "Add widget"
       },
       "toast": {
-        "cardCreated": "Card created.",
+        "cardCreated": "Flexible card created.",
+        "cardUpdated": "Flexible card updated.",
         "categoryAdded": "Category \"{name}\" added to your page.",
         "searchBoxAdded": "Search box \"{name}\" added.",
         "rssCardAdded": "RSS card \"{name}\" added.",
@@ -247,6 +252,7 @@
         "loadFeedsFailed": "Unable to load RSS feeds.",
         "cardNameRequired": "Please enter a name for the card.",
         "createCardFailed": "Error while creating the card.",
+        "updateCardFailed": "Error while updating the card.",
         "addCategoryFailed": "Unable to add this category.",
         "addSearchBoxFailed": "Unable to add the search box.",
         "addRssCardFailed": "Unable to add the RSS card.",
@@ -379,7 +385,7 @@
     "confirmDeleteLink": "Delete link \"{title}\"?",
     "cardType": {
       "category": "Category",
-      "links": "Links",
+      "links": "Flexible card",
       "searchBox": "Search box",
       "searchDefaultName": "Search",
       "rss": "RSS feed",
@@ -404,6 +410,7 @@
       "selectContent": "Select content",
       "addLink": "Add link",
       "editCategory": "Edit category",
+      "editFlexibleCard": "Edit flexible card",
       "rssItemCount": "Article count ({count})",
       "articlesCount": "{count} articles",
       "customCount": "Custom (1-30)",
@@ -988,6 +995,37 @@
       "importing": "Importing...",
       "importCount": "Import {count} item | Import {count} items",
       "importError": "Error while importing."
+    }
+  },
+  "tags": {
+    "tabLabel": "Tags",
+    "fieldLabel": "Tags (private)",
+    "editItemTags": "Manage tags",
+    "itemModalTitle": "Tags for \"{name}\"",
+    "privateHint": "These tags are strictly private to your account.",
+    "pickerPlaceholder": "Add or create a tag...",
+    "emptyAvailable": "No other tags available.",
+    "emptyShort": "No tags yet.",
+    "colorLabel": "Color:",
+    "createQuery": "Create \"{name}\"",
+    "removeFromItem": "Remove this tag",
+    "filterTitle": "Filter by tag",
+    "clearFilter": "Clear",
+    "allTags": "All tags",
+    "untagged": "Untagged",
+    "selectedCount": "{count} tag(s)",
+    "admin": {
+      "namePlaceholder": "New tag (e.g. daily, work, read later...)",
+      "empty": "No tags created yet.",
+      "siteCount": "{count} site / RSS | {count} sites / RSS",
+      "categoryCount": "{count} category | {count} categories",
+      "confirmDelete": "Delete tag \"{name}\"? It will be removed from all tagged items."
+    },
+    "toast": {
+      "created": "Tag created.",
+      "updated": "Tag updated.",
+      "deleted": "Tag deleted.",
+      "assigned": "Tags saved."
     }
   }
 }

@@ -41,6 +41,11 @@
             </template>
           </select>
 
+          <TagFilterDropdown
+            v-model="selectedTagFilters"
+            :tags="store.userTags"
+          />
+
           <input
             v-model="searchQuery"
             type="search"
@@ -214,6 +219,7 @@ import { api } from '../api/client';
 import { store, isAdmin, canCreateSites, loadCategories, showToast } from '../stores/app';
 import SiteFormModal from './SiteFormModal.vue';
 import CategoryIcon from './CategoryIcon.vue';
+import TagFilterDropdown from './TagFilterDropdown.vue';
 import { isLucideIconName } from '../utils/icons';
 
 const { t } = useI18n();
@@ -235,6 +241,7 @@ const sites = ref([]);
 const tabs = ref([]);
 const availableCategories = ref([]);
 const selectedCategoryId = ref('');
+const selectedTagFilters = ref([]);
 const searchQuery = ref('');
 const selectedIds = ref(new Set());
 const selectedTabIds = ref(new Set());
@@ -269,10 +276,18 @@ const filteredSites = computed(() => {
       const catIds = (site.categories || []).map((c) => c.id);
       if (site.category_id !== catId && !catIds.includes(catId)) return false;
     }
+    if (selectedTagFilters.value.length > 0) {
+      const list = site.tags || [];
+      const matchUntagged = selectedTagFilters.value.includes('__untagged__') && list.length === 0;
+      const ids = new Set(list.map((tg) => String(tg.id)));
+      const matchAny = selectedTagFilters.value.some((val) => val !== '__untagged__' && ids.has(String(val)));
+      if (!matchUntagged && !matchAny) return false;
+    }
     if (q) {
       const matchName = site.name.toLowerCase().includes(q);
       const matchUrl = (site.url || '').toLowerCase().includes(q) || (site.lan_url || '').toLowerCase().includes(q);
-      if (!matchName && !matchUrl) return false;
+      const matchTag = (site.tags || []).some((tg) => tg.name.toLowerCase().includes(q));
+      if (!matchName && !matchUrl && !matchTag) return false;
     }
     return true;
   });

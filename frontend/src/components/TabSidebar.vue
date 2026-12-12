@@ -112,26 +112,23 @@
 
     <!-- Navigation Sites, Catégories et Administration en bas de la barre latérale -->
     <div
-      v-if="canCreateSites || isAdmin"
       class="p-2 border-t border-slate-200 dark:border-slate-800/80 shrink-0 space-y-1"
     >
-      <template v-if="canCreateSites">
-        <button
-          type="button"
-          class="w-full flex items-center text-left text-sm font-medium sb-control border transition-colors"
-          :class="[
-            isRail ? 'justify-center px-0 py-2.5' : 'gap-2.5 px-2.5 py-2',
-            store.view === 'sites'
-              ? 'bg-sky-500/15 border-sky-500/35 text-sky-700 dark:text-sky-200'
-              : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
-          ]"
-          :title="isRail ? $t('tabs.sidebar.contents') : undefined"
-          @click="goTo('sites')"
-        >
-          <Layers class="w-4 h-4 shrink-0" />
-          <span v-if="!isRail" class="truncate">{{ $t('tabs.sidebar.contents') }}</span>
-        </button>
-      </template>
+      <button
+        type="button"
+        class="w-full flex items-center text-left text-sm font-medium sb-control border transition-colors"
+        :class="[
+          isRail ? 'justify-center px-0 py-2.5' : 'gap-2.5 px-2.5 py-2',
+          store.view === 'sites'
+            ? 'bg-sky-500/15 border-sky-500/35 text-sky-700 dark:text-sky-200'
+            : 'border-transparent text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+        ]"
+        :title="isRail ? $t('tabs.sidebar.contents') : undefined"
+        @click="goTo('sites')"
+      >
+        <Layers class="w-4 h-4 shrink-0" />
+        <span v-if="!isRail" class="truncate">{{ $t('tabs.sidebar.contents') }}</span>
+      </button>
 
       <button
         v-if="isAdmin"

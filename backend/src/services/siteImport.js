@@ -3,6 +3,7 @@ const {
   parseMinAge,
   parseLanguages,
   parseDescription,
+  parseColor,
   safeJsonParseArray,
   ensureDefaultTab,
   ALLOWED_THEMES,
@@ -620,6 +621,7 @@ function clearUserNonSharedContent(targetUserId) {
   db.prepare('DELETE FROM user_widgets WHERE user_id = ?').run(targetUserId);
   db.prepare('DELETE FROM categories WHERE user_id = ? AND is_shared = 0').run(targetUserId);
   db.prepare('DELETE FROM user_tabs WHERE user_id = ?').run(targetUserId);
+  db.prepare('DELETE FROM user_tags WHERE user_id = ?').run(targetUserId);
   db.prepare('DELETE FROM search_engines WHERE owner_user_id = ? AND is_shared = 0').run(targetUserId);
   db.prepare('DELETE FROM sites WHERE owner_user_id = ? AND is_shared = 0').run(targetUserId);
 
@@ -639,7 +641,8 @@ function importSitesBatch({
   activateForUser = false,
   layout = null,
   importLayout = false,
-  replaceUserContent = false
+  replaceUserContent = false,
+  rawTags = null
 }) {
   const shouldReplaceUser = Boolean(replaceUserContent && targetUserId);
   const existingMap = loadExistingSitesByUrlKey(targetUserId, { sharedOnly: shouldReplaceUser });
@@ -1096,6 +1099,55 @@ function importSitesBatch({
         }
       }
     }
+    // Import des étiquettes privées du membre (sites/RSS et catégories)
+    if (Array.isArray(rawTags) && targetUserId) {
+      const findTagStmt = db.prepare('SELECT id, color FROM user_tags WHERE user_id = ? AND name = ? COLLATE NOCASE');
+      const insertTagStmt = db.prepare('INSERT INTO user_tags (user_id, name, color) VALUES (?, ?, ?)');
+      const updateTagColorStmt = db.prepare('UPDATE user_tags SET color = ? WHERE id = ?');
+      const linkTagItemStmt = db.prepare('INSERT OR IGNORE INTO user_tag_items (tag_id, item_type, item_id) VALUES (?, ?, ?)');
+      const findSharedCatStmt = db.prepare('SELECT id FROM categories WHERE is_shared = 1 AND name = ? COLLATE NOCASE');
+
+      for (const rawTag of rawTags) {
+        if (!rawTag || typeof rawTag !== 'object') continue;
+        const tagName = String(rawTag.name || '').trim().slice(0, 40);
+        if (!tagName) continue;
+        const parsedColor = parseColor(rawTag.color);
+        const tagColor = parsedColor === null ? '' : (parsedColor || '');
+
+        let existingTag = findTagStmt.get(targetUserId, tagName);
+        let tagId;
+        if (existingTag) {
+          tagId = existingTag.id;
+          if (!existingTag.color && tagColor) {
+            updateTagColorStmt.run(tagColor, tagId);
+          }
+        } else {
+          const info = insertTagStmt.run(targetUserId, tagName, tagColor);
+          tagId = Number(info.lastInsertRowid);
+        }
+
+        if (Array.isArray(rawTag.site_urls)) {
+          for (const rawSiteUrl of rawTag.site_urls) {
+            const urlKey = normalizeUrlKey(rawSiteUrl);
+            const siteId = urlToSiteId.get(urlKey);
+            if (siteId) {
+              linkTagItemStmt.run(tagId, 'site', siteId);
+            }
+          }
+        }
+
+        if (Array.isArray(rawTag.category_names)) {
+          for (const rawCatName of rawTag.category_names) {
+            const catName = String(rawCatName || '').trim();
+            if (!catName) continue;
+            const cat = findSharedCatStmt.get(catName);
+            if (cat) {
+              linkTagItemStmt.run(tagId, 'category', cat.id);
+            }
+          }
+        }
+      }
+    }
   });
 
   runTx();
@@ -1502,6 +1554,27 @@ function exportMemberSitesJson(userRow) {
     WHERE uhc.user_id = ?
   `).all(userId).map((r) => r.name);
 
+  // Étiquettes privées du membre (associées aux sites/RSS et catégories partagées)
+  const tagRows = db.prepare('SELECT id, name, color FROM user_tags WHERE user_id = ? ORDER BY name COLLATE NOCASE ASC, id ASC').all(userId);
+  const tagSiteStmt = db.prepare(`
+    SELECT s.url, s.lan_url
+    FROM user_tag_items uti
+    JOIN sites s ON s.id = uti.item_id
+    WHERE uti.tag_id = ? AND uti.item_type = 'site'
+  `);
+  const tagCatStmt = db.prepare(`
+    SELECT c.name
+    FROM user_tag_items uti
+    JOIN categories c ON c.id = uti.item_id
+    WHERE uti.tag_id = ? AND uti.item_type = 'category' AND c.is_shared = 1
+  `);
+  const exportedTags = tagRows.map((tag) => ({
+    name: tag.name,
+    color: tag.color || '',
+    site_urls: tagSiteStmt.all(tag.id).map((s) => s.url || s.lan_url).filter(Boolean),
+    category_names: tagCatStmt.all(tag.id).map((c) => c.name).filter(Boolean)
+  }));
+
   return {
     version: 2,
     exported_at: new Date().toISOString(),
@@ -1511,6 +1584,7 @@ function exportMemberSitesJson(userRow) {
       display_name: userRow.display_name
     },
     sites: [...byUrlKey.values()],
+    tags: exportedTags,
     layout: {
       display: {
         theme: userRow.theme === 'light' ? 'light' : 'dark',

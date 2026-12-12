@@ -218,7 +218,9 @@ const BACKUP_TABLES = [
   'user_widgets',
   'user_card_preferences',
   'user_tile_preferences',
-  'user_bg_images'
+  'user_bg_images',
+  'user_tags',
+  'user_tag_items'
 ];
 
 function collectDirectoryEntries(dirPath, zipPrefix, validator) {

@@ -333,6 +333,7 @@ export const store = reactive({
   rssCards: [],
   widgets: [],
   languageTags: [],
+  userTags: [],
   localAddresses: [],
   networkMode: readStoredNetworkMode(),
   loadingCategories: false,
@@ -671,6 +672,7 @@ export async function initApp() {
     loadRssCards(),
     loadWidgets(),
     loadLanguageTags(),
+    loadUserTags(),
     loadLocalAddresses()
   ]);
     }
@@ -741,6 +743,17 @@ export async function loadLanguageTags() {
   }
 }
 
+export async function loadUserTags() {
+  if (!store.user) return;
+  try {
+    const targetId = store.user.role === 'admin' ? store.activeProfileId : undefined;
+    const data = await api.getTags(targetId);
+    store.userTags = data.tags || [];
+  } catch {
+    // Conserver la liste actuelle en cas d'erreur réseau transitoire
+  }
+}
+
 export async function loadLocalAddresses() {
   if (!store.user) return;
   try {
@@ -790,7 +803,7 @@ export async function selectProfile(userId) {
   store.activeTabId = null;
   applyUiPreferences(activeProfile.value?.ui_preferences);
   await loadTabs();
-  await Promise.all([loadCategories(), loadSearchBoxes(), loadRssCards(), loadWidgets()]);
+  await Promise.all([loadCategories(), loadSearchBoxes(), loadRssCards(), loadWidgets(), loadUserTags()]);
 }
 
 export async function handleAuthSuccess(user) {

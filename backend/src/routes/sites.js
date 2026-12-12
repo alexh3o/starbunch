@@ -2,6 +2,7 @@ const express = require('express');
 const {
   db,
   serializeSite,
+  loadUserTagsMap,
   getUserAge,
   isAllowed,
   parseMinAge,
@@ -242,6 +243,8 @@ router.get('/available', (req, res) => {
   `).all(...queryParams);
 
   const metaMap = loadSiteCategoriesMap();
+  const siteTagsMap = loadUserTagsMap(targetUserId, 'site');
+  const categoryTagsMap = loadUserTagsMap(targetUserId, 'category');
   const byCategory = new Map();
   const allSitesMap = new Map();
 
@@ -251,10 +254,13 @@ router.get('/available', (req, res) => {
     const minAge = row.min_age !== null ? row.min_age : defaultCatMinAge;
     if (!isAllowed(age, minAge)) continue;
 
-    const serialized = serializeSite(row, defaultCatMinAge, {
-      categories: meta.categories.map(({ min_age, ...rest }) => rest),
-      primaryCategoryId: meta.primaryCategoryId
-    });
+    const serialized = {
+      ...serializeSite(row, defaultCatMinAge, {
+        categories: meta.categories.map(({ min_age, ...rest }) => rest),
+        primaryCategoryId: meta.primaryCategoryId
+      }),
+      tags: siteTagsMap.get(row.id) || []
+    };
 
     if (!allSitesMap.has(row.id)) {
       allSitesMap.set(row.id, serialized);
@@ -269,6 +275,7 @@ router.get('/available', (req, res) => {
         name: row.category_name,
         icon: row.category_icon || '',
         color: row.category_color || '',
+        tags: categoryTagsMap.get(catId) || [],
         sites: []
       });
     }
@@ -294,10 +301,13 @@ router.get('/available', (req, res) => {
     if (!allSitesMap.has(row.id)) {
       allSitesMap.set(
         row.id,
-        serializeSite(row, null, {
-          categories: [],
-          primaryCategoryId: null
-        })
+        {
+          ...serializeSite(row, null, {
+            categories: [],
+            primaryCategoryId: null
+          }),
+          tags: siteTagsMap.get(row.id) || []
+        }
       );
     }
   }
@@ -696,16 +706,26 @@ router.post('/', async (req, res) => {
 // Routes gestion du catalogue (admin ou membre sans contrôle parental)
 // ---------------------------------------------------------------------------
 
-// GET /api/sites - Catalogue (admin: tous, membre sans contrôle parental: partagés + personnels)
+// GET /api/sites - Catalogue (admin: tous, membre: partagés + personnels, contrôle parental: lecture seule filtrée par âge)
 router.get('/', (req, res) => {
-  if (req.user.role !== 'admin' && req.user.parental_control) {
-    return res.status(403).json({ error: 'Access denied.' });
+  let targetUserId = req.user.id;
+  if (req.query.userId !== undefined && req.user.role === 'admin') {
+    const parsedId = Number(req.query.userId);
+    if (Number.isInteger(parsedId) && parsedId > 0) {
+      const exists = db.prepare('SELECT id FROM users WHERE id = ?').get(parsedId);
+      if (exists) targetUserId = parsedId;
+    }
   }
+
+  const isParentalReadonly = req.user.role !== 'admin' && Boolean(req.user.parental_control);
+  const age = isParentalReadonly ? getUserAge(req.user) : null;
 
   const siteRows = req.user.role === 'admin'
     ? db.prepare('SELECT * FROM sites ORDER BY name COLLATE NOCASE ASC').all()
     : db.prepare('SELECT * FROM sites WHERE is_shared = 1 OR owner_user_id = ? ORDER BY name COLLATE NOCASE ASC').all(req.user.id);
   const metaMap = loadSiteCategoriesMap();
+  const siteTagsMap = loadUserTagsMap(targetUserId, 'site');
+  const categoryTagsMap = loadUserTagsMap(targetUserId, 'category');
 
   const categoryRows = req.user.role === 'admin'
     ? db.prepare(`
@@ -715,30 +735,48 @@ router.get('/', (req, res) => {
         WHERE c.is_shared = 1 OR EXISTS (SELECT 1 FROM site_categories sc WHERE sc.category_id = c.id)
         ORDER BY c.name COLLATE NOCASE ASC
       `).all()
-    : db.prepare(`
-        SELECT c.id, c.name, c.icon, c.color, c.min_age, c.is_shared,
-               (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count
-        FROM categories c
-        WHERE c.is_shared = 1 OR c.user_id = ?
-        ORDER BY c.name COLLATE NOCASE ASC
-      `).all(req.user.id);
-  categoryRows.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    : isParentalReadonly
+      ? db.prepare(`
+          SELECT c.id, c.name, c.icon, c.color, c.min_age, c.is_shared,
+                 (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count
+          FROM categories c
+          WHERE c.is_shared = 1
+          ORDER BY c.name COLLATE NOCASE ASC
+        `).all()
+      : db.prepare(`
+          SELECT c.id, c.name, c.icon, c.color, c.min_age, c.is_shared,
+                 (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count
+          FROM categories c
+          WHERE c.is_shared = 1 OR c.user_id = ?
+          ORDER BY c.name COLLATE NOCASE ASC
+        `).all(req.user.id);
+
+  const visibleCategories = isParentalReadonly
+    ? categoryRows.filter((c) => isAllowed(age, c.min_age))
+    : categoryRows;
+  visibleCategories.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 
   const serializedSites = siteRows
-    .map((row) => serializeAdminSiteRow(row, metaMap.get(row.id)))
+    .map((row) => ({
+      ...serializeAdminSiteRow(row, metaMap.get(row.id)),
+      tags: siteTagsMap.get(row.id) || []
+    }))
+    .filter((site) => !isParentalReadonly || isAllowed(age, site.effective_min_age))
     .sort((a, b) => a.category_name.localeCompare(b.category_name, 'fr') || a.name.localeCompare(b.name, 'fr'));
 
   return res.json({
     sites: serializedSites,
-    categories: categoryRows.map((c) => ({
+    categories: visibleCategories.map((c) => ({
       id: c.id,
       name: c.name,
       icon: c.icon || '',
       color: c.color || '',
       min_age: c.min_age,
       is_shared: Boolean(c.is_shared),
-      site_count: c.site_count
-    }))
+      site_count: c.site_count,
+      tags: categoryTagsMap.get(c.id) || []
+    })),
+    readonly: isParentalReadonly
   });
 });
 

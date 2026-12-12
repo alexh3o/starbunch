@@ -18,6 +18,7 @@
           <span>{{ $t('common.import') }}</span>
         </button>
         <button
+          v-if="canCreateSites"
           type="button"
           class="inline-flex items-center gap-2 px-4 py-2 sb-control bg-sky-500 hover:bg-sky-400 text-white dark:text-slate-950 text-sm font-semibold shadow-sm transition-colors"
           @click="openAddModal"
@@ -32,7 +33,7 @@
     <div v-if="loading" class="text-sm text-slate-500 dark:text-slate-400">{{ $t('common.loading') }}</div>
 
     <div
-      v-else-if="sites.length === 0 && searchEngines.length === 0 && managedCategories.length === 0"
+      v-else-if="sites.length === 0 && searchEngines.length === 0 && managedCategories.length === 0 && typeFilter !== 'tags'"
       class="text-center py-12 px-6 rounded-2xl bg-white/70 dark:bg-slate-900/50 border border-dashed border-slate-300 dark:border-slate-800 text-sm text-slate-500 dark:text-slate-400"
     >
       {{ $t('sites.admin.emptyCatalog') }}
@@ -124,10 +125,34 @@
             {{ managedCategories.length }}
           </span>
         </button>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 sb-control text-xs sm:text-sm font-medium transition-colors"
+          :class="
+            typeFilter === 'tags'
+              ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30'
+              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-sky-600 dark:hover:text-sky-300 border border-transparent'
+          "
+          @click="typeFilter = 'tags'"
+        >
+          <Tag class="w-3.5 h-3.5" />
+          <span>{{ $t('tags.tabLabel') }}</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[0.6875rem] bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            {{ userTags.length }}
+          </span>
+        </button>
       </nav>
 
+      <!-- Onglet Étiquettes (privées par utilisateur) -->
+      <TagsAdminPanel
+        v-if="typeFilter === 'tags'"
+        :tags="userTags"
+        @changed="onTagsChanged"
+      />
+
       <!-- Barre de recherche dominante, filtres pertinents et mode d'affichage -->
-      <div class="p-3.5 sb-card sb-card-surface sb-card-border border shadow-sm space-y-3">
+      <div v-else class="p-3.5 sb-card sb-card-surface sb-card-border border shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <!-- Recherche dominante à gauche -->
           <div class="relative flex-1 min-w-[220px]">
@@ -262,7 +287,7 @@
             </button>
           </div>
 
-          <!-- Filtres Catégorie et Langue (masqués sur Moteurs de recherche et Catégories) -->
+          <!-- Filtres Catégorie, Étiquettes et Langue -->
           <select
             v-if="typeFilter !== 'search' && typeFilter !== 'categories'"
             v-model="categoryFilter"
@@ -274,6 +299,12 @@
               {{ cat.icon && !isLucideIconName(cat.icon) ? `${cat.icon} ` : '' }}{{ cat.name }}
             </option>
           </select>
+
+          <TagFilterDropdown
+            v-if="typeFilter !== 'search'"
+            v-model="tagFilter"
+            :tags="userTags"
+          />
 
           <select
             v-if="typeFilter !== 'search' && typeFilter !== 'categories' && availableLanguages.length > 0"
@@ -510,9 +541,29 @@
               {{ group.categoryObj.link_count }} lien{{ group.categoryObj.link_count > 1 ? 's' : '' }}
             </span>
             <span v-else class="text-xs text-slate-500 dark:text-slate-400">{{ group.sites.length }}</span>
+            <template v-if="group.categoryObj && (group.categoryObj.tags || []).length > 0">
+              <span
+                v-for="tg in group.categoryObj.tags"
+                :key="`cat-tg-${tg.id}`"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.6875rem] font-medium border"
+                :style="tagChipStyle(tg.color)"
+              >
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" :style="{ backgroundColor: tg.color || '#64748b' }" />
+                <span>{{ tg.name }}</span>
+              </span>
+            </template>
           </div>
 
           <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              v-if="group.categoryObj"
+              type="button"
+              class="p-1.5 sb-control bg-white dark:bg-slate-900 hover:bg-sky-500/10 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-300 transition-colors"
+              :title="$t('tags.editItemTags')"
+              @click="openItemTags('category', group.categoryObj)"
+            >
+              <Tag class="w-3.5 h-3.5" />
+            </button>
             <span
               v-if="group.min_age !== null && group.min_age !== undefined"
               class="shrink-0 text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
@@ -660,6 +711,15 @@
                     <Star v-if="cat.is_primary" class="w-2.5 h-2.5 fill-current" />
                     <span>{{ cat.name }}</span>
                   </span>
+                  <span
+                    v-for="tg in (site.tags || [])"
+                    :key="`site-tg-${tg.id}`"
+                    class="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[0.625rem] font-medium border"
+                    :style="tagChipStyle(tg.color)"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full shrink-0" :style="{ backgroundColor: tg.color || '#64748b' }" />
+                    <span>{{ tg.name }}</span>
+                  </span>
                   <span v-if="site.description" :title="$t('sites.admin.hasDescriptionTitle')" class="inline-flex items-center text-slate-400 dark:text-slate-500">
                     <FileText class="w-3.5 h-3.5" />
                   </span>
@@ -768,6 +828,16 @@
                 </div>
               </div>
 
+              <button
+                v-if="!site.is_search"
+                type="button"
+                class="p-1.5 sb-control bg-slate-100 dark:bg-slate-900 hover:bg-sky-500/10 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-300 transition-colors"
+                :title="$t('tags.editItemTags')"
+                @click="openItemTags('site', site)"
+              >
+                <Tag class="w-3.5 h-3.5" />
+              </button>
+
               <a
                 v-if="!site.is_search"
                 :href="site.url || site.lan_url"
@@ -843,9 +913,26 @@
                 {{ $t('common.siteCount', { count: cat.site_count }, cat.site_count) }} ·
                 {{ $t('common.linkCount', { count: cat.link_count }, cat.link_count) }}
               </span>
+              <span
+                v-for="tg in (cat.tags || [])"
+                :key="`acat-tg-${tg.id}`"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[0.6875rem] font-medium border"
+                :style="tagChipStyle(tg.color)"
+              >
+                <span class="w-1.5 h-1.5 rounded-full shrink-0" :style="{ backgroundColor: tg.color || '#64748b' }" />
+                <span>{{ tg.name }}</span>
+              </span>
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                class="p-1.5 sb-control bg-slate-100 dark:bg-slate-900 hover:bg-sky-500/10 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-600 dark:hover:text-sky-300 transition-colors"
+                :title="$t('tags.editItemTags')"
+                @click="openItemTags('category', cat)"
+              >
+                <Tag class="w-3.5 h-3.5" />
+              </button>
               <span
                 v-if="cat.min_age !== null && cat.min_age !== undefined"
                 class="shrink-0 text-[0.6875rem] font-medium px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700"
@@ -883,6 +970,18 @@
         </ul>
       </section>
     </div>
+
+    <!-- Modale d'étiquettes d'un élément (accessible à tous, y compris contrôle parental) -->
+    <ItemTagsModal
+      v-if="itemTagsModal.open"
+      :item-type="itemTagsModal.itemType"
+      :item-id="itemTagsModal.itemId"
+      :item-name="itemTagsModal.itemName"
+      :initial-tags="itemTagsModal.initialTags"
+      :available-tags="userTags"
+      @close="itemTagsModal.open = false"
+      @saved="onTagsChanged"
+    />
 
     <!-- Modale dédiée Ajouter / Modifier un élément -->
     <div
@@ -1106,6 +1205,7 @@ import {
   Rss,
   Search,
   Star,
+  Tag,
   Trash2,
   Upload,
   Users,
@@ -1113,11 +1213,14 @@ import {
 } from 'lucide-vue-next';
 import { api } from '../api/client';
 import { getAppBcp47 } from '../i18n';
-import { store, isAdmin, loadCategories, loadSearchBoxes, showToast } from '../stores/app';
+import { store, isAdmin, canCreateSites, loadCategories, loadSearchBoxes, loadUserTags, showToast } from '../stores/app';
 import { resolveLucideIcon } from '../utils/icons';
 import CategoryIcon from './CategoryIcon.vue';
 import SitesImportModal from './SitesImportModal.vue';
 import SiteForm from './SiteForm.vue';
+import TagFilterDropdown from './TagFilterDropdown.vue';
+import TagsAdminPanel from './TagsAdminPanel.vue';
+import ItemTagsModal from './ItemTagsModal.vue';
 
 const { t } = useI18n();
 
@@ -1136,11 +1239,13 @@ const ADD_TYPES = [
 
 function canEditSite(site) {
   if (isAdmin.value) return true;
+  if (!canCreateSites.value) return false;
   return !site.is_shared && Number(site.owner_user_id) === Number(store.user?.id);
 }
 
 function canEditCat(cat) {
   if (isAdmin.value) return true;
+  if (!canCreateSites.value) return false;
   if (cat.can_edit !== undefined) return Boolean(cat.can_edit);
   return !cat.is_shared && Number(cat.user_id) === Number(store.user?.id);
 }
@@ -1150,6 +1255,48 @@ const sites = ref([]);
 const searchEngines = ref([]);
 const categories = ref([]);
 const managedCategories = ref([]);
+const userTags = ref([]);
+const tagFilter = ref([]);
+const itemTagsModal = reactive({
+  open: false,
+  itemType: 'site',
+  itemId: 0,
+  itemName: '',
+  initialTags: []
+});
+
+function tagChipStyle(color) {
+  if (!color) {
+    return {
+      backgroundColor: 'rgba(100, 116, 139, 0.14)',
+      borderColor: 'rgba(100, 116, 139, 0.35)'
+    };
+  }
+  return {
+    backgroundColor: `${color}1f`,
+    borderColor: `${color}55`
+  };
+}
+
+function openItemTags(itemType, item) {
+  itemTagsModal.itemType = itemType;
+  itemTagsModal.itemId = item.id;
+  itemTagsModal.itemName = item.name || '';
+  itemTagsModal.initialTags = item.tags || [];
+  itemTagsModal.open = true;
+}
+
+function matchesTagFilter(itemTags) {
+  if (!tagFilter.value.length) return true;
+  const list = itemTags || [];
+  if (tagFilter.value.includes('__untagged__') && list.length === 0) return true;
+  const ids = new Set(list.map((tg) => String(tg.id)));
+  return tagFilter.value.some((val) => val !== '__untagged__' && ids.has(String(val)));
+}
+
+async function onTagsChanged() {
+  await Promise.all([load({ silent: true }), loadUserTags()]);
+}
 
 const addExpanded = ref(false);
 const addFormType = ref('link');
@@ -1230,14 +1377,17 @@ function closeAddPanel() {
 
 async function load(options = {}) {
   try {
-    const [data, enginesData, managedData] = await Promise.all([
-      api.getSites(),
+    const targetUserId = isAdmin.value ? store.activeProfileId : undefined;
+    const [data, enginesData, managedData, tagsData] = await Promise.all([
+      api.getSites(targetUserId),
       api.getSearchEngines({ all: true }).catch(() => ({ searchEngines: [] })),
-      api.getManagedCategories().catch(() => ({ categories: [] }))
+      api.getManagedCategories(targetUserId).catch(() => ({ categories: [] })),
+      api.getTags(targetUserId).catch(() => ({ tags: [] }))
     ]);
     sites.value = data.sites;
     categories.value = data.categories;
     managedCategories.value = managedData.categories || [];
+    userTags.value = tagsData.tags || [];
     searchEngines.value = (enginesData.searchEngines || []).map((e) => ({
       ...e,
       url: e.url_template,
@@ -1301,7 +1451,7 @@ const availableLanguages = computed(() => {
 });
 
 const visibleSites = computed(() => {
-  if (typeFilter.value === 'categories' || typeFilter.value === 'search') return [];
+  if (typeFilter.value === 'categories' || typeFilter.value === 'search' || typeFilter.value === 'tags') return [];
   const q = searchQuery.value.trim().toLowerCase();
   const rawCat = categoryFilter.value;
   const catId = rawCat && rawCat !== 'uncategorized' ? Number(rawCat) : null;
@@ -1325,17 +1475,19 @@ const visibleSites = computed(() => {
       if (site.category_id !== catId && !catIds.includes(catId)) return false;
     }
     if (lang && !(site.languages || []).includes(lang)) return false;
+    if (!matchesTagFilter(site.tags)) return false;
     if (q) {
       const matchName = site.name.toLowerCase().includes(q);
       const matchUrl = (site.url || '').toLowerCase().includes(q) || (site.lan_url || '').toLowerCase().includes(q);
-      if (!matchName && !matchUrl) return false;
+      const matchTag = (site.tags || []).some((tg) => tg.name.toLowerCase().includes(q));
+      if (!matchName && !matchUrl && !matchTag) return false;
     }
     return true;
   });
 });
 
 const visibleSearchEngines = computed(() => {
-  if (typeFilter.value === 'links' || typeFilter.value === 'rss' || typeFilter.value === 'categories') return [];
+  if (typeFilter.value === 'links' || typeFilter.value === 'rss' || typeFilter.value === 'categories' || typeFilter.value === 'tags') return [];
   if (typeFilter.value !== 'search' && (categoryFilter.value || languageFilter.value)) return [];
   const q = searchQuery.value.trim().toLowerCase();
 
@@ -1367,7 +1519,12 @@ const visibleCategories = computed(() => {
     }
     if (visibilityFilter.value === 'shared' && !cat.is_shared) return false;
     if (visibilityFilter.value === 'private' && cat.is_shared) return false;
-    if (q && !cat.name.toLowerCase().includes(q)) return false;
+    if (!matchesTagFilter(cat.tags)) return false;
+    if (q) {
+      const matchName = cat.name.toLowerCase().includes(q);
+      const matchTag = (cat.tags || []).some((tg) => tg.name.toLowerCase().includes(q));
+      if (!matchName && !matchTag) return false;
+    }
     return true;
   });
 });

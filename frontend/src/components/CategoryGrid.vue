@@ -1299,7 +1299,7 @@
               @click="onCardMenuRename"
             >
               <Pencil class="w-3.5 h-3.5 text-slate-400" />
-              <span>{{ $t('grid.menu.editCategory') }}</span>
+              <span>{{ cardMenu.data.is_shared ? $t('grid.menu.editCategory') : $t('grid.menu.editFlexibleCard') }}</span>
             </button>
           </template>
 

@@ -1,5 +1,5 @@
 const express = require('express');
-const { db, serializeCategory, serializeSite, getUserAge, isAllowed, parseMinAge, parseColor, ensureDefaultTab } = require('../db');
+const { db, serializeCategory, serializeSite, loadUserTagsMap, getUserAge, isAllowed, parseMinAge, parseColor, ensureDefaultTab } = require('../db');
 const { requireAuth, requireAdmin, canEditTargetUser, canEditCategory } = require('../middleware/auth');
 
 const router = express.Router();
@@ -207,13 +207,22 @@ router.get('/', (req, res) => {
   return res.json({ categories, targetUserId });
 });
 
-// GET /api/categories/manage - Catégories partagées (admin) ou partagées + personnelles (membre sans contrôle parental)
+// GET /api/categories/manage - Catégories partagées (admin), partagées + personnelles (membre), ou lecture seule filtrée par âge (contrôle parental)
 router.get('/manage', (req, res) => {
-  if (req.user.role !== 'admin' && req.user.parental_control) {
-    return res.status(403).json({ error: 'Access denied.' });
+  let targetUserId = req.user.id;
+  if (req.query.userId !== undefined && req.user.role === 'admin') {
+    const parsedId = Number(req.query.userId);
+    if (Number.isInteger(parsedId) && parsedId > 0) {
+      const exists = db.prepare('SELECT id FROM users WHERE id = ?').get(parsedId);
+      if (exists) targetUserId = parsedId;
+    }
   }
 
-  const rows = req.user.role === 'admin'
+  const isParentalReadonly = req.user.role !== 'admin' && Boolean(req.user.parental_control);
+  const age = isParentalReadonly ? getUserAge(req.user) : null;
+  const catTagsMap = loadUserTagsMap(targetUserId, 'category');
+
+  const rows = req.user.role === 'admin' || isParentalReadonly
     ? db.prepare(`
         SELECT c.*,
           (SELECT COUNT(DISTINCT sc.site_id) FROM site_categories sc WHERE sc.category_id = c.id) AS site_count
@@ -229,14 +238,16 @@ router.get('/manage', (req, res) => {
         ORDER BY c.is_shared ASC, c.name COLLATE NOCASE ASC, c.id ASC
       `).all(req.user.id);
 
-  rows.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  const visibleRows = isParentalReadonly ? rows.filter((r) => isAllowed(age, r.min_age)) : rows;
+  visibleRows.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 
   return res.json({
-    categories: rows.map((row) => ({
+    categories: visibleRows.map((row) => ({
       ...serializeCategory(row),
       site_count: row.site_count,
       link_count: 0,
-      can_edit: canEditCategory(req.user, row)
+      tags: catTagsMap.get(row.id) || [],
+      can_edit: isParentalReadonly ? false : canEditCategory(req.user, row)
     }))
   });
 });

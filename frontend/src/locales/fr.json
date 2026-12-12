@@ -146,8 +146,8 @@
       "backToTypes": "Retour au choix du type de carte",
       "types": {
         "links": {
-          "label": "Liens",
-          "description": "Créez une carte personnalisée avec une sélection de sites."
+          "label": "Carte flexible",
+          "description": "Créez une carte personnalisée avec une sélection libre (sites, flux RSS, onglets)."
         },
         "category": {
           "label": "Catégorie",
@@ -176,8 +176,12 @@
           "subtitle": "Choisissez le type de carte à ajouter sur votre page."
         },
         "links": {
-          "title": "Nouvelle carte de liens",
-          "subtitle": "Nommez votre carte et sélectionnez les sites à y inclure."
+          "title": "Nouvelle carte flexible",
+          "subtitle": "Nommez votre carte et sélectionnez les éléments à y inclure (sites, RSS, onglets)."
+        },
+        "linksEdit": {
+          "title": "Modifier la carte flexible",
+          "subtitle": "Modifiez le nom, l’icône et le contenu de cette carte."
         },
         "category": {
           "title": "Ajouter une catégorie",
@@ -206,11 +210,11 @@
         "iconLabel": "Icône (emoji / Lucide)",
         "iconPlaceholder": "ex: ⭐ ou Star",
         "allCategories": "Toutes les catégories",
-        "filterSitesPlaceholder": "Filtrer les sites...",
+        "filterSitesPlaceholder": "Filtrer les éléments...",
         "newSite": "Nouveau site",
-        "loadingSites": "Chargement des sites…",
-        "noMatchingSites": "Aucun site disponible pour ces critères.",
-        "selectionCount": "{selected} site(s) sélectionné(s) · {shown} affiché(s)",
+        "loadingSites": "Chargement des éléments…",
+        "noMatchingSites": "Aucun élément disponible pour ces critères.",
+        "selectionCount": "{selected} élément(s) sélectionné(s) · {shown} affiché(s)",
         "createCard": "Créer la carte"
       },
       "category": {
@@ -234,7 +238,8 @@
         "addWidget": "Ajouter le widget"
       },
       "toast": {
-        "cardCreated": "Carte créée.",
+        "cardCreated": "Carte flexible créée.",
+        "cardUpdated": "Carte flexible mise à jour.",
         "categoryAdded": "Catégorie \"{name}\" ajoutée à votre page.",
         "searchBoxAdded": "Boîte de recherche \"{name}\" ajoutée.",
         "rssCardAdded": "Carte RSS \"{name}\" ajoutée.",
@@ -247,6 +252,7 @@
         "loadFeedsFailed": "Impossible de charger les flux RSS.",
         "cardNameRequired": "Veuillez saisir un nom pour la carte.",
         "createCardFailed": "Erreur lors de la création de la carte.",
+        "updateCardFailed": "Erreur lors de la mise à jour de la carte.",
         "addCategoryFailed": "Impossible d’ajouter cette catégorie.",
         "addSearchBoxFailed": "Impossible d’ajouter la boîte de recherche.",
         "addRssCardFailed": "Impossible d’ajouter la carte RSS.",
@@ -379,7 +385,7 @@
     "confirmDeleteLink": "Supprimer le lien \"{title}\" ?",
     "cardType": {
       "category": "Catégorie",
-      "links": "Liens",
+      "links": "Carte flexible",
       "searchBox": "Boîte de recherche",
       "searchDefaultName": "Recherche",
       "rss": "Flux RSS",
@@ -404,6 +410,7 @@
       "selectContent": "Choix du contenu",
       "addLink": "Ajouter un lien",
       "editCategory": "Modifier la catégorie",
+      "editFlexibleCard": "Modifier la carte flexible",
       "rssItemCount": "Nombre d'articles ({count})",
       "articlesCount": "{count} articles",
       "customCount": "Perso (1-30)",
@@ -988,6 +995,37 @@
       "importing": "Import en cours...",
       "importCount": "Importer {count} élément | Importer {count} éléments",
       "importError": "Erreur lors de l’import."
+    }
+  },
+  "tags": {
+    "tabLabel": "Étiquettes",
+    "fieldLabel": "Étiquettes (privées)",
+    "editItemTags": "Gérer les étiquettes",
+    "itemModalTitle": "Étiquettes de « {name} »",
+    "privateHint": "Ces étiquettes vous sont strictement personnelles.",
+    "pickerPlaceholder": "Ajouter ou créer une étiquette...",
+    "emptyAvailable": "Aucune autre étiquette disponible.",
+    "emptyShort": "Aucune étiquette.",
+    "colorLabel": "Couleur :",
+    "createQuery": "Créer « {name} »",
+    "removeFromItem": "Retirer cette étiquette",
+    "filterTitle": "Filtrer par étiquette",
+    "clearFilter": "Effacer",
+    "allTags": "Toutes les étiquettes",
+    "untagged": "Sans étiquette",
+    "selectedCount": "{count} étiquette(s)",
+    "admin": {
+      "namePlaceholder": "Nouvelle étiquette (ex: quotidien, travail, à lire...)",
+      "empty": "Aucune étiquette créée pour le moment.",
+      "siteCount": "{count} site / RSS | {count} sites / RSS",
+      "categoryCount": "{count} catégorie | {count} catégories",
+      "confirmDelete": "Supprimer l’étiquette « {name} » ? Elle sera retirée de tous les éléments associés."
+    },
+    "toast": {
+      "created": "Étiquette créée.",
+      "updated": "Étiquette mise à jour.",
+      "deleted": "Étiquette supprimée.",
+      "assigned": "Étiquettes enregistrées."
     }
   }
 }

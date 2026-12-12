@@ -151,8 +151,11 @@ export const api = {
     return request(`/api/categories/${id}/from-page${qs ? `?${qs}` : ''}`, { method: 'DELETE' });
   },
 
-  // Catalogue de sites (admin)
-  getSites: () => request('/api/sites'),
+  // Catalogue de sites (admin / membre / contrôle parental lecture seule)
+  getSites: (userId) => {
+    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    return request(`/api/sites${query}`);
+  },
   createSite: (payload) => request('/api/sites', { method: 'POST', body: payload }),
   bulkImportSites: (payload) => request('/api/sites/bulk', { method: 'POST', body: payload }),
   bulkUpdateSitesAge: (payload) => request('/api/sites/bulk-age', { method: 'PATCH', body: payload }),
@@ -173,8 +176,24 @@ export const api = {
   reorderSites: (payload) => request('/api/sites/reorder', { method: 'PUT', body: payload }),
   reorderCategoryTabs: (payload) => request('/api/sites/reorder-tabs', { method: 'PUT', body: payload }),
 
-  // Gestion des catégories partagées (admin)
-  getManagedCategories: () => request('/api/categories/manage'),
+  // Gestion des catégories partagées
+  getManagedCategories: (userId) => {
+    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    return request(`/api/categories/manage${query}`);
+  },
+
+  // Étiquettes privées par utilisateur
+  getTags: (userId) => {
+    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    return request(`/api/tags${query}`);
+  },
+  createTag: (payload) => request('/api/tags', { method: 'POST', body: payload }),
+  updateTag: (id, payload) => request(`/api/tags/${id}`, { method: 'PATCH', body: payload }),
+  deleteTag: (id, userId) => {
+    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    return request(`/api/tags/${id}${query}`, { method: 'DELETE' });
+  },
+  setItemTags: (payload) => request('/api/tags/items', { method: 'PUT', body: payload }),
 
   // Moteurs de recherche
   getSearchEngines: ({ all = false, userId } = {}) => {

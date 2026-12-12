@@ -250,6 +250,28 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_site_categories_category_id ON site_categories(category_id);
 
+  -- Étiquettes privées par utilisateur (sites/RSS et catégories partagées)
+  CREATE TABLE IF NOT EXISTS user_tags (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    color TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  );
+
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_user_tags_user_name ON user_tags(user_id, name COLLATE NOCASE);
+
+  CREATE TABLE IF NOT EXISTS user_tag_items (
+    tag_id INTEGER NOT NULL,
+    item_type TEXT NOT NULL CHECK (item_type IN ('site', 'category')),
+    item_id INTEGER NOT NULL,
+    PRIMARY KEY (tag_id, item_type, item_id),
+    FOREIGN KEY (tag_id) REFERENCES user_tags(id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_user_tag_items_lookup ON user_tag_items(item_type, item_id);
+
   CREATE TABLE IF NOT EXISTS link_categories (
     link_id INTEGER NOT NULL,
     category_id INTEGER NOT NULL,
@@ -1251,8 +1273,43 @@ function serializeSearchEngine(row) {
   };
 }
 
+function serializeTag(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    user_id: row.user_id,
+    name: row.name,
+    color: row.color || '',
+    created_at: row.created_at
+  };
+}
+
+// Charge les étiquettes privées d'un utilisateur indexées par item_id ('site' ou 'category')
+function loadUserTagsMap(userId, itemType) {
+  const map = new Map();
+  if (!userId || (itemType !== 'site' && itemType !== 'category')) return map;
+  const rows = db.prepare(`
+    SELECT uti.item_id, ut.id, ut.name, ut.color
+    FROM user_tag_items uti
+    JOIN user_tags ut ON ut.id = uti.tag_id
+    WHERE ut.user_id = ? AND uti.item_type = ?
+    ORDER BY ut.name COLLATE NOCASE ASC, ut.id ASC
+  `).all(userId, itemType);
+  for (const r of rows) {
+    if (!map.has(r.item_id)) map.set(r.item_id, []);
+    map.get(r.item_id).push({
+      id: r.id,
+      name: r.name,
+      color: r.color || ''
+    });
+  }
+  return map;
+}
+
 module.exports = {
   db,
+  serializeTag,
+  loadUserTagsMap,
   DATA_DIR,
   FAVICONS_DIR,
   MEDIA_DIR,

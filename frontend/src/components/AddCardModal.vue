@@ -8,7 +8,7 @@
       <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-3 min-w-0">
           <button
-            v-if="selectedType !== null"
+            v-if="selectedType !== null && !editingCard"
             type="button"
             class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors shrink-0"
             :title="$t('cards.addModal.backToTypes')"
@@ -111,10 +111,17 @@
               class="min-w-[160px] px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-sky-500"
             >
               <option value="">{{ $t('cards.addModal.links.allCategories') }}</option>
+              <option v-if="tabs.length > 0" value="tabs">{{ $t('sites.selection.tabs') }}</option>
+              <option value="uncategorized">{{ $t('common.uncategorized') }}</option>
               <option v-for="cat in availableCategories" :key="cat.id" :value="String(cat.id)">
                 {{ cat.icon && !isLucideIconName(cat.icon) ? `${cat.icon} ` : '' }}{{ cat.name }}
               </option>
             </select>
+
+            <TagFilterDropdown
+              v-model="selectedTagFilters"
+              :tags="store.userTags"
+            />
 
             <input
               v-model="siteSearchQuery"
@@ -138,13 +145,13 @@
             {{ $t('cards.addModal.links.loadingSites') }}
           </div>
 
-          <p v-else-if="filteredSites.length === 0" class="py-6 text-center text-sm text-slate-500">
+          <p v-else-if="filteredSites.length === 0 && filteredTabs.length === 0" class="py-6 text-center text-sm text-slate-500">
             {{ $t('cards.addModal.links.noMatchingSites') }}
           </p>
 
           <div v-else class="space-y-2">
             <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
-              <span>{{ $t('cards.addModal.links.selectionCount', { selected: selectedSiteIds.size, shown: filteredSites.length }) }}</span>
+              <span>{{ $t('cards.addModal.links.selectionCount', { selected: selectedSiteIds.size + selectedTabIds.size, shown: filteredSites.length + filteredTabs.length }) }}</span>
               <button
                 type="button"
                 class="text-sky-600 dark:text-sky-400 hover:text-sky-500 dark:hover:text-sky-300"
@@ -155,6 +162,51 @@
             </div>
 
             <div class="max-h-60 overflow-y-auto space-y-1.5 pr-1">
+              <template v-if="filteredTabs.length > 0">
+                <div
+                  v-if="filteredSites.length > 0"
+                  class="text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 pt-1 px-0.5"
+                >
+                  {{ $t('sites.selection.tabs') }}
+                </div>
+                <label
+                  v-for="tab in filteredTabs"
+                  :key="`tab-${tab.id}`"
+                  class="flex items-center gap-3 p-2.5 rounded-xl border cursor-pointer transition-colors"
+                  :class="
+                    selectedTabIds.has(tab.id)
+                      ? 'bg-sky-500/10 border-sky-500/40'
+                      : 'bg-slate-50 dark:bg-slate-950/50 border-slate-200 dark:border-slate-800 hover:border-slate-400 dark:hover:border-slate-600'
+                  "
+                >
+                  <input
+                    type="checkbox"
+                    :checked="selectedTabIds.has(tab.id)"
+                    class="rounded border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-sky-500 focus:ring-sky-500"
+                    @change="toggleTab(tab.id)"
+                  />
+                  <div class="w-7 h-7 rounded-lg bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-sky-600 dark:text-sky-400 shrink-0">
+                    <CategoryIcon :icon="tab.icon || 'Home'" icon-class="w-4 h-4 shrink-0" emoji-class="text-base leading-none" />
+                  </div>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ tab.name }}</span>
+                      <span class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/30">
+                        {{ $t('sites.selection.tabBadge') }}
+                      </span>
+                    </div>
+                    <div class="text-xs text-slate-500 truncate">{{ $t('sites.selection.switchToTab') }}</div>
+                  </div>
+                </label>
+              </template>
+
+              <div
+                v-if="filteredTabs.length > 0 && filteredSites.length > 0"
+                class="text-[0.6875rem] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 pt-2 px-0.5"
+              >
+                {{ $t('sites.selection.sitesAndRss') }}
+              </div>
+
               <label
                 v-for="site in filteredSites"
                 :key="site.id"
@@ -185,6 +237,12 @@
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">{{ site.name }}</span>
                     <span
+                      v-if="site.is_rss"
+                      class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-orange-500/15 text-orange-700 dark:text-orange-300 border border-orange-500/30"
+                    >
+                      {{ $t('common.rss') }}
+                    </span>
+                    <span
                       v-if="site.is_shared === false"
                       class="text-[0.625rem] font-semibold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30"
                     >
@@ -198,7 +256,7 @@
                       {{ lang }}
                     </span>
                   </div>
-                  <div class="text-xs text-slate-500 truncate">{{ host(site.url) }}</div>
+                  <div class="text-xs text-slate-500 truncate">{{ host(site.url || site.lan_url) }}</div>
                 </div>
                 <span
                   v-if="site.effective_min_age !== null && site.effective_min_age !== undefined"
@@ -227,9 +285,13 @@
             type="button"
             :disabled="saving || loading"
             class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-white dark:text-slate-950 text-sm font-semibold transition-colors"
-            @click="createLinksCard"
+            @click="saveLinksCard"
           >
-            {{ saving ? $t('common.creating') : $t('cards.addModal.links.createCard') }}
+            {{
+              editingCard
+                ? (saving ? $t('common.saving') : $t('common.save'))
+                : (saving ? $t('common.creating') : $t('cards.addModal.links.createCard'))
+            }}
           </button>
         </div>
       </template>
@@ -489,7 +551,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   ArrowLeft,
@@ -516,7 +578,15 @@ import {
 import SiteFormModal from './SiteFormModal.vue';
 import WidgetFormFields from './WidgetFormFields.vue';
 import CategoryIcon from './CategoryIcon.vue';
+import TagFilterDropdown from './TagFilterDropdown.vue';
 import { isLucideIconName } from '../utils/icons';
+
+const props = defineProps({
+  editingCard: {
+    type: Object,
+    default: null
+  }
+});
 
 const emit = defineEmits(['close']);
 const { t } = useI18n();
@@ -580,13 +650,16 @@ const saving = ref(false);
 const submittingId = ref(null);
 const error = ref('');
 
-// État pour Liens & Catégorie
+// État pour Carte flexible & Catégorie
 const availableCategories = ref([]);
 const sites = ref([]);
+const tabs = ref([]);
 const selectedCategoryFilterId = ref('');
+const selectedTagFilters = ref([]);
 const siteSearchQuery = ref('');
 const categorySearchQuery = ref('');
 const selectedSiteIds = ref(new Set());
+const selectedTabIds = ref(new Set());
 const showNewSiteModal = ref(false);
 const linksForm = reactive({ name: '', icon: '' });
 
@@ -603,6 +676,9 @@ const showNewRssSiteModal = ref(false);
 const widgetForm = ref({ title: '', config: {} });
 
 const headerTitle = computed(() => {
+  if (props.editingCard && selectedType.value === 'links') {
+    return t('cards.addModal.headers.linksEdit.title');
+  }
   switch (selectedType.value) {
     case 'links': return t('cards.addModal.headers.links.title');
     case 'category': return t('cards.addModal.headers.category.title');
@@ -615,6 +691,9 @@ const headerTitle = computed(() => {
 });
 
 const headerSubtitle = computed(() => {
+  if (props.editingCard && selectedType.value === 'links') {
+    return t('cards.addModal.headers.linksEdit.subtitle');
+  }
   switch (selectedType.value) {
     case 'links': return t('cards.addModal.headers.links.subtitle');
     case 'category': return t('cards.addModal.headers.category.subtitle');
@@ -679,15 +758,30 @@ async function selectType(type) {
 async function loadAvailableSitesAndCategories() {
   loading.value = true;
   try {
-    const data = await api.getAvailableSites(isAdmin.value ? store.activeProfileId : undefined);
+    const data = await api.getAvailableSites(
+      isAdmin.value ? store.activeProfileId : undefined,
+      { rss: 'all' }
+    );
     availableCategories.value = data.categories || [];
     sites.value = data.sites || [];
+    tabs.value = data.tabs || store.tabs || [];
   } catch (err) {
     error.value = err.message || t('cards.addModal.errors.loadDataFailed');
   } finally {
     loading.value = false;
   }
 }
+
+onMounted(async () => {
+  if (props.editingCard) {
+    selectedType.value = 'links';
+    linksForm.name = props.editingCard.name || '';
+    linksForm.icon = props.editingCard.icon || '';
+    selectedSiteIds.value = new Set((props.editingCard.sites || []).map((s) => s.id));
+    selectedTabIds.value = new Set((props.editingCard.tabs || []).map((tab) => tab.id));
+    await loadAvailableSitesAndCategories();
+  }
+});
 
 async function fetchEngines() {
   loading.value = true;
@@ -719,27 +813,51 @@ async function fetchFeeds() {
   }
 }
 
+const filteredTabs = computed(() => {
+  const rawCat = selectedCategoryFilterId.value;
+  if (rawCat !== '' && rawCat !== 'tabs') return [];
+  const q = siteSearchQuery.value.trim().toLowerCase();
+  if (!q) return tabs.value;
+  return tabs.value.filter((tab) => tab.name.toLowerCase().includes(q));
+});
+
 const filteredSites = computed(() => {
-  const catId = selectedCategoryFilterId.value ? Number(selectedCategoryFilterId.value) : null;
+  const rawCat = selectedCategoryFilterId.value;
+  if (rawCat === 'tabs') return [];
+  const catId = rawCat && rawCat !== 'uncategorized' ? Number(rawCat) : null;
   const q = siteSearchQuery.value.trim().toLowerCase();
 
   return sites.value.filter((site) => {
-    if (catId) {
+    if (rawCat === 'uncategorized') {
+      const catIds = (site.categories || []).map((c) => c.id);
+      if (site.category_id || catIds.length > 0) return false;
+    } else if (catId) {
       const catIds = (site.categories || []).map((c) => c.id);
       if (site.category_id !== catId && !catIds.includes(catId)) return false;
     }
+    if (selectedTagFilters.value.length > 0) {
+      const list = site.tags || [];
+      const matchUntagged = selectedTagFilters.value.includes('__untagged__') && list.length === 0;
+      const ids = new Set(list.map((tg) => String(tg.id)));
+      const matchAny = selectedTagFilters.value.some((val) => val !== '__untagged__' && ids.has(String(val)));
+      if (!matchUntagged && !matchAny) return false;
+    }
     if (q) {
       const matchName = site.name.toLowerCase().includes(q);
-      const matchUrl = site.url.toLowerCase().includes(q);
+      const matchUrl = (site.url || '').toLowerCase().includes(q) || (site.lan_url || '').toLowerCase().includes(q);
       const matchDesc = (site.description || '').toLowerCase().includes(q);
-      if (!matchName && !matchUrl && !matchDesc) return false;
+      const matchTag = (site.tags || []).some((tg) => tg.name.toLowerCase().includes(q));
+      if (!matchName && !matchUrl && !matchDesc && !matchTag) return false;
     }
     return true;
   });
 });
 
 const allFilteredSelected = computed(
-  () => filteredSites.value.length > 0 && filteredSites.value.every((s) => selectedSiteIds.value.has(s.id))
+  () =>
+    filteredTabs.value.length + filteredSites.value.length > 0 &&
+    filteredTabs.value.every((tab) => selectedTabIds.value.has(tab.id)) &&
+    filteredSites.value.every((s) => selectedSiteIds.value.has(s.id))
 );
 
 const filteredAvailableCategories = computed(() => {
@@ -763,14 +881,25 @@ function toggleSite(id) {
   selectedSiteIds.value = next;
 }
 
+function toggleTab(id) {
+  const next = new Set(selectedTabIds.value);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  selectedTabIds.value = next;
+}
+
 function toggleAllFiltered() {
-  const next = new Set(selectedSiteIds.value);
+  const nextSites = new Set(selectedSiteIds.value);
+  const nextTabs = new Set(selectedTabIds.value);
   if (allFilteredSelected.value) {
-    for (const s of filteredSites.value) next.delete(s.id);
+    for (const s of filteredSites.value) nextSites.delete(s.id);
+    for (const tab of filteredTabs.value) nextTabs.delete(tab.id);
   } else {
-    for (const s of filteredSites.value) next.add(s.id);
+    for (const s of filteredSites.value) nextSites.add(s.id);
+    for (const tab of filteredTabs.value) nextTabs.add(tab.id);
   }
-  selectedSiteIds.value = next;
+  selectedSiteIds.value = nextSites;
+  selectedTabIds.value = nextTabs;
 }
 
 async function onSiteCreated(newSite) {
@@ -782,7 +911,7 @@ async function onSiteCreated(newSite) {
   }
 }
 
-async function createLinksCard() {
+async function saveLinksCard() {
   error.value = '';
   const name = linksForm.name.trim();
   if (!name) {
@@ -792,26 +921,44 @@ async function createLinksCard() {
 
   saving.value = true;
   try {
-    const res = await api.createCategory({
-      name,
-      icon: linksForm.icon.trim(),
-      is_shared: false,
-      user_id: store.activeProfileId,
-      tab_id: store.activeTabId
-    });
-    const createdCat = res?.category;
-    if (createdCat && selectedSiteIds.value.size > 0) {
+    if (props.editingCard) {
+      await api.updateCategory(props.editingCard.id, {
+        name,
+        icon: linksForm.icon.trim(),
+        user_id: store.activeProfileId
+      });
       await api.saveSiteSelection({
         user_id: store.activeProfileId,
-        category_id: createdCat.id,
-        site_ids: [...selectedSiteIds.value]
+        category_id: props.editingCard.id,
+        site_ids: [...selectedSiteIds.value],
+        tab_ids: [...selectedTabIds.value]
       });
+      await loadCategories();
+      showToast(t('cards.addModal.toast.cardUpdated'), 'success');
+      emit('close');
+    } else {
+      const res = await api.createCategory({
+        name,
+        icon: linksForm.icon.trim(),
+        is_shared: false,
+        user_id: store.activeProfileId,
+        tab_id: store.activeTabId
+      });
+      const createdCat = res?.category;
+      if (createdCat && (selectedSiteIds.value.size > 0 || selectedTabIds.value.size > 0)) {
+        await api.saveSiteSelection({
+          user_id: store.activeProfileId,
+          category_id: createdCat.id,
+          site_ids: [...selectedSiteIds.value],
+          tab_ids: [...selectedTabIds.value]
+        });
+      }
+      await loadCategories();
+      showToast(t('cards.addModal.toast.cardCreated'), 'success');
+      emit('close');
     }
-    await loadCategories();
-    showToast(t('cards.addModal.toast.cardCreated'), 'success');
-    emit('close');
   } catch (err) {
-    error.value = err.message || t('cards.addModal.errors.createCardFailed');
+    error.value = err.message || t(props.editingCard ? 'cards.addModal.errors.updateCardFailed' : 'cards.addModal.errors.createCardFailed');
   } finally {
     saving.value = false;
   }
